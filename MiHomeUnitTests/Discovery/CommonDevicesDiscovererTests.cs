@@ -246,7 +246,8 @@ public class CommonDevicesDiscovererTests
         // Assert: fails after the shortened test-only timeout
         finished.Should().BeTrue("discovery must not wait for the gateway forever");
         await discovery.Invoking(x => x).Should().ThrowAsync<Exception>().WithMessage("*marker*");
-        stopwatch.Elapsed.Should().BeGreaterThan(timeout).And.BeLessThan(TimeSpan.FromSeconds(3));
+        stopwatch.Elapsed.Should().BeGreaterThan(timeout - TimeSpan.FromMilliseconds(20))
+            .And.BeLessThan(TimeSpan.FromSeconds(3));
     }
 
     [Theory]

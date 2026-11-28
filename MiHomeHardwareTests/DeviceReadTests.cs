@@ -185,6 +185,14 @@ public sealed class DeviceReadTests(HardwareFixture fixture)
     }
 
     [SkippableFact]
+    public void XiaomiMeshWallSwitchDoubleOpen_Reports_Plausible_Values()
+    {
+        var device = fixture.Find<XiaomiMeshWallSwitchDoubleOpen>();
+        Skip.If(device is null, "No XiaomiMeshWallSwitchDoubleOpen found on the configured gateways");
+        Check(device!);
+    }
+
+    [SkippableFact]
     public void XiaomiMiSmartPowerPlugCN_Reports_Plausible_Values()
     {
         var device = fixture.Find<XiaomiMiSmartPowerPlugCN>();

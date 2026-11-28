@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using MiHomeLib.MiioDevices.Internal;
@@ -99,5 +100,92 @@ public class GatewayModelDetectorTests
         transport.Setup(x => x.RequestAsync("miIO.info", It.IsAny<object>(), MiioRetryPolicy.SafeToRepeat, It.IsAny<CancellationToken>()))
             .ReturnsAsync("{\"result\":{\"model\":\"unknown\"}}");
         await Assert.ThrowsAsync<ArgumentException>(() => GatewayModelDetector.ReadMiioInfoAsync(transport.Object, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DetectAsync_Prefers_Miio_When_Credentials_Are_Provided()
+    {
+        var options = SetupOptions.Parse(["check", "--host", "127.0.0.1", "--token", "0123456789abcdef0123456789abcdef"]);
+        var miioCalls = 0;
+        var telnetCalls = 0;
+        var info = await GatewayModelDetector.DetectAsync(options, CancellationToken.None,
+            (_, _) =>
+            {
+                miioCalls++;
+                return Task.FromResult(new GatewayInfo("lumi.gateway.mgl03", "1.5.4_0090"));
+            },
+            (_, _) =>
+            {
+                telnetCalls++;
+                return Task.FromResult(new GatewayInfo("lumi.gateway.mgl03", null));
+            },
+            TextWriter.Null);
+
+        Assert.Equal("lumi.gateway.mgl03", info.Model);
+        Assert.Equal("1.5.4_0090", info.Firmware);
+        Assert.Equal(1, miioCalls);
+        Assert.Equal(0, telnetCalls);
+    }
+
+    [Fact]
+    public async Task DetectAsync_Falls_Back_To_Telnet_When_Miio_Is_Unavailable()
+    {
+        var options = SetupOptions.Parse(["check", "--host", "127.0.0.1", "--token", "0123456789abcdef0123456789abcdef"]);
+        var telnetCalls = 0;
+        using var output = new StringWriter();
+
+        var info = await GatewayModelDetector.DetectAsync(options, CancellationToken.None,
+            (_, _) => Task.FromException<GatewayInfo>(new SocketException((int)SocketError.ConnectionRefused)),
+            (_, _) =>
+            {
+                telnetCalls++;
+                return Task.FromResult(new GatewayInfo("lumi.gateway.mgl03", null));
+            },
+            output);
+
+        Assert.Equal("lumi.gateway.mgl03", info.Model);
+        Assert.Equal(1, telnetCalls);
+        Assert.Contains("miIO model detection unavailable", output.ToString());
+        Assert.Contains("Detected model via Telnet: lumi.gateway.mgl03", output.ToString());
+    }
+
+    [Fact]
+    public async Task DetectAsync_Without_Credentials_Skips_Miio()
+    {
+        var options = SetupOptions.Parse(["check", "--host", "127.0.0.1"]);
+        var telnetCalls = 0;
+
+        var info = await GatewayModelDetector.DetectAsync(options, CancellationToken.None,
+            (_, _) => throw new InvalidOperationException("miIO must not be used without credentials"),
+            (_, _) =>
+            {
+                telnetCalls++;
+                return Task.FromResult(new GatewayInfo("lumi.gateway.mgl03", null));
+            },
+            TextWriter.Null);
+
+        Assert.Equal("lumi.gateway.mgl03", info.Model);
+        Assert.Equal(1, telnetCalls);
+    }
+
+    [Fact]
+    public async Task DetectAsync_Does_Not_Fall_Back_When_Miio_Cancellation_Is_Requested()
+    {
+        var options = SetupOptions.Parse(["check", "--host", "127.0.0.1", "--token", "0123456789abcdef0123456789abcdef"]);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var telnetCalls = 0;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatewayModelDetector.DetectAsync(
+            options, cancellation.Token,
+            (_, token) => Task.FromCanceled<GatewayInfo>(token),
+            (_, _) =>
+            {
+                telnetCalls++;
+                return Task.FromResult(new GatewayInfo("lumi.gateway.mgl03", null));
+            },
+            TextWriter.Null));
+
+        Assert.Equal(0, telnetCalls);
     }
 }

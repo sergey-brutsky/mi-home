@@ -8,13 +8,21 @@ namespace MiHomeSetup;
 internal static class GatewayModelDetector
 {
     internal static async Task<GatewayInfo> DetectAsync(SetupOptions options, CancellationToken token, TextWriter? output = null)
+        => await DetectAsync(options, token, ReadMiioInfoAsync, DetectViaTelnetAsync, output);
+
+    internal static async Task<GatewayInfo> DetectAsync(
+        SetupOptions options,
+        CancellationToken token,
+        Func<SetupOptions, CancellationToken, Task<GatewayInfo>> miioReader,
+        Func<SetupOptions, CancellationToken, Task<GatewayInfo>> telnetDetector,
+        TextWriter? output)
     {
         output ??= TextWriter.Null;
         if (options.Token is not null || options.TokenFile is not null)
         {
             try
             {
-                var info = await ReadMiioInfoAsync(options, token);
+                var info = await miioReader(options, token);
                 output.WriteLine("Detected model via miIO: " + info.Model);
                 return info;
             }
@@ -30,19 +38,25 @@ internal static class GatewayModelDetector
         }
         try
         {
-            using var shell = new GatewayShell(TimeSpan.FromSeconds(5));
-            var profile = await shell.ConnectAsync(options.Target, null, token);
-            var modelOutput = await shell.RunAsync(profile.ModelCommand, token);
-            var model = ParseShellModel(modelOutput, profile.Architecture);
-            GatewayProfile.ValidateModel(model);
-            output.WriteLine("Detected model via Telnet: " + model);
-            return new GatewayInfo(model, null);
+            var info = await telnetDetector(options, token);
+            output.WriteLine("Detected model via Telnet: " + info.Model);
+            return info;
         }
         catch (Exception exception) when (!token.IsCancellationRequested &&
             exception is IOException or SocketException or OperationCanceledException or UnauthorizedAccessException)
         {
             throw new IOException("Cannot detect the gateway model. Specify --model explicitly, or supply --token/--token-file for miIO.info. Detection without a token requires existing passwordless Telnet on a recognized gateway.", exception);
         }
+    }
+
+    private static async Task<GatewayInfo> DetectViaTelnetAsync(SetupOptions options, CancellationToken token)
+    {
+        using var shell = new GatewayShell(TimeSpan.FromSeconds(5));
+        var profile = await shell.ConnectAsync(options.Target, null, token);
+        var modelOutput = await shell.RunAsync(profile.ModelCommand, token);
+        var model = ParseShellModel(modelOutput, profile.Architecture);
+        GatewayProfile.ValidateModel(model);
+        return new GatewayInfo(model, null);
     }
 
     internal static async Task<GatewayInfo> ReadMiioInfoAsync(SetupOptions options, CancellationToken token)

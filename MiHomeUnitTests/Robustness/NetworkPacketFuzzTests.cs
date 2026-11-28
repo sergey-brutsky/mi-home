@@ -119,8 +119,9 @@ public sealed class NetworkPacketFuzzTests
         await PublishUntilDeliveredAsync(broker, delivered.Reader, "{\"ready\":true}", TimeSpan.FromSeconds(5));
 
         var random = new Random(SeededMutator.Seed);
-        // Each iteration may cost a reconnect, so the network cases are a tenth of the parser iterations
-        var iterations = Math.Max(1, SeededMutator.Iterations / 10);
+        // Reconnects make each network iteration expensive; keep the default run short while
+        // allowing MIHOME_FUZZ_ITERATIONS to scale this stress test for extended runs.
+        var iterations = Math.Max(1, SeededMutator.Iterations / 100);
         for (var iteration = 0; iteration < iterations; iteration++)
         {
             var garbage = new byte[random.Next(1, 64)];

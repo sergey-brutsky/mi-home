@@ -48,6 +48,7 @@ public class SupportedDevicesTests
         (DeviceProtocol.XiaomiGateway2, "smoke", 0, typeof(XiaomiHoneywellSmokeDetector)),
         (DeviceProtocol.LumiMqtt, "lumi.sensor_smoke", 0, typeof(XiaomiHoneywellSmokeDetector)),
         (DeviceProtocol.LumiMesh, "zimi.switch.dhkg01", 1945, typeof(XiaomiMeshWallSwitchSingleOpen)),
+        (DeviceProtocol.LumiMesh, "zimi.switch.dhkg02", 1946, typeof(XiaomiMeshWallSwitchDoubleOpen)),
         (DeviceProtocol.XiaomiGateway2, "plug", 0, typeof(XiaomiMiSmartPowerPlugCN)),
         (DeviceProtocol.LumiMqtt, "lumi.plug", 0, typeof(XiaomiMiSmartPowerPlugCN)),
         (DeviceProtocol.XiaomiGateway2, "motion", 0, typeof(XiaomiSmartHumanBodySensor)),

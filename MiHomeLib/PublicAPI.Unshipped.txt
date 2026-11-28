@@ -1,0 +1,44 @@
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen
+override MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.DeviceId.get -> string
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.IsIndicatorLightEnabled.get -> bool
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.IsTurnedOnLeft.get -> bool
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.IsTurnedOnRight.get -> bool
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.Mac.get -> string
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnClickAsync -> System.Func<System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnIndicatorLightChangeAsync -> System.Func<bool, System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnLeftClickAsync -> System.Func<System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnRightClickAsync -> System.Func<System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeLeftAsync -> System.Func<bool, System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeRightAsync -> System.Func<bool, System.Threading.Tasks.Task>
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue.Value15 = 0 -> MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue.Value20 = 1 -> MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue.Value25 = 2 -> MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetIndicatorLight(bool enabled) -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetIndicatorLightAsync(bool enabled) -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeLeft(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeLeftAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeRight(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeRightAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetPowerChangeValue(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value) -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetPowerChangeValueAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value) -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleLeft() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleLeftAsync() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleRight() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleRightAsync() -> System.Threading.Tasks.Task
+override MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToString() -> string
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffLeft() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffLeftAsync() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffRight() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffRightAsync() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnLeft() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnLeftAsync() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnRight() -> void
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnRightAsync() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode.WiredAndWireless = 0 -> MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode.WirelessOnly = 1 -> MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.XiaomiMeshWallSwitchDoubleOpen(string deviceId, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.MARKET_MODEL = "DHKG02ZM" -> string
+const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.MODEL = "zimi.switch.dhkg02" -> string
+const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PDID = 1946 -> int
