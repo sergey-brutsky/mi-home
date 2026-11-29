@@ -29,10 +29,11 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
     public override string DeviceId { get; }
     public int ShortId { get; }
 
-    /// <summary>
-    /// Local time of the last detected motion, null until the first one
-    /// </summary>
+    /// <summary>Local time of the last motion report. Prefer <see cref="MotionDateUtc"/>.</summary>
     public DateTime? MotionDate { get; private set; }
+
+    /// <summary>UTC time the library received the last motion report, null until the first one</summary>
+    public DateTime? MotionDateUtc { get; private set; }
 
 
 
@@ -114,7 +115,8 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
 
     private void RaiseMotion()
     {
-        MotionDate = DateTime.Now;
+        MotionDateUtc = MessageReception.UtcNow;
+        MotionDate = MotionDateUtc.Value.ToLocalTime();
         RaiseEvent(nameof(OnMotionAsync), OnMotionAsync);
     }
 
@@ -127,7 +129,8 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
             if (IsDisposed) return;
             generation = ++_motionGeneration;
             foreach (var (_, timer) in _noMotionTimers) timer.Stop();
-            MotionDate = DateTime.Now;
+            MotionDateUtc = MessageReception.UtcNow;
+            MotionDate = MotionDateUtc.Value.ToLocalTime();
             foreach (var (seconds, timer) in _noMotionTimers)
             {
                 if (IsDisposed || generation != _motionGeneration) return;

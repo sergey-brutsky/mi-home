@@ -28,7 +28,7 @@ Version 3.0 includes breaking changes to device types, namespaces, network opera
 
 | Device | Market Model | Model |
 |:--- |:---|:---|
-<br><img src="https://github.com/user-attachments/assets/ad53bb54-8fff-4ee4-b169-ccf2e4d76ec3" width="150"><br>[Xiaomi Mijia Smart Sterilization](https://github.com/sergey-brutsky/mi-home/wiki/Air-Humidifier-(MJJSQ03DY)) | MJJSQ03DY | zhimi.humidifier.v1 |
+<br><img src="https://github.com/user-attachments/assets/ad53bb54-8fff-4ee4-b169-ccf2e4d76ec3" width="150"><br>[SmartMi Air Humidifier](https://github.com/sergey-brutsky/mi-home/wiki/Air-Humidifier-(CJJSQ01ZM)) | CJJSQ01ZM | zhimi.humidifier.v1 |
 <br><img src="https://github.com/user-attachments/assets/03b9b58b-0fc8-4f12-a4bb-e3e2fff12adf" width="150"><br>[Xiaomi Mi Robot Vacuum Cleaner](https://github.com/sergey-brutsky/mi-home/wiki/Mi-Robot-Vacuum-(SDJQR02RR)) | SDJQR02RR | rockrobo.vacuum.v1 |
 <br><img src="https://github.com/user-attachments/assets/8d619a4a-f3a9-46c8-afe9-825827cb6c4e" width="150"><br>[Mi Robot Mop 3C](https://github.com/sergey-brutsky/mi-home/wiki/Mi-Robot-Mop3C-(B106CN)) | B106CN | ijai.vacuum.v18 |
 <br><img src="https://cdn.awsde0-fusion.fds.api.mi-img.com/iotweb-product-center/developer_1700550914105_9hTpU7mzlhiI0owZS4pNkPkvXZgZCpcb.png?GalaxyAccessKeyId=AKVGLQWBOVIRQ3XLEW&Expires=9223372036854775807&Signature=zc7C7QA6zoMDOgjZLTgtrIVzNQY=" width="150"><br>[Xiaomi Robot Vacuum X20 Plus](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Robot-Vacuum-X20-Plus) | X20 Plus | xiaomi.vacuum.c102gl |
@@ -53,6 +53,7 @@ Version 3.0 includes breaking changes to device types, namespaces, network opera
 | [Aqara Water Leak Sensor](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Water-Leak-sensor-(SJCGQ11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/SJCGQ11LM.png" width="150"><br>SJCGQ11LM | yes | yes | yes | yes
 | [Xiaomi Motion Sensor](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Motion-sensor-(RTCGQ01LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/RTCGQ01LM.png" width="150"><br>RTCGQ01LM | yes | yes | yes | yes
 | [Xiaomi Motion Sensor 2](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Motion-sensor-2-(RTCGQ02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/RTCGQ12LM.png" width="150"><br>RTCGQ02LM | no | yes | yes | no
+| [Aqara Motion Sensor](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Motion-sensor-(RTCGQ11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/RTCGQ11LM.png" width="150"><br>RTCGQ11LM | yes | yes | yes | yes
 | [Aqara Relay T1 EU (with N)](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Relay-T1-EU-(SSM%E2%80%90U01))<br><img src="https://www.zigbee2mqtt.io/images/devices/SSM-U01.png" width="150"><br>SSM-U01 | no | yes | yes | yes
 | [Aqara Relay CN](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Relay-CN-(LLKZMK11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/LLKZMK11LM.png" width="150"><br>LLKZMK11LM | no | yes | yes | yes
 | [Aqara Opple Switch (2 buttons)](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Opple-Switch-(2-buttons)-(WXCJKG11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXCJKG11LM.png" width="150"><br>WXCJKG11LM | no | yes | yes | yes
@@ -61,12 +62,12 @@ Version 3.0 includes breaking changes to device types, namespaces, network opera
 | [Honeywell Smoke Alarm](https://github.com/sergey-brutsky/mi-home/wiki/Honeywell-Smoke-Alarm-(JTYJ%E2%80%90GD%E2%80%9003MI))<br><img src="https://www.zigbee2mqtt.io/images/devices/JTYJ-GD-01LM-BW.png" width="150"><br>JTYJ-GD-03MI | no | yes | yes | no
 | [Xiaomi Wireless Button](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Wireless-Button-(WXKG01LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG01LM.png" width="150"><br>WXKG01LM | yes | yes | yes | yes
 | [Aqara Wireless Mini Switch](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-(WXKG11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG11LM.png" width="150"><br>WXKG11LM | yes | yes | yes | yes
-| [Aqara Wireless Mini Switch E1](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-E1(WXKG20LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG20LM.png" width="150"><br>WXKG20LM | no | yes | yes | no
+| [Aqara Wireless Mini Switch E1](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-E1(WXKG20LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG20LM.png" width="150"><br>WXKG20LM | no | yes | yes | yes
 | [Xiaomi Plug CN](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Plug-CN-(ZNCZ02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/ZNCZ02LM.png" width="150"><br>ZNCZ02LM | yes | yes | yes | yes
-| [Aqara Double Wall Switch (no N)](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/QBKG03LM.png" width="150"><br>QBKG03LM | yes | no | no | no
-| [Aqara Double Wall Button CN](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Button-CN-(WXKG02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG02LM_rev2.png" width="150"><br>WXKG02LM | yes | no | no | no
+| [Aqara Double Wall Switch (no N)](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/QBKG03LM.png" width="150"><br>QBKG03LM | yes | yes | yes | yes
+| [Aqara Double Wall Button CN](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Button-CN-(WXKG02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG02LM_rev2.png" width="150"><br>WXKG02LM | yes | yes | yes | yes
 | [PTX Wireless Switch (BLE)](https://github.com/sergey-brutsky/mi-home/wiki/PTX-YK1-QMIMB)<br><img src="https://github.com/user-attachments/assets/b72828f1-1202-4689-85a9-4391096062b4" width="150"><br>PTX-YK1-QMIMB | no | yes | yes | no
-| [Aqara Cube EU](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Cube-EU-(MFKZQ01LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/MFKZQ01LM.png" width="150"><br>MFKZQ01LM | yes | no | no | no
+| [Aqara Cube EU](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Cube-EU-(MFKZQ01LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/MFKZQ01LM.png" width="150"><br>MFKZQ01LM | yes | yes | yes | yes
 
 ## <a name="installation">Installation</a>
 
@@ -362,3 +363,6 @@ and MIoT actions manually, then add tests for the device.
 
 The `MiotProperty` generator is meant for new devices only. Existing MIoT devices keep their hand-written
 `Get`/`Set` methods and are not converted to it.
+
+When adding a device, update the supported-device table in this README;
+`ReadmeSupportedDevicesTests` verifies it matches the registrations.

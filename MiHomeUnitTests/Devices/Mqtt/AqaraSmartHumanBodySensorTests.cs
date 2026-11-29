@@ -8,6 +8,7 @@ using AutoFixture;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 
@@ -42,14 +43,16 @@ public class AqaraSmartHumanBodySensorTests : ProtocolDeviceTestBase
         sensor.InitializeProtocol(DeviceProtocol.LumiMqtt);
         var motion = 0;
         var noMotion = new List<int>();
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
         sensor.OnMotionAsync += () => { motion++; return Task.CompletedTask; };
         sensor.OnNoMotionAsync += x => { noMotion.Add(x); return Task.CompletedTask; };
 
-        sensor.ParseData("[{\"res_name\":\"3.1.85\",\"value\":1}]");
+        MessageReception.Run(receivedAt, () => sensor.ParseData("[{\"res_name\":\"3.1.85\",\"value\":1}]"));
 
         motion.Should().Be(1);
         noMotion.Should().Equal(300);
-        sensor.MotionDate.Should().NotBeNull();
+        sensor.MotionDateUtc.Should().Be(receivedAt);
+        sensor.MotionDate.Should().Be(receivedAt.ToLocalTime());
         timers.Keys.Should().Equal(MotionSensorBase.NoMotionPeriods);
     }
 

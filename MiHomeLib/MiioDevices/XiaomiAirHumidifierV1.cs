@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>SmartMi Air Humidifier CJJSQ01ZM (zhimi.humidifier.v1)</summary>
 public class XiaomiAirHumidifierV1 : MiioDevice
 {
     public const string MARKET_MODEL = "CJJSQ01ZM";
