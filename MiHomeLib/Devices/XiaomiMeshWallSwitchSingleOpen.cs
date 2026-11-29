@@ -1,8 +1,9 @@
+// Support for this device has been implemented on top of https://home.miot-spec.com/spec?type=urn%3Amiot-spec-v2%3Adevice%3Aswitch%3A0000A003%3Azimi-dhkg01%3A2%3A0000C808
+
 using MiHomeLib.Helpers;
 using MiHomeLib.MiioDevices.Internal;
 using MiHomeLib.Protocols;
 using MiHomeLib.MqttGateway;
-// Support for this device has been implemented on top of https://home.miot-spec.com/spec?type=urn%3Amiot-spec-v2%3Adevice%3Aswitch%3A0000A003%3Azimi-dhkg01%3A2%3A0000C808
 using System;
 using System.Text.Json;
 using System.Threading.Tasks;
