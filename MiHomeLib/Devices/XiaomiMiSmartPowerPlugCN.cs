@@ -179,6 +179,11 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
             value => ChipTemperature = checked((byte)value.GetValue<int>()));
     }
 
+    [Obsolete("Use PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PowerOn() => RunSync(() => PowerOnAsync());
 
     /// <inheritdoc cref="PowerOn"/>
@@ -195,13 +200,28 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     }
 
     /// <inheritdoc cref="SetStateConfirmedAsync"/>
+    [Obsolete("Use SetStateConfirmedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetStateConfirmedAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetStateConfirmed(PlugState state) => RunSync(() => SetStateConfirmedAsync(state));
 
+    [Obsolete("Use PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PowerOff() => RunSync(() => PowerOffAsync());
 
     /// <inheritdoc cref="PowerOff"/>
     public Task PowerOffAsync() => SetStateAsync(PlugState.Off);
 
+    [Obsolete("Use ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ToggleState() => RunSync(() => ToggleStateAsync());
 
     /// <inheritdoc cref="ToggleState"/>
@@ -210,6 +230,11 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
+    [Obsolete("Use SetPowerMemoryStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerMemoryStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerMemoryState(PowerMemoryState state) => RunSync(() => SetPowerMemoryStateAsync(state));
 
     /// <inheritdoc cref="SetPowerMemoryState"/>
@@ -226,6 +251,11 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
+    [Obsolete("Use SetChargeProtectionAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChargeProtectionAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChargeProtection(ChargeProtect state) => RunSync(() => SetChargeProtectionAsync(state));
 
     /// <inheritdoc cref="SetChargeProtection"/>
@@ -242,6 +272,11 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
+    [Obsolete("Use SetLedStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetLedState(LedState state) => RunSync(() => SetLedStateAsync(state));
 
     /// <inheritdoc cref="SetLedState"/>

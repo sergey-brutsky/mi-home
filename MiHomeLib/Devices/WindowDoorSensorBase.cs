@@ -34,7 +34,9 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     /// <summary>
     /// "open" or "close", null until the first contact report
     /// </summary>
-    public string Status { get; private set; }
+    private string _status;
+    [Obsolete("Use Contact. String statuses will be removed in 4.0")]
+    public string Status { get => _status; private set => _status = value; }
 
 
 
@@ -142,7 +144,7 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
             if (IsDisposed) return;
             var wasOpened = Contact == DoorWindowContactState.Opened;
             Contact = state;
-            Status = state == DoorWindowContactState.Opened ? "open" : "close";
+            _status = state == DoorWindowContactState.Opened ? "open" : "close";
             if (manageTimers && state == DoorWindowContactState.Closed)
             {
                 ++_contactGeneration;
@@ -189,7 +191,7 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.XiaomiGateway2))
-            return $"Device: {MarketModel} {Model ?? XiaomiGateway2Model} {DeviceId}, Voltage: {Voltage}V, Status: {Status}";
+            return $"Device: {MarketModel} {Model ?? XiaomiGateway2Model} {DeviceId}, Voltage: {Voltage}V, Status: {_status}";
 
         if (IsInitializedFor(DeviceProtocol.LumiMqtt))
             return $"Device: {MarketModel} {Model ?? LumiMqttModel} {DeviceId}, Contact: {Contact}, " +

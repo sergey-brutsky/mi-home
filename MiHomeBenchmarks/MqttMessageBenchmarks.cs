@@ -26,7 +26,7 @@ public class MqttMessageBenchmarks
         _transport = new FakeMqttTransport();
         _gateway = new MultimodeGateway("gateway", new FakeMiioTransport(), _transport,
             new FixedDiscoverer(devices), NullLoggerFactory.Instance);
-        _gateway.DiscoverDevices();
+        _gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
     }
 
     [Benchmark]

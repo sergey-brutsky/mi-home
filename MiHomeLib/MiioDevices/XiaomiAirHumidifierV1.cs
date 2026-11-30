@@ -39,6 +39,9 @@ public class XiaomiAirHumidifierV1 : MiioDevice
 
     public XiaomiAirHumidifierV1(string ip, string token) : base(new MiioTransport(ip, token)) { }
 
+    /// <summary>Creates a device with the supplied connection settings. From 4.0, network requests are deferred until needed.</summary>
+    public XiaomiAirHumidifierV1(MiioDeviceOptions options) : base(ConnectionOptions.CreateMiio(options)) { }
+
     internal XiaomiAirHumidifierV1(IMiioTransport transport) : base(transport) { }
 
     /// <summary>A snapshot returned by one get_prop request. Temperature is in degrees Celsius.</summary>
@@ -46,6 +49,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         Brightness LedBrightness, bool IsBuzzerOn, bool IsChildLockOn, int TargetHumidity);
 
     /// <summary>Reads the current status in one request without retaining a cached state.</summary>
+    [Obsolete("Use GetStatusAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStatusAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public DeviceStatus GetStatus() => RunSync(GetStatusAsync);
 
     /// <inheritdoc cref="GetStatus"/>
@@ -70,7 +78,7 @@ public class XiaomiAirHumidifierV1 : MiioDevice
 
     public override string ToString()
     {
-        var values = GetProps("power", "mode", "temp_dec", "humidity", "led_b", "buzzer", "child_lock", "limit_hum");
+        var values = RunSync(() => GetPropsAsync("power", "mode", "temp_dec", "humidity", "led_b", "buzzer", "child_lock", "limit_hum"));
         var temperature = int.Parse(values[2], CultureInfo.InvariantCulture) / 10f;
         var temp = temperature.ToString("F1", CultureInfo.InvariantCulture) + " °C";
         var brightness = ((Brightness)Enum.Parse(typeof(Brightness), values[4])).ToString().ToLower();
@@ -81,7 +89,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
             $"Model: {MODEL}\nIP Address:{_miioTransport.Ip}";
     }
 
-    [Obsolete("Use MiioDiscovery.DiscoverAsync and filter by DeviceType \"0404\".")]
+    [Obsolete("Use MiioDiscovery.DiscoverAsync and filter by DeviceType 0404. Synchronous methods will be removed in 4.0; from synchronous code call MiioDiscovery.DiscoverAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public static void DiscoverDevices()
     {
         var devices = RunSync(() => MiioDiscovery.DiscoverAsync());
@@ -89,6 +101,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
             OnDiscovered?.Invoke(device.Ip, device.DeviceType, device.Serial, device.Token);
     }
 
+    [Obsolete("Use GetPowerStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPowerStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetPowerState() => RunSync(() => GetPowerStateAsync());
 
     public async Task<bool> GetPowerStateAsync()
@@ -96,6 +113,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         return await ReadPropertyValueAsync("power", MiioResponseReader.OnOff).ConfigureAwait(false);
     }
 
+    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOn() => RunSync(() => TurnOnAsync());
 
     public async Task TurnOnAsync()
@@ -104,6 +126,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         CheckMessage(response, "Unable to power on air humidifier");
     }
 
+    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOff() => RunSync(() => TurnOffAsync());
 
     public async Task TurnOffAsync()
@@ -112,6 +139,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         CheckMessage(response, "Unable to power off air humidifier");
     }
 
+    [Obsolete("Use GetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public Mode GetMode() => RunSync(() => GetModeAsync());
 
     public async Task<Mode> GetModeAsync()
@@ -120,6 +152,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
             ? mode : throw new FormatException("Unknown humidifier mode.")).ConfigureAwait(false);
     }
 
+    [Obsolete("Use SetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetMode(Mode mode) => RunSync(() => SetModeAsync(mode));
 
     public async Task SetModeAsync(Mode mode)
@@ -129,6 +166,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         CheckMessage(response, "Unable to set fan mode of air humidifier");
     }
 
+    [Obsolete("Use GetTemperatureAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetTemperatureAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public float GetTemperature() => RunSync(() => GetTemperatureAsync());
 
     public async Task<float> GetTemperatureAsync()
@@ -136,6 +178,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         return (await ReadPropertyValueAsync("temp_dec", value => int.Parse(value, CultureInfo.InvariantCulture)).ConfigureAwait(false)) / 10f;
     }
 
+    [Obsolete("Use GetHumidityAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHumidityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetHumidity() => RunSync(() => GetHumidityAsync());
 
     public async Task<int> GetHumidityAsync()
@@ -143,6 +190,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         return await ReadPropertyValueAsync("humidity", value => int.Parse(value, CultureInfo.InvariantCulture)).ConfigureAwait(false);
     }
 
+    [Obsolete("Use GetBrightnessAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetBrightnessAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public Brightness GetBrightness() => RunSync(() => GetBrightnessAsync());
 
     public async Task<Brightness> GetBrightnessAsync()
@@ -151,6 +203,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
             ? brightness : throw new FormatException("Unknown LED brightness.")).ConfigureAwait(false);
     }
 
+    [Obsolete("Use SetBrightnessAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetBrightnessAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetBrightness(Brightness brightness) => RunSync(() => SetBrightnessAsync(brightness));
 
     public async Task SetBrightnessAsync(Brightness brightness)
@@ -160,6 +217,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         CheckMessage(response, "Unable to set brightness of air humidifier");
     }
 
+    [Obsolete("Use GetTargetHumidityAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetTargetHumidityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetTargetHumidity() => RunSync(() => GetTargetHumidityAsync());
 
     public async Task<int> GetTargetHumidityAsync()
@@ -167,6 +229,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         return await ReadPropertyValueAsync("limit_hum", value => int.Parse(value, CultureInfo.InvariantCulture)).ConfigureAwait(false);
     }
 
+    [Obsolete("Use GetBuzzerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetBuzzerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetBuzzerEnabled() => RunSync(() => GetBuzzerEnabledAsync());
 
     public async Task<bool> GetBuzzerEnabledAsync()
@@ -175,6 +242,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
     }
 
     /// <summary>Sets whether buzzer is enabled on the device.</summary>
+    [Obsolete("Use SetBuzzerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetBuzzerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetBuzzerEnabled(bool enabled) => RunSync(() => SetBuzzerEnabledAsync(enabled));
 
     /// <inheritdoc cref="SetBuzzerEnabled"/>
@@ -184,6 +256,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
         CheckMessage(response, "Unable to set buzzer on air humidifier");
     }
 
+    [Obsolete("Use GetChildLockEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetChildLockEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetChildLockEnabled() => RunSync(() => GetChildLockEnabledAsync());
 
     public async Task<bool> GetChildLockEnabledAsync()
@@ -192,6 +269,11 @@ public class XiaomiAirHumidifierV1 : MiioDevice
     }
 
     /// <summary>Sets whether child lock is enabled on the device.</summary>
+    [Obsolete("Use SetChildLockEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChildLockEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChildLockEnabled(bool enabled) => RunSync(() => SetChildLockEnabledAsync(enabled));
 
     /// <inheritdoc cref="SetChildLockEnabled"/>

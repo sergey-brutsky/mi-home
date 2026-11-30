@@ -148,7 +148,7 @@ public class MiioHardeningTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public async Task Missing_Optional_Wifi_Frequency_Still_Defaults_To_Zero()
+    public async Task Missing_Optional_Wifi_Frequency_Still_Defaults_To_Zero_In_Obsolete_Property()
     {
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"]["ap"].AsObject().Remove("freq");
@@ -184,4 +184,5 @@ public class MiioHardeningTests : MiioDeviceTestBase
             [("127.0.0.1", "0404", "a850", "first"), ("127.0.0.1", "0404", "a850", "second")])
             .Should().Be("67414096");
     }
+
 }

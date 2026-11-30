@@ -124,15 +124,24 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
-    [Obsolete("Use SetSensitivity. SetSensivity will be removed in the next major version")]
+    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
 #pragma warning disable CS0618
-    public void SetSensivity(SensivityState state) => SetSensitivity((SensitivityState)(int)state);
+    public void SetSensivity(SensivityState state) => RunSync(() => SetSensitivityAsync((SensitivityState)(int)state));
 
     [Obsolete("Use SetSensitivityAsync. SetSensivityAsync will be removed in the next major version")]
     public Task SetSensivityAsync(SensivityState state) => SetSensitivityAsync((SensitivityState)(int)state);
 #pragma warning restore CS0618
 
     /// <summary>Sets sensitivity on Lumi MQTT gateways.</summary>
+    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetSensitivity(SensitivityState state) => RunSync(() => SetSensitivityAsync(state));
 
     /// <inheritdoc cref="SetSensitivity"/>

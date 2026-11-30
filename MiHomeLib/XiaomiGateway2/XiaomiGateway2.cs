@@ -162,6 +162,20 @@ public partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable,
 
     /// <summary>Raised when gateway availability changes between true and false.</summary>
     public event Func<bool, Task> OnAvailabilityChangedAsync = _ => Task.CompletedTask;
+    /// <summary>Creates a gateway with default settings.</summary>
+    public XiaomiGateway2(string ip, string token) : this(CreateTransports(ip, token, null), null, null) { }
+
+    /// <summary>Creates a gateway with the supplied settings and prepares its UDP transport.</summary>
+    public XiaomiGateway2(Gateway2Options options) : this(options, 54321, null) { }
+
+    internal XiaomiGateway2(Gateway2Options options, int miioPort, Func<IGateway2Transport> createUdp)
+        : this(CreateTransports(ConnectionOptions.Validate(options).Ip, options.Token, options.LoggerFactory,
+            options.MiioResponseTimeout, miioPort, createUdp), options.GatewaySid, options.LoggerFactory)
+    {
+        DiscoveryTimeout = options.DiscoveryTimeout;
+    }
+
+    [Obsolete("Use the (ip, token) constructor or the constructor with Gateway2Options. This constructor will be removed in 4.0")]
     public XiaomiGateway2(string ip, string token, string gatewaySid = null)
         : this(ip, token, gatewaySid, null) { }
 
@@ -169,10 +183,15 @@ public partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable,
     /// <param name="gatewaySid">Optional gateway SID used to select this hub among multicast responses.</param>
     /// <param name="ip">Gateway IP address.</param>
     /// <param name="token">Gateway miIO token.</param>
+    [Obsolete("Use the (ip, token) constructor or the constructor with Gateway2Options. This constructor will be removed in 4.0")]
     public XiaomiGateway2(string ip, string token, string gatewaySid, ILoggerFactory loggerFactory)
-        : this(ResourceFactory.CreatePair<IMiioTransport, IGateway2Transport>(
-            () => new MiioTransport(ip, token),
-            () => new UdpTransport(loggerFactory: MiHomeLogging.Resolve(loggerFactory))), gatewaySid, loggerFactory) { }
+        : this(CreateTransports(ip, token, loggerFactory), gatewaySid, loggerFactory) { }
+
+    private static (IMiioTransport, IGateway2Transport) CreateTransports(string ip, string token, ILoggerFactory loggerFactory,
+        TimeSpan? timeout = null, int miioPort = 54321, Func<IGateway2Transport> createUdp = null) =>
+        ResourceFactory.CreatePair<IMiioTransport, IGateway2Transport>(
+            () => ConnectionOptions.CreateMiio(ip, token, timeout, miioPort),
+            createUdp ?? (() => new UdpTransport(loggerFactory: MiHomeLogging.Resolve(loggerFactory))));
 
     private XiaomiGateway2((IMiioTransport First, IGateway2Transport Second) transports, string gatewaySid, ILoggerFactory loggerFactory)
         : this(transports.First, transports.Second, gatewaySid, 0, loggerFactory) { }
@@ -190,6 +209,7 @@ public partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable,
     /// <summary>
     /// Sets the logger factory for gateways created afterwards without a factory of their own
     /// </summary>
+    [Obsolete("Use MiHomeLogging.SetLoggerFactory or the LoggerFactory option. This method will be removed in 4.0")]
     public static void SetLoggerFactory(ILoggerFactory loggerFactory)
     {
         if (loggerFactory is not null) MiHomeLogging.SetLoggerFactory(loggerFactory);

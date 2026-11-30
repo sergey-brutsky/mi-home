@@ -5,9 +5,9 @@ using MiHomeLib.MqttGateway;
 namespace MiHomeConsole;
 public class Program
 {
-    public static void Main()
+    public static async Task Main()
     {       
-        using var gw = new MultimodeGateway("ip", "token");
+        await using var gw = new MultimodeGateway("ip", "token");
         {
             gw.OnDeviceDiscoveredAsync += d =>
             {
@@ -15,7 +15,7 @@ public class Program
                 return Task.CompletedTask;
             };
 
-            gw.DiscoverDevices();
+            await gw.DiscoverDevicesAsync().ConfigureAwait(false);
         }
         Console.ReadLine();
     }

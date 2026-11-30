@@ -1725,3 +1725,6 @@ MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.XiaomiMeshWallSwitchDoubleOpen(
 const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.MARKET_MODEL = "DHKG02ZM" -> string
 const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.MODEL = "zimi.switch.dhkg02" -> string
 const MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PDID = 1946 -> int
+MiHomeLib.Devices.MotionSensorBase.MotionDateUtc.get -> System.DateTime?
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceCar1 = 0 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceCar2 = 1 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound

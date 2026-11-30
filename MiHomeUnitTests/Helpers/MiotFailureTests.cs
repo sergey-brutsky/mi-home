@@ -53,6 +53,13 @@ public class MiotFailureTests : MiioDeviceTestBase
         }
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("miIO.info")))).ReturnsAsync(info.ToJsonString());
         var device = new Probe(_miioTransport.Object);
+        var deviceInfo = await device.GetInfoAsync();
+        deviceInfo.Network.Ip.Should().Be("192.168.1.100");
+        deviceInfo.Wifi.Rssi.Should().Be(-35);
+        deviceInfo.Wifi.Frequency.Should().Be(2437);
+        deviceInfo.UptimeSeconds.Should().Be(502175);
+
+        // The obsolete properties are still filled by the constructor in 3.x
         device.Network.Ip.Should().Be("192.168.1.100");
         device.Wifi.Rssi.Should().Be(-35);
         device.Wifi.Freq.Should().Be(2437);

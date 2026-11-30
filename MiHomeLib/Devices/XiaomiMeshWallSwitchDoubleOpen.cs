@@ -107,36 +107,86 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
         Value25 = 2,
     }
 
+    [Obsolete("Use TurnOnLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnLeftAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOnLeft() => RunSync(TurnOnLeftAsync);
     public Task TurnOnLeftAsync() => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, true);
 
+    [Obsolete("Use TurnOffLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffLeftAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOffLeft() => RunSync(TurnOffLeftAsync);
     public Task TurnOffLeftAsync() => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, false);
 
+    [Obsolete("Use TurnOnRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnRightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOnRight() => RunSync(TurnOnRightAsync);
     public Task TurnOnRightAsync() => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, true);
 
+    [Obsolete("Use TurnOffRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffRightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOffRight() => RunSync(TurnOffRightAsync);
     public Task TurnOffRightAsync() => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, false);
 
+    [Obsolete("Use ToggleLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleLeftAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ToggleLeft() => RunSync(ToggleLeftAsync);
     public Task ToggleLeftAsync() => SetChannelAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE);
 
+    [Obsolete("Use ToggleRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleRightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ToggleRight() => RunSync(ToggleRightAsync);
     public Task ToggleRightAsync() => SetChannelAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE);
 
+    [Obsolete("Use SetModeLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeLeftAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetModeLeft(WirelessMode mode) => RunSync(() => SetModeLeftAsync(mode));
     public Task SetModeLeftAsync(WirelessMode mode) =>
         SetChannelAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode);
 
+    [Obsolete("Use SetModeRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeRightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetModeRight(WirelessMode mode) => RunSync(() => SetModeRightAsync(mode));
     public Task SetModeRightAsync(WirelessMode mode) =>
         SetChannelAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode);
 
+    [Obsolete("Use SetIndicatorLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetIndicatorLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetIndicatorLight(bool enabled) => RunSync(() => SetIndicatorLightAsync(enabled));
     public Task SetIndicatorLightAsync(bool enabled) =>
         SetChannelAsync(INDICATOR_SIID, INDICATOR_PIID, enabled);
 
+    [Obsolete("Use SetPowerChangeValueAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerChangeValueAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerChangeValue(PowerChangeValue value) => RunSync(() => SetPowerChangeValueAsync(value));
     public Task SetPowerChangeValueAsync(PowerChangeValue value) =>
         SetChannelAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value);

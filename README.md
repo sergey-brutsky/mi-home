@@ -62,7 +62,7 @@ Version 3.0 includes breaking changes to device types, namespaces, network opera
 | [Honeywell Smoke Alarm](https://github.com/sergey-brutsky/mi-home/wiki/Honeywell-Smoke-Alarm-(JTYJ%E2%80%90GD%E2%80%9003MI))<br><img src="https://www.zigbee2mqtt.io/images/devices/JTYJ-GD-01LM-BW.png" width="150"><br>JTYJ-GD-03MI | no | yes | yes | no
 | [Xiaomi Wireless Button](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Wireless-Button-(WXKG01LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG01LM.png" width="150"><br>WXKG01LM | yes | yes | yes | yes
 | [Aqara Wireless Mini Switch](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-(WXKG11LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG11LM.png" width="150"><br>WXKG11LM | yes | yes | yes | yes
-| [Aqara Wireless Mini Switch E1](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-E1(WXKG20LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG20LM.png" width="150"><br>WXKG20LM | no | yes | yes | yes
+| [Aqara Wireless Mini Switch E1](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Wireless-Mini-Switch-E1-(WXKG20LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG20LM.png" width="150"><br>WXKG20LM | no | yes | yes | yes
 | [Xiaomi Plug CN](https://github.com/sergey-brutsky/mi-home/wiki/Xiaomi-Plug-CN-(ZNCZ02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/ZNCZ02LM.png" width="150"><br>ZNCZ02LM | yes | yes | yes | yes
 | [Aqara Double Wall Switch (no N)](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Switch-(no-N)-(QBKG03LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/QBKG03LM.png" width="150"><br>QBKG03LM | yes | yes | yes | yes
 | [Aqara Double Wall Button CN](https://github.com/sergey-brutsky/mi-home/wiki/Aqara-Double-Wall-Button-CN-(WXKG02LM))<br><img src="https://www.zigbee2mqtt.io/images/devices/WXKG02LM_rev2.png" width="150"><br>WXKG02LM | yes | yes | yes | yes
@@ -139,7 +139,7 @@ public static class MultimodeExample
 {
     public static async Task RunAsync(string ip, string token, string did)
     {
-        await using var gateway = new MultimodeGateway(ip, token, did);
+        await using var gateway = new MultimodeGateway(new MiHomeLib.MqttGatewayOptions { Ip = ip, Token = token, Did = did });
         gateway.OnDeviceDiscoveredAsync += device =>
         {
             Console.WriteLine(device);
@@ -291,20 +291,25 @@ release, though the dual relay exposes its listed power-meter and link-quality p
 
 ## <a name="logging">Logging</a>
 
-The library is silent by default. To see what happens inside, pass any `ILoggerFactory` to a gateway constructor. The gateway and all its devices log through it:
+The library is silent by default. To see what happens inside, set `LoggerFactory` in the gateway options. The gateway and all its devices log through it:
 
 ```csharp
+using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 using Microsoft.Extensions.Logging;
 
 public static class LoggingExample
 {
-    public static void Create(string ip, string token, string did)
+    public static async Task CreateAsync(string ip, string token, string did)
     {
         using var loggerFactory = LoggerFactory.Create(builder =>
             builder.AddConsole().SetMinimumLevel(LogLevel.Debug));
-        using var gateway = new MultimodeGateway(ip, token, did, 1883, loggerFactory);
-        gateway.DiscoverDevices();
+        await using var gateway = new MultimodeGateway(new MqttGatewayOptions
+        {
+            Ip = ip, Token = token, Did = did, LoggerFactory = loggerFactory
+        });
+        await gateway.DiscoverDevicesAsync();
     }
 }
 ```

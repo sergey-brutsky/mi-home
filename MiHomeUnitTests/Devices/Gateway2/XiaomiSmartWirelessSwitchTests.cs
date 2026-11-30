@@ -25,6 +25,7 @@ public class XiaomiSmartWirelessSwitchTests : Gateway2DeviceTestBase
             _loggerFactory,
             out var device).Should().BeTrue();
         var sensor = (Switch)device;
+        sensor.LastClick.Should().BeNull();
 
         Switch.ClickArg? actual = null;
         sensor.OnClickAsync += click =>
@@ -37,5 +38,6 @@ public class XiaomiSmartWirelessSwitchTests : Gateway2DeviceTestBase
 
         sensor.Status.Should().Be(status);
         actual.Should().Be(expected);
+        sensor.LastClick.Should().Be(expected);
     }
 }

@@ -27,7 +27,12 @@ public sealed class XiaomiSmartWirelessSwitch : LumiBatteryDeviceBase
 
     public override string DeviceId { get; }
     public int ShortId { get; }
-    public string Status { get; private set; }
+    private string _status;
+    [Obsolete("Use LastClick or OnClickAsync. String statuses will be removed in 4.0")]
+    public string Status { get => _status; private set => _status = value; }
+
+    /// <summary>The last recognized click, or null before the first click.</summary>
+    public ClickArg? LastClick { get; private set; }
 
     public event Func<ClickArg, Task> OnClickAsync = _ => Task.CompletedTask;
 
@@ -47,7 +52,7 @@ public sealed class XiaomiSmartWirelessSwitch : LumiBatteryDeviceBase
 
     private void UpdateStatus(string status)
     {
-        Status = status;
+        _status = status;
         var click = status switch
         {
             "click" => ClickArg.SingleClick,
@@ -58,13 +63,19 @@ public sealed class XiaomiSmartWirelessSwitch : LumiBatteryDeviceBase
         };
 
         if (click.HasValue)
-            RaiseEvent(nameof(OnClickAsync), OnClickAsync, click.Value);
+            ReportClick(click.Value);
     }
 
     private void UpdateClick(int value)
     {
         if (Enum.IsDefined(typeof(ClickArg), value))
-            RaiseEvent(nameof(OnClickAsync), OnClickAsync, (ClickArg)value);
+            ReportClick((ClickArg)value);
+    }
+
+    private void ReportClick(ClickArg click)
+    {
+        LastClick = click;
+        RaiseEvent(nameof(OnClickAsync), OnClickAsync, click);
     }
 
 

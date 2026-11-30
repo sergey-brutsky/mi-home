@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
 using MiHomeEmulator;
+using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.MiioDevices.Internal;
 using MiHomeLib.XiaomiGateway2;
@@ -23,14 +24,23 @@ public sealed class Gateway2IntegrationTests
     private const string GatewayToken = "0123456789abcdef";
     private const string DeveloperPassword = "fedcba9876543210";
 
-    [Fact(Timeout = 30_000)]
-    public async Task Discovery_reads_three_devices_over_udp()
+    [Theory(Timeout = 30_000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Discovery_reads_three_devices_over_udp(bool useOptions)
     {
         var emulator = CreateGateway2Emulator();
         await using var ownedEmulator = emulator;
-        await using var gateway = CreateGateway(emulator);
+        await using var gateway = useOptions
+            ? new XiaomiGateway2(new Gateway2Options
+            {
+                Ip = "127.0.0.1", Token = emulator.MiioToken, GatewaySid = emulator.Sid,
+                DiscoveryTimeout = TimeSpan.FromSeconds(5), LoggerFactory = NullLoggerFactory.Instance
+            }, emulator.MiioPort,
+            () => new UdpTransport(new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)), emulator.EndPoint, NullLoggerFactory.Instance))
+            : CreateGateway(emulator);
         gateway.ReadDeviceInterval = TimeSpan.Zero;
-        gateway.ReadAnswerTimeout = TimeSpan.FromMilliseconds(100);
+        if (useOptions) Assert.Equal(TimeSpan.FromSeconds(5), gateway.DiscoveryTimeout);
 
         var discovered = new List<GatewaySubDeviceBase>();
         gateway.OnDeviceDiscoveredAsync += device =>

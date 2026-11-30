@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -54,7 +55,8 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     }
 
     public MqttTransport(string ip, int port, string[] listenTopics, string commandsTopic, ILoggerFactory loggerFactory,
-        TimeSpan? operationTimeout = null, TimeSpan? pingInterval = null, TimeSpan? pingResponseTimeout = null, int maxPacketBytes = 1024 * 1024)
+        TimeSpan? operationTimeout = null, TimeSpan? pingInterval = null, TimeSpan? pingResponseTimeout = null,
+        int maxPacketBytes = 1024 * 1024, IReadOnlyList<TimeSpan> reconnectDelays = null)
     {
         _ip = ip;
         _port = port;
@@ -64,6 +66,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         _operationTimeout = operationTimeout ?? TimeSpan.FromMilliseconds(TIMEOUT_MS);
         _pingInterval = pingInterval ?? TimeSpan.FromSeconds(KEEP_ALIVE_SECONDS / 2);
         _pingResponseTimeout = pingResponseTimeout ?? TimeSpan.FromSeconds(KEEP_ALIVE_SECONDS);
+        if (reconnectDelays is not null) ReconnectDelays = reconnectDelays.ToArray();
         _logger = loggerFactory.CreateLogger(GetType());
         _lifetimeToken = _lifetime.Token;
 

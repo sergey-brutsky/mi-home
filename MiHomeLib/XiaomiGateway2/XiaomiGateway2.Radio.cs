@@ -24,6 +24,11 @@ public partial class XiaomiGateway2
     /// Get list or radio channels from gateway in format {id: &lt;int&gt;, url: &lt;url&gt;}
     /// </summary>
     /// <returns>List of RadioChannel</returns>
+    [Obsolete("Use GetRadioChannelsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetRadioChannelsAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public List<RadioChannel> GetRadioChannels() => RunSync(GetRadioChannelsAsync);
 
     /// <summary>
@@ -41,6 +46,11 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Add custom radio channel to the gateway
     /// </summary>
+    [Obsolete("Use AddRadioChannelAsync. Synchronous methods will be removed in 4.0; from synchronous code call AddRadioChannelAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void AddRadioChannel(int channelId, string channelUrl) => RunSync(() => AddRadioChannelAsync(channelId, channelUrl));
 
     /// <summary>
@@ -61,6 +71,11 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Remove custom radio channel from gateway stations list
     /// </summary>
+    [Obsolete("Use RemoveRadioChannelAsync. Synchronous methods will be removed in 4.0; from synchronous code call RemoveRadioChannelAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void RemoveRadioChannel(int channelId) => RunSync(() => RemoveRadioChannelAsync(channelId));
 
     /// <summary>
@@ -83,6 +98,11 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Clear all custom radio channels from the gateway
     /// </summary>
+    [Obsolete("Use RemoveAllRadioChannelsAsync. Synchronous methods will be removed in 4.0; from synchronous code call RemoveAllRadioChannelsAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void RemoveAllRadioChannels() => RunSync(RemoveAllRadioChannelsAsync);
 
     /// <summary>
@@ -98,6 +118,11 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Start playing custom channel
     /// </summary>
+    [Obsolete("Use PlayRadioAsync. Synchronous methods will be removed in 4.0; from synchronous code call PlayRadioAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PlayRadio(int channelId, int volume) => RunSync(() => PlayRadioAsync(channelId, volume));
 
     /// <summary>
@@ -118,6 +143,11 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Stop playing radio
     /// </summary>
+    [Obsolete("Use StopRadioAsync. Synchronous methods will be removed in 4.0; from synchronous code call StopRadioAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void StopRadio() => RunSync(StopRadioAsync);
 
     /// <summary>

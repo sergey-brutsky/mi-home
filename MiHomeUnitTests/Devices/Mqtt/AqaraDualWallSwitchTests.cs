@@ -46,6 +46,7 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
 
         sw.StatusLeft.Should().Be("on");
         sw.StatusRight.Should().Be("off");
+        (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.On, SwitchChannelState.Off));
     }
 
     [Fact]
@@ -53,6 +54,7 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
     {
         var sw = CreateSwitch();
         string left = null, right = null;
+        (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.Unknown, SwitchChannelState.Unknown));
         sw.OnSwitchChannelLeftAsync += x => { left = x; return Task.CompletedTask; };
         sw.OnSwitchChannelRightAsync += x => { right = x; return Task.CompletedTask; };
 
@@ -60,6 +62,11 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
 
         (left, right).Should().Be(("on", "off"));
         (sw.StatusLeft, sw.StatusRight).Should().Be(("on", "off"));
+        (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.On, SwitchChannelState.Off));
+
+        sw.ParseData("[{\"res_name\":\"4.1.85\",\"value\":99}]");
+        sw.LeftChannel.Should().Be(SwitchChannelState.On);
+        left.Should().Be("off");
     }
 
     [Theory]

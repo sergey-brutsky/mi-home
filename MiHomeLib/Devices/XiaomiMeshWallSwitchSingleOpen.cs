@@ -111,6 +111,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Turn the switch on
     /// </summary>
+    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOn() => RunSync(() => TurnOnAsync());
 
     /// <inheritdoc cref="TurnOn"/>
@@ -127,6 +132,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Turn the switch off
     /// </summary>
+    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOff() => RunSync(() => TurnOffAsync());
 
     /// <inheritdoc cref="TurnOff"/>
@@ -143,6 +153,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Toggle the switch state through the toggle service (write-only property, value 1)
     /// </summary>
+    [Obsolete("Use ToggleAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Toggle() => RunSync(() => ToggleAsync());
 
     /// <inheritdoc cref="Toggle"/>
@@ -159,6 +174,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Wired and wireless mode: wireless only disables the physical wall switch
     /// </summary>
+    [Obsolete("Use SetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetMode(WirelessMode mode) => RunSync(() => SetModeAsync(mode));
 
     /// <inheritdoc cref="SetMode"/>
@@ -175,6 +195,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Turn the indicator light on or off
     /// </summary>
+    [Obsolete("Use SetIndicatorLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetIndicatorLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetIndicatorLight(bool enabled) => RunSync(() => SetIndicatorLightAsync(enabled));
 
     /// <inheritdoc cref="SetIndicatorLight"/>
@@ -191,6 +216,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// <summary>
     /// Set the value of the power-change service (write-only)
     /// </summary>
+    [Obsolete("Use SetPowerChangeValueAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerChangeValueAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerChangeValue(PowerChangeValue value) => RunSync(() => SetPowerChangeValueAsync(value));
 
     /// <inheritdoc cref="SetPowerChangeValue"/>

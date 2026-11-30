@@ -32,7 +32,7 @@ jobs:
     - name: Test
       run: dotnet test --verbosity normal --logger "trx;LogFileName=test-results.trx" /p:CollectCoverage=${{ matrix.os == 'ubuntu-latest' }}  /p:CoverletOutput=./TestResults/ /p:CoverletOutputFormat=cobertura MiHomeUnitTests
     - name: Test Report
-      uses: dorny/test-reporter@v1
+      uses: dorny/test-reporter@v3
       if: matrix.os == 'ubuntu-latest' && success()
       with:
         name: xUnit Tests
@@ -67,7 +67,7 @@ jobs:
       run: echo "${{ env.PASSED }}/${{ env.TOTAL }} tests passed"
     - name: Create the tests badge
       if: matrix.os == 'ubuntu-latest' && success()
-      uses: schneegans/dynamic-badges-action@v1.7.0
+      uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
         gistID: d70d7e06eb53484b7514bfd63cec6885
@@ -77,7 +77,7 @@ jobs:
         color: green
     - name: Create code cov badge
       if: matrix.os == 'ubuntu-latest' && success()
-      uses: schneegans/dynamic-badges-action@v1.7.0
+      uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
         gistID: d70d7e06eb53484b7514bfd63cec6885
