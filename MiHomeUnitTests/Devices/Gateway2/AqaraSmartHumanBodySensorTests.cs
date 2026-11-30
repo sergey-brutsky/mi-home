@@ -5,6 +5,7 @@ using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.XiaomiGateway2;
+using MiHomeLib.Helpers;
 using Xunit;
 
 namespace MiHomeUnitTests.Devices.Gateway2;
@@ -54,13 +55,15 @@ public class AqaraSmartHumanBodySensorTests : Gateway2DeviceTestBase
     [Fact]
     public void Motion_Raises_OnMotion_And_Sets_MotionDate()
     {
+        var receivedAt = new System.DateTime(2026, 11, 28, 12, 34, 56, System.DateTimeKind.Utc);
         var raised = 0;
         _device.OnMotionAsync += () => { raised++; return Task.CompletedTask; };
 
-        Parse("report", new() { { "status", "motion" }, { "lux", 40 } });
+        MessageReception.Run(receivedAt, () => Parse("report", new() { { "status", "motion" }, { "lux", 40 } }));
 
         raised.Should().Be(1);
-        _device.MotionDate.Should().NotBeNull();
+        _device.MotionDateUtc.Should().Be(receivedAt);
+        _device.MotionDate.Should().Be(receivedAt.ToLocalTime());
         _device.Lux.Should().Be(40);
     }
 

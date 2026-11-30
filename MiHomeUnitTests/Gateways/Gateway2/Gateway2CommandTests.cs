@@ -9,6 +9,7 @@ using MiHomeLib.XiaomiGateway2;
 using System.Threading.Tasks;
 using System;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Linq;
 using System.Collections.Generic;
 using MiHomeLib;
@@ -285,6 +286,43 @@ public class Gateway2CommandTests : Gateway2TestBase
 
         // Assert
         VerifyMethod("play_music_new", ((int)sound).ToString(), volume);
+    }
+
+    [Fact]
+    public void Latin_PoliceCar_Sound_Names_Send_The_Expected_Value()
+    {
+        var messages = new List<string>();
+        _miioTransport
+            .Setup(transport => transport.SendMessageAsync(It.Is<string>(message =>
+                JsonNode.Parse(message)["method"].GetValue<string>() == "play_music_new")))
+            .Callback<string>(messages.Add)
+            .ReturnsAsync("{\"result\":[\"ok\"],\"id\":1}");
+
+        _gateway.PlaySound(XiaomiGateway2.Sound.PoliceCar1, 50);
+        _gateway.PlaySound((XiaomiGateway2.Sound)0, 50);
+
+        messages.Should().HaveCount(2);
+        var namedParameters = JsonNode.Parse(messages[0])["params"].ToJsonString();
+        var numericParameters = JsonNode.Parse(messages[1])["params"].ToJsonString();
+        namedParameters.Should().Be("[\"0\",50]");
+        numericParameters.Should().Be(namedParameters);
+    }
+
+    [Fact]
+    public void Public_Api_Names_Are_Ascii_Except_Legacy_Cyrillic_Sound_Names()
+    {
+        var legacyNames = new[] { "Police\u0421ar1", "Police\u0421ar2" };
+        var nonAsciiNames = typeof(XiaomiGateway2).Assembly.GetExportedTypes()
+            .SelectMany(type => new[] { type.FullName }.Concat(type.GetMembers(
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.DeclaredOnly).Select(member => member.Name)))
+            .Where(name => name.Any(character => character > 0x7f))
+            .Where(name => !legacyNames.Contains(name))
+            .ToArray();
+
+        nonAsciiNames.Should().BeEmpty();
     }
 
     [Fact]

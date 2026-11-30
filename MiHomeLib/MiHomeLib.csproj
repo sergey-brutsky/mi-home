@@ -8,10 +8,10 @@
     <Description>C# library for using xiaomi/aqara smart gateways/devices in your scenarios</Description>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReleaseNotes>
-3.4.0
-- Added support for the Xiaomi Mesh Double Wall Switch (DHKG02CM; catalog model DHKG02ZM), with independent left and right channel state, controls, and click events.
-- Added indicator-light, wireless-mode, and power-change controls for the device.
-- Expanded automated test coverage for device catalog generation, miIO request handling, and gateway model detection.
+3.4.1
+- Corrected the supported-device README table and added tests to verify it against protocol registrations.
+- Added ASCII PoliceCar1 and PoliceCar2 sound names; retained the Cyrillic names as obsolete aliases.
+- Added MotionDateUtc for motion sensors while preserving MotionDate as local time.
 
 When upgrading from 2.x, review the 3.0 breaking changes and migration guide:
 Release notes: https://github.com/sergey-brutsky/mi-home/wiki/Release-Notes-3.0
@@ -26,7 +26,7 @@ Migration guide: https://github.com/sergey-brutsky/mi-home/wiki/Migration-3.0
     <PackageIcon>gateway.jpeg</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <Version>3.4.0</Version>
+    <Version>3.4.1</Version>
     <LangVersion>14</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -35,7 +35,7 @@ Migration guide: https://github.com/sergey-brutsky/mi-home/wiki/Migration-3.0
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>3.3.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>3.4.0</PackageValidationBaselineVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

@@ -108,7 +108,11 @@ public partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable,
     private TaskCompletionSource<bool> _allReadsAnswered;
     public enum Sound
     {
+        PoliceCar1 = 0,
+        PoliceCar2 = 1,
+        [Obsolete("Use PoliceCar1. This name contains a Cyrillic letter and will be removed in the next major version")]
         PoliceСar1 = 0,
+        [Obsolete("Use PoliceCar2. This name contains a Cyrillic letter and will be removed in the next major version")]
         PoliceСar2 = 1,
         Accident = 2,
         Countdown = 3,
