@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.MqttGateway;
 using MiHomeLib.XiaomiGateway2;
@@ -77,17 +78,36 @@ public sealed class GatewayHostedService : BackgroundService
         options.Kind switch
         {
             GatewayKind.XiaomiGateway2 =>
-                new XiaomiGateway2(options.Ip, options.Token, options.GatewaySid, _loggerFactory),
+                new XiaomiGateway2(new Gateway2Options
+                {
+                    Ip = options.Gateway2.Ip,
+                    Token = options.Gateway2.Token,
+                    GatewaySid = options.Gateway2.GatewaySid,
+                    DiscoveryTimeout = options.Gateway2.DiscoveryTimeout,
+                    MiioResponseTimeout = options.Gateway2.MiioResponseTimeout,
+                    LoggerFactory = _loggerFactory
+                }),
             GatewayKind.MultimodeGateway =>
-                new MultimodeGateway(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway(WithLogger(options.Mqtt)),
             GatewayKind.MultimodeGateway2China =>
-                new MultimodeGateway2China(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway2China(WithLogger(options.Mqtt)),
             GatewayKind.MultimodeGateway2Global =>
-                new MultimodeGateway2Global(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new MultimodeGateway2Global(WithLogger(options.Mqtt)),
             GatewayKind.AqaraHubE1China =>
-                new AqaraHubE1China(options.Ip, options.Token, options.Did, options.MqttPort, _loggerFactory),
+                new AqaraHubE1China(WithLogger(options.Mqtt)),
             _ => throw new ArgumentOutOfRangeException(nameof(options.Kind), options.Kind, "Unsupported gateway kind."),
         };
+
+    private MqttGatewayOptions WithLogger(MqttGatewayOptions options) => new()
+    {
+        Ip = options.Ip,
+        Token = options.Token,
+        Did = options.Did,
+        MqttPort = options.MqttPort,
+        MiioResponseTimeout = options.MiioResponseTimeout,
+        ReconnectDelays = options.ReconnectDelays,
+        LoggerFactory = _loggerFactory
+    };
 
     private void SubscribeToEvents(string name, IAsyncDisposable gateway)
     {

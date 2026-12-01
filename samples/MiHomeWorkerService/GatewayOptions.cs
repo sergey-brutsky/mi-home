@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MiHomeLib;
 
 namespace MiHomeWorkerService;
 
@@ -15,11 +16,8 @@ public sealed class GatewayOptions
 {
     public string Name { get; set; }
     public GatewayKind Kind { get; set; }
-    public string Ip { get; set; }
-    public string Token { get; set; }
-    public string Did { get; set; } = "";
-    public string GatewaySid { get; set; }
-    public int MqttPort { get; set; } = 1883;
+    public Gateway2Options Gateway2 { get; set; } = new();
+    public MqttGatewayOptions Mqtt { get; set; } = new();
 }
 
 public sealed class MiHomeOptions

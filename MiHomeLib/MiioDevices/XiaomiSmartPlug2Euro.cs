@@ -30,11 +30,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     } 
     public XiaomiSmartPlug2Euro(string ip, string token) : this(new MiioTransport(ip, token), new Random().Next(0, 1000)) { }
 
-    internal XiaomiSmartPlug2Euro(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal) {}
+    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    public XiaomiSmartPlug2Euro(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options), new Random().Next(0, 1000)) { }
+
+    internal XiaomiSmartPlug2Euro(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal, null) {}
 
     /// <summary>
     /// Get power state on/off
     /// </summary>
+    [Obsolete("Use GetPowerStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPowerStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetPowerState() => RunSync(GetPowerStateAsync);
 
     /// <inheritdoc cref="GetPowerState"/>
@@ -43,6 +51,11 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Turn on power on the plug
     /// </summary>
+    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOn() => RunSync(() => TurnOnAsync());
 
     /// <inheritdoc cref="TurnOn"/>
@@ -51,6 +64,11 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Turn off power on the plug
     /// </summary>
+    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOff() => RunSync(() => TurnOffAsync());
 
     /// <inheritdoc cref="TurnOff"/>
@@ -59,6 +77,11 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Toggle power on the plug
     /// </summary>
+    [Obsolete("Use TogglePowerAsync. Synchronous methods will be removed in 4.0; from synchronous code call TogglePowerAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TogglePower() => RunSync(() => TogglePowerAsync());
 
     /// <inheritdoc cref="TogglePower"/>
@@ -67,9 +90,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Enter the state after electricity outage: restore last state, turn on, turn off    
     /// </summary>
+    [Obsolete("Use GetDefaultPowerOnStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDefaultPowerOnStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public PowerOnState GetDefaultPowerOnState() => RunSync(GetDefaultPowerOnStateAsync);
 
     /// <summary>Sets DefaultPowerOnState on the device.</summary>
+    [Obsolete("Use SetDefaultPowerOnStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDefaultPowerOnStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetDefaultPowerOnState(PowerOnState value) => RunSync(() => SetDefaultPowerOnStateAsync(value));
 
     /// <inheritdoc cref="GetDefaultPowerOnState"/>
@@ -85,6 +118,11 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Get fault state of the plug
     /// </summary>
+    [Obsolete("Use GetDeviceFaultStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeviceFaultStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public FaultStateValue GetDeviceFaultState() => RunSync(GetDeviceFaultStateAsync);
 
     /// <inheritdoc cref="GetDeviceFaultState"/>
@@ -93,9 +131,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Enable/disable charging protection functionality
     /// </summary>
+    [Obsolete("Use GetChargingProtectionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetChargingProtectionEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetChargingProtectionEnabled() => RunSync(GetChargingProtectionEnabledAsync);
 
     /// <summary>Sets ChargingProtectionEnabled on the device.</summary>
+    [Obsolete("Use SetChargingProtectionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChargingProtectionEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChargingProtectionEnabled(bool value) => RunSync(() => SetChargingProtectionEnabledAsync(value));
 
     /// <inheritdoc cref="GetChargingProtectionEnabled"/>
@@ -111,9 +159,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// Charging protection power threshold in watt
     /// If power is less than this threshold (for specific amount of time) plug will turn off automatically
     /// </summary>
+    [Obsolete("Use GetChargingProtectionPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetChargingProtectionPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetChargingProtectionPowerThreshold() => RunSync(GetChargingProtectionPowerThresholdAsync);
 
     /// <summary>Sets ChargingProtectionPowerThreshold on the device.</summary>
+    [Obsolete("Use SetChargingProtectionPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChargingProtectionPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChargingProtectionPowerThreshold(ushort value) => RunSync(() => SetChargingProtectionPowerThresholdAsync(value));
 
     /// <inheritdoc cref="GetChargingProtectionPowerThreshold"/>
@@ -131,9 +189,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// Charging protection time in minutes.
     /// If power is less than specific threshold for this amount of minutes the plug will turn off automatically
     /// </summary>
+    [Obsolete("Use GetChargingProtectionTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetChargingProtectionTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetChargingProtectionTime() => RunSync(GetChargingProtectionTimeAsync);
 
     /// <summary>Sets ChargingProtectionTime on the device.</summary>
+    [Obsolete("Use SetChargingProtectionTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChargingProtectionTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChargingProtectionTime(ushort value) => RunSync(() => SetChargingProtectionTimeAsync(value));
 
     /// <inheritdoc cref="GetChargingProtectionTime"/>
@@ -149,9 +217,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Enable/disable cycle
     /// </summary>
+    [Obsolete("Use GetCyclingEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCyclingEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetCyclingEnabled() => RunSync(GetCyclingEnabledAsync);
 
     /// <summary>Sets CyclingEnabled on the device.</summary>
+    [Obsolete("Use SetCyclingEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetCyclingEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetCyclingEnabled(bool value) => RunSync(() => SetCyclingEnabledAsync(value));
 
     /// <inheritdoc cref="GetCyclingEnabled"/>
@@ -171,9 +249,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// cycleState - what state should be in the end of cycle: turn off, turn on, restore last<br/>
     /// cyclesCount - amount of cycles in range 0 - 10 (0 - unlimited)
     /// </summary>    
+    [Obsolete("Use GetCycleDataAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCycleDataAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public (ushort minutesOn, ushort minutesOff, CycleState cycleState, byte cyclesCount) GetCycleData() => RunSync(GetCycleDataAsync);
 
     /// <summary>Sets CycleData on the device.</summary>
+    [Obsolete("Use SetCycleDataAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetCycleDataAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetCycleData((ushort minutesOn, ushort minutesOff, CycleState cycleState, byte cyclesCount) value) => RunSync(() => SetCycleDataAsync(value));
 
     /// <inheritdoc cref="GetCycleData"/>
@@ -204,9 +292,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Enable/disable lock of physical button on the plug
     /// </summary>
+    [Obsolete("Use GetPhysicalControlBlockedAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPhysicalControlBlockedAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetPhysicalControlBlocked() => RunSync(GetPhysicalControlBlockedAsync);
 
     /// <summary>Sets PhysicalControlBlocked on the device.</summary>
+    [Obsolete("Use SetPhysicalControlBlockedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPhysicalControlBlockedAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPhysicalControlBlocked(bool value) => RunSync(() => SetPhysicalControlBlockedAsync(value));
 
     /// <inheritdoc cref="GetPhysicalControlBlocked"/>
@@ -222,9 +320,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// Enable/disable max power limit for the plug
     /// After reaching this limit plug will turn off
     /// </summary>
+    [Obsolete("Use GetMaxPowerLimitEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMaxPowerLimitEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetMaxPowerLimitEnabled() => RunSync(GetMaxPowerLimitEnabledAsync);
 
     /// <summary>Sets MaxPowerLimitEnabled on the device.</summary>
+    [Obsolete("Use SetMaxPowerLimitEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMaxPowerLimitEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetMaxPowerLimitEnabled(bool value) => RunSync(() => SetMaxPowerLimitEnabledAsync(value));
 
     /// <inheritdoc cref="GetMaxPowerLimitEnabled"/>
@@ -240,9 +348,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// Max power threshold in watts, range 300 - 3600, step 100
     /// Works only if max power limit is enabled
     /// </summary>
+    [Obsolete("Use GetMaxPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMaxPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetMaxPowerThreshold() => RunSync(GetMaxPowerThresholdAsync);
 
     /// <summary>Sets MaxPowerThreshold on the device.</summary>
+    [Obsolete("Use SetMaxPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMaxPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetMaxPowerThreshold(ushort value) => RunSync(() => SetMaxPowerThresholdAsync(value));
 
     /// <inheritdoc cref="GetMaxPowerThreshold"/>
@@ -260,6 +378,11 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Get current power in watts, range 0 - 5000
     /// </summary>
+    [Obsolete("Use GetCurrentElectricPowerAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCurrentElectricPowerAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetCurrentElectricPower() => RunSync(GetCurrentElectricPowerAsync);
 
     /// <inheritdoc cref="GetCurrentElectricPower"/>
@@ -268,9 +391,19 @@ public class XiaomiSmartPlug2Euro : MiotGenericDevice
     /// <summary>
     /// Enable/disable led indicator of the plug
     /// </summary>
+    [Obsolete("Use GetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetLedEnabled() => RunSync(GetLedEnabledAsync);
 
     /// <summary>Sets LedEnabled on the device.</summary>
+    [Obsolete("Use SetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetLedEnabled(bool value) => RunSync(() => SetLedEnabledAsync(value));
 
     /// <inheritdoc cref="GetLedEnabled"/>

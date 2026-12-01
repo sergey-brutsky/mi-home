@@ -39,13 +39,21 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
     public XiaomiSmartAirPurifier4Lite(string ip, string token) : this(new MiioTransport(ip, token), new Random().Next(0, 1000)) { }
 
-    internal XiaomiSmartAirPurifier4Lite(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal) {}
+    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    public XiaomiSmartAirPurifier4Lite(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options), new Random().Next(0, 1000)) { }
+
+    internal XiaomiSmartAirPurifier4Lite(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal, null) {}
 
     #endregion
 
     #region Reading snapshots
 
     /// <summary>Reads eight current power, mode, environment and motor properties in one request.</summary>
+    [Obsolete("Use GetStatusAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStatusAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public DeviceStatus GetStatus() => RunSync(GetStatusAsync);
 
     /// <inheritdoc cref="GetStatus"/>
@@ -62,6 +70,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
     /// <summary>Reads operation mode, sound, display, child lock and favorite-mode fan level in one request.</summary>
+    [Obsolete("Use GetSettingsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetSettingsAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public DeviceSettings GetSettings() => RunSync(GetSettingsAsync);
 
     /// <inheritdoc cref="GetSettings"/>
@@ -75,6 +88,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
     /// <summary>Reads filter life, used hours and remaining days in one request.</summary>
+    [Obsolete("Use GetFilterInfoAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFilterInfoAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public FilterInfo GetFilterInfo() => RunSync(GetFilterInfoAsync);
 
     /// <inheritdoc cref="GetFilterInfo"/>
@@ -87,6 +105,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
     /// <summary>Reads raw manufacturer, model, device ID, firmware revision and serial number from MIoT service 1. Firmware may return placeholder strings.</summary>
+    [Obsolete("Use GetDeviceInformationAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeviceInformationAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public DeviceInformation GetDeviceInformation() => RunSync(GetDeviceInformationAsync);
 
     /// <inheritdoc cref="GetDeviceInformation"/>
@@ -103,6 +126,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get power state on/off
     /// </summary>
+    [Obsolete("Use GetPowerStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPowerStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetPowerState() => RunSync(GetPowerStateAsync);
 
     /// <inheritdoc cref="GetPowerState"/>
@@ -111,6 +139,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Turn on the air purifier
     /// </summary>
+    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOn() => RunSync(() => TurnOnAsync());
 
     /// <inheritdoc cref="TurnOn"/>
@@ -119,6 +152,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Turn off the air purifier
     /// </summary>
+    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOff() => RunSync(() => TurnOffAsync());
 
     /// <inheritdoc cref="TurnOff"/>
@@ -127,6 +165,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Toggle power on the air purifier
     /// </summary>
+    [Obsolete("Use TogglePowerAsync. Synchronous methods will be removed in 4.0; from synchronous code call TogglePowerAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TogglePower() => RunSync(() => TogglePowerAsync());
 
     /// <inheritdoc cref="TogglePower"/>
@@ -135,6 +178,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get device fault state
     /// </summary>
+    [Obsolete("Use GetDeviceFaultStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeviceFaultStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public FaultState GetDeviceFaultState() => RunSync(GetDeviceFaultStateAsync);
 
     /// <inheritdoc cref="GetDeviceFaultState"/>
@@ -143,9 +191,19 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get/Set operation mode: Auto, Sleep, Favorite
     /// </summary>
+    [Obsolete("Use GetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public OperationMode GetMode() => RunSync(GetModeAsync);
 
     /// <summary>Sets Mode on the device.</summary>
+    [Obsolete("Use SetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetMode(OperationMode value) => RunSync(() => SetModeAsync(value));
 
     /// <inheritdoc cref="GetMode"/>
@@ -164,6 +222,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get relative humidity percentage
     /// </summary>
+    [Obsolete("Use GetHumidityAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHumidityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public byte GetHumidity() => RunSync(GetHumidityAsync);
 
     /// <inheritdoc cref="GetHumidity"/>
@@ -172,6 +235,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get PM2.5 density in µg/m³
     /// </summary>
+    [Obsolete("Use GetPm25DensityAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPm25DensityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetPm25Density() => RunSync(GetPm25DensityAsync);
 
     /// <inheritdoc cref="GetPm25Density"/>
@@ -180,6 +248,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get temperature in degrees Celsius
     /// </summary>
+    [Obsolete("Use GetTemperatureAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetTemperatureAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public float GetTemperature() => RunSync(GetTemperatureAsync);
 
     /// <inheritdoc cref="GetTemperature"/>
@@ -188,6 +261,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get air quality level
     /// </summary>
+    [Obsolete("Use GetAirQualityAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAirQualityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public AirQuality GetAirQuality() => RunSync(GetAirQualityAsync);
 
     /// <inheritdoc cref="GetAirQuality"/>
@@ -200,6 +278,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get filter life level percentage
     /// </summary>
+    [Obsolete("Use GetFilterLifeLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFilterLifeLevelAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public byte GetFilterLifeLevel() => RunSync(GetFilterLifeLevelAsync);
 
     /// <inheritdoc cref="GetFilterLifeLevel"/>
@@ -208,6 +291,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get filter used time in hours
     /// </summary>
+    [Obsolete("Use GetFilterUsedTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFilterUsedTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetFilterUsedTime() => RunSync(GetFilterUsedTimeAsync);
 
     /// <inheritdoc cref="GetFilterUsedTime"/>
@@ -216,6 +304,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get filter left time in days
     /// </summary>
+    [Obsolete("Use GetFilterLeftTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFilterLeftTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetFilterLeftTime() => RunSync(GetFilterLeftTimeAsync);
 
     /// <inheritdoc cref="GetFilterLeftTime"/>
@@ -224,15 +317,30 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Reset filter life
     /// </summary>
+    [Obsolete("Use ResetFilterLifeAsync. Synchronous methods will be removed in 4.0; from synchronous code call ResetFilterLifeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ResetFilterLife() => RunSync(() => ResetFilterLifeAsync());
 
     /// <inheritdoc cref="ResetFilterLife"/>
     public async Task ResetFilterLifeAsync() => await CallMiotActionAsync(4, 1, []).ConfigureAwait(false);
 
     /// <summary>Firmware debug counter for filter usage, in hours. Writing changes the service value and requires hardware verification.</summary>
+    [Obsolete("Use GetFilterUsedTimeDebugAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFilterUsedTimeDebugAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetFilterUsedTimeDebug() => RunSync(GetFilterUsedTimeDebugAsync);
 
     /// <summary>Sets FilterUsedTimeDebug on the device.</summary>
+    [Obsolete("Use SetFilterUsedTimeDebugAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetFilterUsedTimeDebugAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetFilterUsedTimeDebug(ushort value) => RunSync(() => SetFilterUsedTimeDebugAsync(value));
 
     /// <summary>Reads the firmware's debug filter-use counter (9/2), in hours.</summary>
@@ -253,9 +361,19 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Enable/disable buzzer
     /// </summary>
+    [Obsolete("Use GetBuzzerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetBuzzerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetBuzzerEnabled() => RunSync(GetBuzzerEnabledAsync);
 
     /// <summary>Sets BuzzerEnabled on the device.</summary>
+    [Obsolete("Use SetBuzzerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetBuzzerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetBuzzerEnabled(bool value) => RunSync(() => SetBuzzerEnabledAsync(value));
 
     /// <inheritdoc cref="GetBuzzerEnabled"/>
@@ -270,9 +388,19 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get/Set screen brightness: Off, Bright, Brightest
     /// </summary>
+    [Obsolete("Use GetScreenBrightnessAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetScreenBrightnessAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ScreenBrightness GetScreenBrightness() => RunSync(GetScreenBrightnessAsync);
 
     /// <summary>Sets ScreenBrightness on the device.</summary>
+    [Obsolete("Use SetScreenBrightnessAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetScreenBrightnessAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetScreenBrightness(ScreenBrightness value) => RunSync(() => SetScreenBrightnessAsync(value));
 
     /// <inheritdoc cref="GetScreenBrightness"/>
@@ -287,9 +415,19 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Enable/disable child lock
     /// </summary>
+    [Obsolete("Use GetChildLockEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetChildLockEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetChildLockEnabled() => RunSync(GetChildLockEnabledAsync);
 
     /// <summary>Sets ChildLockEnabled on the device.</summary>
+    [Obsolete("Use SetChildLockEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChildLockEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChildLockEnabled(bool value) => RunSync(() => SetChildLockEnabledAsync(value));
 
     /// <inheritdoc cref="GetChildLockEnabled"/>
@@ -308,6 +446,11 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get motor speed in RPM
     /// </summary>
+    [Obsolete("Use GetMotorSpeedRpmAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMotorSpeedRpmAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetMotorSpeedRpm() => RunSync(GetMotorSpeedRpmAsync);
 
     /// <inheritdoc cref="GetMotorSpeedRpm"/>
@@ -316,9 +459,19 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Get/Set the favorite-mode fan level, range [0, 14]. Select Favorite mode separately to use it.
     /// </summary>
+    [Obsolete("Use GetFanLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetFanLevelAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public byte GetFanLevel() => RunSync(GetFanLevelAsync);
 
     /// <summary>Sets FanLevel on the device.</summary>
+    [Obsolete("Use SetFanLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetFanLevelAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetFanLevel(byte value) => RunSync(() => SetFanLevelAsync(value));
 
     /// <inheritdoc cref="GetFanLevel"/>
@@ -334,15 +487,30 @@ public class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     /// <summary>
     /// Toggle operation mode
     /// </summary>
+    [Obsolete("Use ToggleModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ToggleMode() => RunSync(() => ToggleModeAsync());
 
     /// <inheritdoc cref="ToggleMode"/>
     public async Task ToggleModeAsync() => await CallMiotActionAsync(9, 1, []).ConfigureAwait(false);
 
     /// <summary>Firmware AQI update heartbeat (10/1), from 0 to 65535. Units and the effect of zero are undocumented.</summary>
+    [Obsolete("Use GetAqiUpdateHeartbeatAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAqiUpdateHeartbeatAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetAqiUpdateHeartbeat() => RunSync(GetAqiUpdateHeartbeatAsync);
 
     /// <summary>Sets AqiUpdateHeartbeat on the device.</summary>
+    [Obsolete("Use SetAqiUpdateHeartbeatAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAqiUpdateHeartbeatAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetAqiUpdateHeartbeat(ushort value) => RunSync(() => SetAqiUpdateHeartbeatAsync(value));
 
     /// <summary>Reads the firmware-native AQI update heartbeat value.</summary>

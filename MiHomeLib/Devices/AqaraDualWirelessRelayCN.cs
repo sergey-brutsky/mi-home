@@ -173,12 +173,22 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     public Task SetChannel1StateConfirmedAsync(ChannelState state) => SetChannelStateConfirmedAsync(CHANNEL1_RES_NAME, state);
 
     /// <inheritdoc cref="SetChannel1StateConfirmedAsync"/>
+    [Obsolete("Use SetChannel1StateConfirmedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChannel1StateConfirmedAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChannel1StateConfirmed(ChannelState state) => RunSync(() => SetChannel1StateConfirmedAsync(state));
 
     /// <summary>Sets channel 2 through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown.</summary>
     public Task SetChannel2StateConfirmedAsync(ChannelState state) => SetChannelStateConfirmedAsync(CHANNEL2_RES_NAME, state);
 
     /// <inheritdoc cref="SetChannel2StateConfirmedAsync"/>
+    [Obsolete("Use SetChannel2StateConfirmedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChannel2StateConfirmedAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetChannel2StateConfirmed(ChannelState state) => RunSync(() => SetChannel2StateConfirmedAsync(state));
 
     private Task SetChannelStateConfirmedAsync(string resource, ChannelState state)
@@ -190,6 +200,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         return _zigBeeTransport.SendConfirmedWriteCommandAsync(DeviceId, resource, (int)state);
     }
 
+    [Obsolete("Use Channel1PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel1PowerOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel1PowerOn() => RunSync(() => Channel1PowerOnAsync());
 
     /// <inheritdoc cref="Channel1PowerOn"/>
@@ -202,6 +217,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use Channel1PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel1PowerOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel1PowerOff() => RunSync(() => Channel1PowerOffAsync());
 
     /// <inheritdoc cref="Channel1PowerOff"/>
@@ -214,6 +234,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use Channel1ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel1ToggleStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel1ToggleState() => RunSync(() => Channel1ToggleStateAsync());
 
     /// <inheritdoc cref="Channel1ToggleState"/>
@@ -234,6 +259,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use Channel2PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel2PowerOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel2PowerOn() => RunSync(() => Channel2PowerOnAsync());
 
     /// <inheritdoc cref="Channel2PowerOn"/>
@@ -246,6 +276,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use Channel2PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel2PowerOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel2PowerOff() => RunSync(() => Channel2PowerOffAsync());
 
     /// <inheritdoc cref="Channel2PowerOff"/>
@@ -258,6 +293,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use Channel2ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call Channel2ToggleStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Channel2ToggleState() => RunSync(() => Channel2ToggleStateAsync());
 
     /// <inheritdoc cref="Channel2ToggleState"/>
@@ -281,6 +321,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     /// <summary>
     /// Restore or not previous state after electricity was disrupted and then appeared again
     /// </summary>
+    [Obsolete("Use SetPowerMemoryStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerMemoryStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerMemoryState(PowerMemoryState state) => RunSync(() => SetPowerMemoryStateAsync(state));
 
     /// <inheritdoc cref="SetPowerMemoryState"/>
@@ -297,6 +342,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     /// This function enables/disabled "only one channel can be enabled at a time" logic.
     /// If we enable channel1, channel2 will be automatically turned off off and vice versa
     /// </summary>
+    [Obsolete("Use SetInterlockAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetInterlockAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetInterlock(InterlockState state) => RunSync(() => SetInterlockAsync(state));
 
     /// <inheritdoc cref="SetInterlock"/>

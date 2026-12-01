@@ -18,6 +18,11 @@ namespace MiHomeLib.XiaomiGateway2;
 
 public partial class XiaomiGateway2
 {
+    [Obsolete("Use SetDeveloperKeyAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDeveloperKeyAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetDeveloperKey(string key) => RunSync(() => SetDeveloperKeyAsync(key));
 
     public async Task SetDeveloperKeyAsync(string key)
@@ -38,6 +43,11 @@ public partial class XiaomiGateway2
         finally { _developerKeyLock.Release(); }
     }
 
+    [Obsolete("Use GetDeveloperKeyAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeveloperKeyAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public string GetDeveloperKey() => RunSync(GetDeveloperKeyAsync);
 
     public async Task<string> GetDeveloperKeyAsync()
@@ -57,6 +67,11 @@ public partial class XiaomiGateway2
         return json["result"][0].ToString();
     }
 
+    [Obsolete("Use EnableNightLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call EnableNightLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void EnableNightLight(byte r, byte g, byte b, int brightness) => RunSync(() => EnableNightLightAsync(r, g, b, brightness));
 
     public async Task EnableNightLightAsync(byte r, byte g, byte b, int brightness)
@@ -64,6 +79,11 @@ public partial class XiaomiGateway2
         await SetLightAsync("set_night_light_rgb", r, g, b, brightness).ConfigureAwait(false);
     }
 
+    [Obsolete("Use DisableNightLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call DisableNightLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void DisableNightLight() => RunSync(DisableNightLightAsync);
 
     public async Task DisableNightLightAsync()
@@ -71,6 +91,11 @@ public partial class XiaomiGateway2
         await SetLightAsync("set_night_light_rgb", 0, 0, 0, 0).ConfigureAwait(false);
     }
 
+    [Obsolete("Use EnableLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call EnableLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void EnableLight(byte r, byte g, byte b, int brightness) => RunSync(() => EnableLightAsync(r, g, b, brightness));
 
     public async Task EnableLightAsync(byte r, byte g, byte b, int brightness)
@@ -78,6 +103,11 @@ public partial class XiaomiGateway2
         await SetLightAsync("set_rgb", r, g, b, brightness).ConfigureAwait(false);
     }
 
+    [Obsolete("Use DisableLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call DisableLightAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void DisableLight() => RunSync(DisableLightAsync);
 
     public async Task DisableLightAsync()
@@ -95,6 +125,11 @@ public partial class XiaomiGateway2
         CheckMessage(await RequestArrayAsync(dayOrNight, rgb, brightness).ConfigureAwait(false), $"Unable to send command '{dayOrNight}' with {rgb} and {brightness}");
     }
 
+    [Obsolete("Use PlaySoundAsync. Synchronous methods will be removed in 4.0; from synchronous code call PlaySoundAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PlaySound(Sound sound, int volume) => RunSync(() => PlaySoundAsync(sound, volume));
 
     public async Task PlaySoundAsync(Sound sound, int volume)
@@ -103,6 +138,11 @@ public partial class XiaomiGateway2
         CheckMessage(await RequestArrayAsync("play_music_new", ((int)sound).ToString(), volume).ConfigureAwait(false), $"Unable to play sound {sound}");
     }
 
+    [Obsolete("Use SoundsOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call SoundsOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SoundsOff() => RunSync(SoundsOffAsync);
 
     public async Task SoundsOffAsync()
@@ -110,6 +150,11 @@ public partial class XiaomiGateway2
         await PlaySoundAsync(0, 0).ConfigureAwait(false);
     }
 
+    [Obsolete("Use PlayCustomSoundAsync. Synchronous methods will be removed in 4.0; from synchronous code call PlayCustomSoundAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PlayCustomSound(int soundNo, int volume) => RunSync(() => PlayCustomSoundAsync(soundNo, volume));
     public async Task PlayCustomSoundAsync(int soundNo, int volume)
     {
@@ -119,6 +164,11 @@ public partial class XiaomiGateway2
         CheckMessage(await RequestArrayAsync("play_music_new", soundNo.ToString(), volume).ConfigureAwait(false), $"Unable to play custom sound {soundNo}");
     }
 
+    [Obsolete("Use IsArmingOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call IsArmingOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool IsArmingOn() => RunSync(IsArmingOnAsync);
 
     public async Task<bool> IsArmingOnAsync()
@@ -143,6 +193,11 @@ public partial class XiaomiGateway2
         return result == "on";
     }
 
+    [Obsolete("Use SetArmingOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingOff() => RunSync(SetArmingOffAsync);
 
     public async Task SetArmingOffAsync()
@@ -151,6 +206,11 @@ public partial class XiaomiGateway2
         CheckMessage(result, "Unable to set arming off");
     }
 
+    [Obsolete("Use SetArmingOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingOn() => RunSync(SetArmingOnAsync);
 
     public async Task SetArmingOnAsync()
@@ -159,6 +219,11 @@ public partial class XiaomiGateway2
         CheckMessage(result, "Unable to set arming on");
     }
 
+    [Obsolete("Use GetArmingWaitTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingWaitTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetArmingWaitTime() => RunSync(GetArmingWaitTimeAsync);
 
     public async Task<int> GetArmingWaitTimeAsync()
@@ -168,6 +233,11 @@ public partial class XiaomiGateway2
     }
 
 
+    [Obsolete("Use SetArmingWaitTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingWaitTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingWaitTime(int seconds) => RunSync(() => SetArmingWaitTimeAsync(seconds));
 
     public async Task SetArmingWaitTimeAsync(int seconds)
@@ -176,6 +246,11 @@ public partial class XiaomiGateway2
         CheckMessage(result, "Unable to set arming wait time");
     }
 
+    [Obsolete("Use GetArmingOffTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingOffTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetArmingOffTime() => RunSync(GetArmingOffTimeAsync);
 
     public async Task<int> GetArmingOffTimeAsync()
@@ -185,6 +260,11 @@ public partial class XiaomiGateway2
     }
 
 
+    [Obsolete("Use SetArmingOffTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingOffTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingOffTime(int seconds) => RunSync(() => SetArmingOffTimeAsync(seconds));
 
     public async Task SetArmingOffTimeAsync(int seconds)
@@ -193,6 +273,11 @@ public partial class XiaomiGateway2
         CheckMessage(result, "Unable to set arming off time");
     }
 
+    [Obsolete("Use GetArmingBlinkingTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingBlinkingTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetArmingBlinkingTime() => RunSync(GetArmingBlinkingTimeAsync);
 
     public async Task<int> GetArmingBlinkingTimeAsync()
@@ -202,6 +287,11 @@ public partial class XiaomiGateway2
     }
 
 
+    [Obsolete("Use SetArmingBlinkingTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingBlinkingTimeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingBlinkingTime(int seconds) => RunSync(() => SetArmingBlinkingTimeAsync(seconds));
 
     public async Task SetArmingBlinkingTimeAsync(int seconds)
@@ -210,6 +300,11 @@ public partial class XiaomiGateway2
         CheckMessage(result, "Unable to set arming blinking time");
     }
 
+    [Obsolete("Use GetArmingVolumeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingVolumeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetArmingVolume() => RunSync(GetArmingVolumeAsync);
 
     public async Task<int> GetArmingVolumeAsync()
@@ -219,6 +314,11 @@ public partial class XiaomiGateway2
     }
 
 
+    [Obsolete("Use SetArmingVolumeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingVolumeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingVolume(int volume) => RunSync(() => SetArmingVolumeAsync(volume));
 
     public async Task SetArmingVolumeAsync(int volume)
@@ -231,6 +331,11 @@ public partial class XiaomiGateway2
     /// Get last time when alarm was triggered unix timestamp
     /// </summary>
     /// <returns>unix timestamp seconds</returns>
+    [Obsolete("Use GetArmingLastTimeTriggeredTimestampAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingLastTimeTriggeredTimestampAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public int GetArmingLastTimeTriggeredTimestamp() => RunSync(GetArmingLastTimeTriggeredTimestampAsync);
 
     /// <summary>

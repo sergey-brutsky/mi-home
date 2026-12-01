@@ -92,6 +92,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     /// Raised on every report, including unchanged values. Passes the previous value in kWh; the new value is in PowerConsumption.
     /// </summary>
     public event Func<float, Task> OnPowerConsumptionChangeAsync = (_) => Task.CompletedTask;
+    [Obsolete("Use PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PowerOn() => RunSync(() => PowerOnAsync());
 
     /// <inheritdoc cref="PowerOn"/>
@@ -104,6 +109,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void PowerOff() => RunSync(() => PowerOffAsync());
 
     /// <inheritdoc cref="PowerOff"/>
@@ -116,6 +126,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void ToggleState() => RunSync(() => ToggleStateAsync());
 
     /// <inheritdoc cref="ToggleState"/>
@@ -136,6 +151,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use SetPowerMemoryStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerMemoryStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerMemoryState(PowerMemoryState state) => RunSync(() => SetPowerMemoryStateAsync(state));
 
     /// <inheritdoc cref="SetPowerMemoryState"/>
@@ -148,6 +168,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
+    [Obsolete("Use SetPowerModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerMode(PowerMode mode) => RunSync(() => SetPowerModeAsync(mode));
 
     /// <inheritdoc cref="SetPowerMode"/>
@@ -165,6 +190,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     /// If you set low threshold and it's reached, device will fall into "protection" mode and stop working
     /// To reset this mode you need an external intervention (press button on the device or on external switch)
     /// </summary>
+    [Obsolete("Use SetPowerOverloadThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerOverloadThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetPowerOverloadThreshold(int threshold) => RunSync(() => SetPowerOverloadThresholdAsync(threshold));
 
     /// <inheritdoc cref="SetPowerOverloadThreshold"/>

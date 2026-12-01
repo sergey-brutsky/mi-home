@@ -144,15 +144,24 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
-    [Obsolete("Use SetSensitivity. SetSensivity will be removed in the next major version")]
+    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
 #pragma warning disable CS0618
-    public void SetSensivity(SensivityMode mode) => SetSensitivity((SensitivityMode)(int)mode);
+    public void SetSensivity(SensivityMode mode) => RunSync(() => SetSensitivityAsync((SensitivityMode)(int)mode));
 
     [Obsolete("Use SetSensitivityAsync. SetSensivityAsync will be removed in the next major version")]
     public Task SetSensivityAsync(SensivityMode mode) => SetSensitivityAsync((SensitivityMode)(int)mode);
 #pragma warning restore CS0618
 
     /// <summary>Sets sensitivity on Lumi MQTT gateways.</summary>
+    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetSensitivity(SensitivityMode mode) => RunSync(() => SetSensitivityAsync(mode));
 
     /// <inheritdoc cref="SetSensitivity"/>
@@ -169,6 +178,11 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     /// <summary>
     /// Supported by Lumi MQTT gateways only
     /// </summary>
+    [Obsolete("Use RunSelfTestAsync. Synchronous methods will be removed in 4.0; from synchronous code call RunSelfTestAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void RunSelfTest() => RunSync(() => RunSelfTestAsync());
 
     /// <inheritdoc cref="RunSelfTest"/>

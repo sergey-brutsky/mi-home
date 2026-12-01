@@ -28,23 +28,31 @@ public class AqaraHubE1China : MqttGatewayBase
 
     public const string MARKET_MODEL = "ZHWG16LM";
     public const string MODEL = "lumi.gateway.aqcn02";
-    public AqaraHubE1China(string ip, string token, string did, int port = 1883) : this(ip, token, did, port, null) { }
+    /// <summary>Creates a gateway with default connection settings.</summary>
+    public AqaraHubE1China(string ip, string token, string did) : this(ip, token, did, 1883, null, null, null) { }
+
+    /// <summary>Creates a gateway and connects to miIO and MQTT in 3.x. From 4.0, connection is deferred until needed.</summary>
+    public AqaraHubE1China(MqttGatewayOptions options)
+        : this(ConnectionOptions.Validate(options, requireDid: true).Ip, options.Token, options.Did,
+            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays) { }
+
+    [Obsolete("Use the (ip, token, did) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
+    public AqaraHubE1China(string ip, string token, string did, int port = 1883)
+        : this(ip, token, did, port, null, null, null) { }
 
     /// <param name="loggerFactory">Used by the gateway and all its devices; null takes the factory set by MiHomeLogging.SetLoggerFactory</param>
     /// <param name="did">Gateway device identifier.</param>
     /// <param name="ip">Gateway IP address.</param>
     /// <param name="port">Gateway service port.</param>
     /// <param name="token">Gateway miIO token.</param>
-    public AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory) :
-        this(
-                did,
-                ResourceFactory.CreatePair<IMiioTransport, IMqttTransport>(
-                    () => new MiioTransport(ip, token),
-                    () => new MqttTransport(ip, port, [.. _zigbeeTopics], _zigbeeCommandsTopic, ResolveLoggerFactory(loggerFactory))),
-                new CommonDevicesDiscoverer(ip, 23, "root", "/ # ", "/data/zigbee/device.info", ""),
-                loggerFactory
-        )
-    { }
+    [Obsolete("Use the (ip, token, did) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
+    public AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory)
+        : this(ip, token, did, port, loggerFactory, null, null) { }
+
+    private AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory,
+        TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan> reconnectDelays)
+        : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: false, miioTimeout, reconnectDelays),
+            new CommonDevicesDiscoverer(ip, 23, "root", "/ # ", "/data/zigbee/device.info", ""), loggerFactory) { }
 
     private AqaraHubE1China(string did, (IMiioTransport First, IMqttTransport Second) transports,
         IDevicesDiscoverer devicesDiscoverer, ILoggerFactory loggerFactory)
@@ -64,6 +72,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Enable night mode (at night hours led will be turned off)
     /// </summary>
+    [Obsolete("Use GetNightModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetNightModeEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetNightModeEnabled() => RunSync(GetNightModeEnabledAsync);
 
     /// <inheritdoc cref="GetNightModeEnabled"/>
@@ -73,6 +86,11 @@ public class AqaraHubE1China : MqttGatewayBase
     }
 
     /// <summary>Sets NightModeEnabled on the gateway.</summary>
+    [Obsolete("Use SetNightModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetNightModeEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetNightModeEnabled(bool value) => RunSync(() => SetNightModeEnabledAsync(value));
 
     /// <inheritdoc cref="SetNightModeEnabled"/>
@@ -84,6 +102,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Setup night mode hours in the format hh:mm-hh:mm
     /// </summary>
+    [Obsolete("Use GetNightModeEffectiveHoursAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetNightModeEffectiveHoursAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public (byte startHour, byte startMinute, byte endHour, byte endMinute) GetNightModeEffectiveHours() => RunSync(GetNightModeEffectiveHoursAsync);
 
     /// <inheritdoc cref="GetNightModeEffectiveHours"/>
@@ -94,6 +117,11 @@ public class AqaraHubE1China : MqttGatewayBase
     }
 
     /// <summary>Sets NightModeEffectiveHours on the gateway.</summary>
+    [Obsolete("Use SetNightModeEffectiveHoursAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetNightModeEffectiveHoursAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetNightModeEffectiveHours((byte startHour, byte startMinute, byte endHour, byte endMinute) value) => RunSync(() => SetNightModeEffectiveHoursAsync(value));
 
     /// <inheritdoc cref="SetNightModeEffectiveHours"/>
@@ -106,6 +134,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Enable hotspot mode (act as a wifi repiter)
     /// </summary>
+    [Obsolete("Use GetHotspotModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotModeEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetHotspotModeEnabled() => RunSync(GetHotspotModeEnabledAsync);
 
     /// <inheritdoc cref="GetHotspotModeEnabled"/>
@@ -115,6 +148,11 @@ public class AqaraHubE1China : MqttGatewayBase
     }
 
     /// <summary>Sets HotspotModeEnabled on the gateway.</summary>
+    [Obsolete("Use SetHotspotModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotModeEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetHotspotModeEnabled(bool value) => RunSync(() => SetHotspotModeEnabledAsync(value));
 
     /// <inheritdoc cref="SetHotspotModeEnabled"/>
@@ -126,6 +164,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Change hotspot name (SSID)
     /// </summary>
+    [Obsolete("Use GetHotspotNameAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotNameAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public string GetHotspotName() => RunSync(GetHotspotNameAsync);
 
     /// <inheritdoc cref="GetHotspotName"/>
@@ -135,6 +178,11 @@ public class AqaraHubE1China : MqttGatewayBase
     }
 
     /// <summary>Sets HotspotName on the gateway.</summary>
+    [Obsolete("Use SetHotspotNameAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotNameAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetHotspotName(string value) => RunSync(() => SetHotspotNameAsync(value));
 
     /// <inheritdoc cref="SetHotspotName"/>
@@ -148,6 +196,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Change hotspot password 0-50 symbols
     /// </summary>
+    [Obsolete("Use GetHotspotPasswordAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotPasswordAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public string GetHotspotPassword() => RunSync(GetHotspotPasswordAsync);
 
     /// <inheritdoc cref="GetHotspotPassword"/>
@@ -157,6 +210,11 @@ public class AqaraHubE1China : MqttGatewayBase
     }
 
     /// <summary>Sets HotspotPassword on the gateway.</summary>
+    [Obsolete("Use SetHotspotPasswordAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotPasswordAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetHotspotPassword(string value) => RunSync(() => SetHotspotPasswordAsync(value));
 
     /// <inheritdoc cref="SetHotspotPassword"/>
@@ -170,6 +228,11 @@ public class AqaraHubE1China : MqttGatewayBase
     /// <summary>
     /// Hotspot clients list in the format [(ip, mac, name)]
     /// </summary>
+    [Obsolete("Use GetHotspotClientsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotClientsAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public (string ip, string mac, string name)[] GetHotspotClients() => RunSync(GetHotspotClientsAsync);
 
     /// <inheritdoc cref="GetHotspotClients"/>

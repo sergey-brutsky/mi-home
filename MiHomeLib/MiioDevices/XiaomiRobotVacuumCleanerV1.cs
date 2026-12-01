@@ -35,12 +35,20 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
 
     public XiaomiRobotVacuumCleanerV1(string ip, string token): base(new MiioTransport(ip, token)) {}
 
+    /// <summary>Creates a device with the supplied connection settings. From 4.0, network requests are deferred until needed.</summary>
+    public XiaomiRobotVacuumCleanerV1(MiioDeviceOptions options) : base(ConnectionOptions.CreateMiio(options)) {}
+
     internal XiaomiRobotVacuumCleanerV1(IMiioTransport transport) : base(transport) { }
 
     /// <summary>A snapshot from one get_status request. Cleaning time is in seconds and area is in square metres.</summary>
     public sealed record DeviceStatus(Status State, int BatteryPercent, int FanPower, int CleaningSeconds, float CleanedAreaSquareMeters);
 
     /// <summary>Reads the current status without retaining a cached state.</summary>
+    [Obsolete("Use GetStatusAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStatusAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public DeviceStatus GetStatus() => RunSync(GetStatusAsync);
 
     /// <inheritdoc cref="GetStatus"/>
@@ -67,7 +75,7 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
 
     public override string ToString()
     {
-        var status = GetStatus();
+        var status = RunSync(GetStatusAsync);
         return $"Model: {MODEL}\nState: {status.State}\n" +
             $"Battery: {status.BatteryPercent} %\nFanspeed: {status.FanPower} %\n" +
             $"Cleaning since: {status.CleaningSeconds} seconds\n" +
@@ -78,7 +86,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Find all available mi robot vacuums in the LAN
     /// </summary>
-    [Obsolete("Use MiioDiscovery.DiscoverAsync and filter by DeviceType \"05c5\".")]
+    [Obsolete("Use MiioDiscovery.DiscoverAsync and filter by DeviceType 05c5. Synchronous methods will be removed in 4.0; from synchronous code call MiioDiscovery.DiscoverAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public static void DiscoverDevices()
     {
         var devices = RunSync(() => MiioDiscovery.DiscoverAsync());
@@ -89,6 +101,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// This will make a robot to give a voice
     /// </summary>
+    [Obsolete("Use FindMeAsync. Synchronous methods will be removed in 4.0; from synchronous code call FindMeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void FindMe() => RunSync(() => FindMeAsync());
 
     /// <summary>
@@ -103,6 +120,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Tell the robot to go to the base station
     /// </summary>
+    [Obsolete("Use GoHomeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GoHomeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void GoHome() => RunSync(() => GoHomeAsync());
 
     /// <summary>
@@ -119,6 +141,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Tell the robot to start cleaning
     /// </summary>
+    [Obsolete("Use StartCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartCleaningAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void StartCleaning() => RunSync(() => StartCleaningAsync());
 
     /// <summary>
@@ -133,6 +160,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Tell the robot to stop cleaning
     /// </summary>
+    [Obsolete("Use StopCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StopCleaningAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void StopCleaning() => RunSync(() => StopCleaningAsync());
 
     /// <summary>
@@ -147,6 +179,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Tell the robot to pause cleaning
     /// </summary>
+    [Obsolete("Use PauseAsync. Synchronous methods will be removed in 4.0; from synchronous code call PauseAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void Pause() => RunSync(() => PauseAsync());
 
     /// <summary>
@@ -161,6 +198,11 @@ public class XiaomiRobotVacuumCleanerV1 : MiioDevice
     /// <summary>
     /// Tell the robot to start spot cleaning
     /// </summary>
+    [Obsolete("Use StartSpotCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartSpotCleaningAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void StartSpotCleaning() => RunSync(() => StartSpotCleaningAsync());
 
     /// <summary>

@@ -4,6 +4,7 @@ using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
 using Xunit;
+using static MiHomeLib.Devices.AqaraDualWallSwitch;
 
 namespace MiHomeUnitTests.Devices.Gateway2;
 
@@ -25,6 +26,7 @@ public class AqaraDualWallSwitchTests : Gateway2DeviceTestBase
     {
         _switch.StatusLeft.Should().Be("idle");
         _switch.StatusRight.Should().Be("idle");
+        (_switch.LeftChannel, _switch.RightChannel).Should().Be((SwitchChannelState.Unknown, SwitchChannelState.Unknown));
     }
 
     [Fact]
@@ -37,6 +39,7 @@ public class AqaraDualWallSwitchTests : Gateway2DeviceTestBase
 
         raised.Should().Be("on");
         _switch.StatusLeft.Should().Be("on");
+        _switch.LeftChannel.Should().Be(SwitchChannelState.On);
         _switch.StatusRight.Should().Be("idle");
     }
 
@@ -50,6 +53,7 @@ public class AqaraDualWallSwitchTests : Gateway2DeviceTestBase
 
         raised.Should().Be("off");
         _switch.StatusRight.Should().Be("off");
+        _switch.RightChannel.Should().Be(SwitchChannelState.Off);
         _switch.ToString().Should().Be($"Device: QBKG03LM ctrl_neutral2 {Sid}, Left: idle, Right: off");
     }
 

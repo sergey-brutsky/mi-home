@@ -25,6 +25,11 @@ public partial class XiaomiGateway2
     /// one that never answered appears later, with its next report or heartbeat.
     /// Throws TimeoutException if the gateway does not answer within 10 seconds
     /// </summary>
+    [Obsolete("Use DiscoverDevicesAsync. Synchronous methods will be removed in 4.0; from synchronous code call DiscoverDevicesAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void DiscoverDevices() => RunSync(DiscoverDevicesAsync);
 
     /// <summary>

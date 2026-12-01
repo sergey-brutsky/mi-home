@@ -34,12 +34,14 @@ public class AqaraWirelessMiniSwitchCNTests : Gateway2DeviceTestBase
     public void Status_Raises_OnClick_With_Matching_Argument(string status, ClickArg expected)
     {
         var raised = new List<ClickArg>();
+        _switch.LastClick.Should().BeNull();
         _switch.OnClickAsync += x => { raised.Add(x); return Task.CompletedTask; };
 
         Parse(new() { { "status", status } });
 
         raised.Should().Equal(expected);
         _switch.Status.Should().Be(status);
+        _switch.LastClick.Should().Be(expected);
     }
 
     [Fact]

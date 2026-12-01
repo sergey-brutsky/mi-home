@@ -128,6 +128,11 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// Same as <see cref="DiscoverDevicesAsync()"/>, blocks until the discovery has finished.
     /// Exceptions are thrown as they are, not wrapped into an AggregateException
     /// </summary>
+    [Obsolete("Use DiscoverDevicesAsync. Synchronous methods will be removed in 4.0; from synchronous code call DiscoverDevicesAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void DiscoverDevices() => RunSync(DiscoverDevicesAsync);
 
     public Task DiscoverDevicesAsync() => DiscoverDevicesAsync(CancellationToken.None);
@@ -455,7 +460,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             if (protocolDevice is not IProtocolMappedBleDevice bleDevice)
                 throw new InvalidOperationException($"BLE device with pdid '{device.Pdid}' has no MAC address mapping.");
 
-            bleDevice.SetMacAddress(DecodeMacAddress(device.Mac));
+            bleDevice.SetMacAddress(DecodeBleMacAddress(device.Mac));
             protocolDevice.EventSink = RaiseDeviceEventAsync;
             protocolDevice.MarkAdded(MessageReception.UtcNow);
             AddDevice(device.Did, protocolDevice);
@@ -493,7 +498,10 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             await NotifyDiscoveredAsync(protocolDevice, cancellationToken).ConfigureAwait(false);
         }
     }
-    public string DecodeMacAddress(string mac)
+    [Obsolete("This helper is internal to BLE discovery and will not be public in 4.0")]
+    public string DecodeMacAddress(string mac) => DecodeBleMacAddress(mac);
+
+    private static string DecodeBleMacAddress(string mac)
     {
         if (mac is null) throw new ArgumentNullException(nameof(mac));
         if (mac.Length != 12 || mac.Any(character => !Uri.IsHexDigit(character)))
@@ -509,9 +517,19 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <summary>
     /// Enable lock to prevent accidental gateway deletion from you smart home system
     /// </summary>
+    [Obsolete("Use GetAccidentalDeletionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAccidentalDeletionEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetAccidentalDeletionEnabled() => RunSync(GetAccidentalDeletionEnabledAsync);
 
     /// <summary>Sets the gateway's accidental-deletion lock.</summary>
+    [Obsolete("Use SetAccidentalDeletionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAccidentalDeletionEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetAccidentalDeletionEnabled(bool value) => RunSync(() => SetAccidentalDeletionEnabledAsync(value));
 
     /// <inheritdoc cref="GetAccidentalDeletionEnabled"/>
@@ -524,11 +542,20 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <summary>
     /// Sets the logger factory for gateways created afterwards without a factory of their own
     /// </summary>
+    [Obsolete("Use MiHomeLogging.SetLoggerFactory or the LoggerFactory option. This method will be removed in 4.0")]
     public static void SetLoggerFactory(ILoggerFactory value)
     {
         if (value is not null) MiHomeLogging.SetLoggerFactory(value);
     }
     private protected static ILoggerFactory ResolveLoggerFactory(ILoggerFactory loggerFactory) => MiHomeLogging.Resolve(loggerFactory);
+
+    private protected static (IMiioTransport, IMqttTransport) CreateTransports(string ip, string token, int mqttPort,
+        ILoggerFactory loggerFactory, bool includeBle, TimeSpan? miioTimeout = null,
+        IReadOnlyList<TimeSpan> reconnectDelays = null, int miioPort = 54321) =>
+        ResourceFactory.CreatePair<IMiioTransport, IMqttTransport>(
+            () => ConnectionOptions.CreateMiio(ip, token, miioTimeout, miioPort),
+            () => new MqttTransport(ip, mqttPort, includeBle ? [.. _zigbeeTopics, .. _bleTopics] : [.. _zigbeeTopics],
+                _zigbeeCommandsTopic, ResolveLoggerFactory(loggerFactory), reconnectDelays: reconnectDelays));
     private bool IsKnownDevice(string did) => _devices.Contains(did);
     private void AddDevice(string did, GatewaySubDeviceBase device)
     {
@@ -576,6 +603,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <summary>
     /// Same as <see cref="GetDeviceById{T}"/>
     /// </summary>
+    [Obsolete("Use GetDeviceById. GetDeviceByDid will be removed in 4.0")]
     public T GetDeviceByDid<T>(string did) where T : GatewaySubDeviceBase => GetDeviceById<T>(did);
     public override void Dispose()
     {

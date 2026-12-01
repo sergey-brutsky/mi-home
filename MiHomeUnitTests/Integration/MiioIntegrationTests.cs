@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using MiHomeEmulator;
+using MiHomeLib;
+using MiHomeLib.MiioDevices;
 using MiHomeLib.MiioDevices.Internal;
 using Xunit;
 
@@ -33,4 +35,27 @@ public sealed class MiioIntegrationTests
             transport.RequestAsync("set_properties", new[] { "power", "on" }, MiioRetryPolicy.DoNotRepeat));
         Assert.Equal(before + 1, emulator.ReceivedRequests.Count);
     }
+
+    [Fact(Timeout = 30_000)]
+    public async Task GetInfoAsync_Uses_Safe_Retry_And_Parses_Emulator_Response()
+    {
+        await using var emulator = new MiioEmulator(Token);
+        using var transport = new MiioTransport("127.0.0.1", Token, emulator.Port)
+        {
+            AttemptTimeout = TimeSpan.FromMilliseconds(50),
+            ResponseTimeout = TimeSpan.FromMilliseconds(350),
+        };
+        using var device = new Probe(transport);
+        emulator.DropNextRequests = 1;
+
+        var info = await device.GetInfoAsync();
+
+        Assert.Equal("miio.emulator", info.Model);
+        Assert.Equal("127.0.0.1", info.Network.Ip);
+        Assert.Equal(0, info.Wifi.Frequency);
+        Assert.Equal(2, emulator.ReceivedRequests.Count);
+        Assert.All(emulator.ReceivedRequests, request => Assert.Equal("miIO.info", request["method"]?.GetValue<string>()));
+    }
+
+    private sealed class Probe(IMiioTransport transport) : MiioDevice(transport) { }
 }

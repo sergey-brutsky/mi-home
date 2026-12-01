@@ -67,23 +67,34 @@ public class MultimodeGateway : MqttGatewayBase
         High = 3,
     }
 
-    public MultimodeGateway(string ip, string token, string did = "", int port = 1883) : this(ip, token, did, port, null) { }
+    /// <summary>Creates a gateway with default connection settings.</summary>
+    public MultimodeGateway(string ip, string token) : this(ip, token, "", 1883, null, null, null) { }
+
+    /// <summary>Creates a gateway and connects to miIO and MQTT in 3.x. From 4.0, connection is deferred until needed.</summary>
+    public MultimodeGateway(MqttGatewayOptions options) : this(options, 54321, null) { }
+
+    internal MultimodeGateway(MqttGatewayOptions options, int miioPort, IDevicesDiscoverer devicesDiscoverer)
+        : this(ConnectionOptions.Validate(options, requireDid: false).Ip, options.Token, options.Did,
+            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays, miioPort, devicesDiscoverer) { }
+
+    [Obsolete("Use the (ip, token) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
+    public MultimodeGateway(string ip, string token, string did = "", int port = 1883)
+        : this(ip, token, did, port, null, null, null) { }
 
     /// <param name="loggerFactory">Used by the gateway and all its devices; null takes the factory set by MiHomeLogging.SetLoggerFactory</param>
     /// <param name="did">Gateway device identifier.</param>
     /// <param name="ip">Gateway IP address.</param>
     /// <param name="port">Gateway service port.</param>
     /// <param name="token">Gateway miIO token.</param>
-    public MultimodeGateway(string ip, string token, string did, int port, ILoggerFactory loggerFactory) :
-        this(
-                did,
-                ResourceFactory.CreatePair<IMiioTransport, IMqttTransport>(
-                    () => new MiioTransport(ip, token),
-                    () => new MqttTransport(ip, port, [.. _zigbeeTopics, .. _bleTopics], _zigbeeCommandsTopic, ResolveLoggerFactory(loggerFactory))),
-                new CommonDevicesDiscoverer(ip, 23, "admin", "# ", "/data/zigbee/device.info", "/data/miio/mible_local.db"),
-                loggerFactory
-        )
-    { }
+    [Obsolete("Use the (ip, token) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
+    public MultimodeGateway(string ip, string token, string did, int port, ILoggerFactory loggerFactory)
+        : this(ip, token, did, port, loggerFactory, null, null) { }
+
+    private MultimodeGateway(string ip, string token, string did, int port, ILoggerFactory loggerFactory,
+        TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan> reconnectDelays, int miioPort = 54321,
+        IDevicesDiscoverer devicesDiscoverer = null)
+        : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: true, miioTimeout, reconnectDelays, miioPort),
+            devicesDiscoverer ?? new CommonDevicesDiscoverer(ip, 23, "admin", "# ", "/data/zigbee/device.info", "/data/miio/mible_local.db"), loggerFactory) { }
 
     private MultimodeGateway(string did, (IMiioTransport First, IMqttTransport Second) transports,
         IDevicesDiscoverer devicesDiscoverer, ILoggerFactory loggerFactory)
@@ -97,6 +108,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// <summary>
     /// Enable/disable led indicator light
     /// </summary>
+    [Obsolete("Use GetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetLedEnabled() => RunSync(GetLedEnabledAsync);
 
     /// <inheritdoc cref="GetLedEnabled"/>
@@ -106,6 +122,11 @@ public class MultimodeGateway : MqttGatewayBase
     }
 
     /// <summary>Sets LedEnabled on the gateway.</summary>
+    [Obsolete("Use SetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetLedEnabled(bool value) => RunSync(() => SetLedEnabledAsync(value));
 
     /// <inheritdoc cref="SetLedEnabled"/>
@@ -117,6 +138,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// <summary>
     /// Gateway arming mode: basic, home, away, sleep
     /// </summary>
+    [Obsolete("Use GetArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ArmingModeValue GetArmingMode() => RunSync(GetArmingModeAsync);
 
     /// <inheritdoc cref="GetArmingMode"/>
@@ -126,6 +152,11 @@ public class MultimodeGateway : MqttGatewayBase
     }
 
     /// <summary>Sets ArmingMode on the gateway.</summary>
+    [Obsolete("Use SetArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetArmingMode(ArmingModeValue value) => RunSync(() => SetArmingModeAsync(value));
 
     /// <inheritdoc cref="SetArmingMode"/>
@@ -137,6 +168,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// <summary>
     /// Gateway alarm state: no alarm, security alarm, non-security alarms
     /// </summary>
+    [Obsolete("Use GetAlarmStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAlarmStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public AlarmStateValue GetAlarmState() => RunSync(GetAlarmStateAsync);
 
     /// <inheritdoc cref="GetAlarmState"/>
@@ -146,6 +182,11 @@ public class MultimodeGateway : MqttGatewayBase
     }
 
     /// <summary>Sets AlarmState on the gateway.</summary>
+    [Obsolete("Use SetAlarmStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAlarmStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetAlarmState(AlarmStateValue value) => RunSync(() => SetAlarmStateAsync(value));
 
     /// <inheritdoc cref="SetAlarmState"/>
@@ -159,6 +200,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// </summary>
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <returns>delay time in seconds (range 0-60)</returns>
+    [Obsolete("Use GetDelayTimeForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDelayTimeForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public byte GetDelayTimeForArmingMode(ArmingModeValue armingMode) => RunSync(() => GetDelayTimeForArmingModeAsync(armingMode));
 
     /// <inheritdoc cref="GetDelayTimeForArmingMode"/>
@@ -173,6 +219,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <param name="delayTime">seconds in range 0 - 60</param>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
+    [Obsolete("Use SetDelayTimeForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDelayTimeForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetDelayTimeForArmingMode(ArmingModeValue armingMode, byte delayTime) =>
         RunSync(() => SetDelayTimeForArmingModeAsync(armingMode, delayTime));
 
@@ -189,6 +240,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// </summary>
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <returns>duration time in seconds (range 0-2147483647)</returns>
+    [Obsolete("Use GetAlarmDurationForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAlarmDurationForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public uint GetAlarmDurationForArmingMode(ArmingModeValue armingMode) => RunSync(() => GetAlarmDurationForArmingModeAsync(armingMode));
 
     /// <inheritdoc cref="GetAlarmDurationForArmingMode"/>
@@ -201,6 +257,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <param name="durationTime">seconds in range 0 - 2147483647</param>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
+    [Obsolete("Use SetAlarmDurationForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAlarmDurationForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetAlarmDurationForArmingMode(ArmingModeValue armingMode, uint durationTime) =>
         RunSync(() => SetAlarmDurationForArmingModeAsync(armingMode, durationTime));
 
@@ -217,6 +278,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// </summary>
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <returns>Silent, Low, Middle, High</returns>
+    [Obsolete("Use GetAlarmVolumeForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAlarmVolumeForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public VolumeLevelValue GetAlarmVolumeForArmingMode(ArmingModeValue armingMode) => RunSync(() => GetAlarmVolumeForArmingModeAsync(armingMode));
 
     /// <inheritdoc cref="GetAlarmVolumeForArmingMode"/>
@@ -228,6 +294,11 @@ public class MultimodeGateway : MqttGatewayBase
     /// </summary>
     /// <param name="armingMode">Basic, Home, Away, Sleep</param>
     /// <param name="volumeLevel">Silent, Low, Middle, High</param>
+    [Obsolete("Use SetAlarmVolumeForArmingModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAlarmVolumeForArmingModeAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetAlarmVolumeForArmingMode(ArmingModeValue armingMode, VolumeLevelValue volumeLevel) =>
         RunSync(() => SetAlarmVolumeForArmingModeAsync(armingMode, volumeLevel));
 

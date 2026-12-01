@@ -1,3 +1,103 @@
-MiHomeLib.Devices.MotionSensorBase.MotionDateUtc.get -> System.DateTime?
-MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceCar1 = 0 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound
-MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceCar2 = 1 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound
+MiHomeLib.Devices.AqaraDualWallSwitch.LeftChannel.get -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraDualWallSwitch.RightChannel.get -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.Off = 0 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.On = 1 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.Unknown = -1 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
+MiHomeLib.Devices.AqaraWirelessMiniSwitchCN.LastClick.get -> MiHomeLib.Devices.AqaraWirelessMiniSwitchCN.ClickArg?
+MiHomeLib.Devices.XiaomiSmartWirelessSwitch.LastClick.get -> MiHomeLib.Devices.XiaomiSmartWirelessSwitch.ClickArg?
+MiHomeLib.MiioDevices.MiioDevice.GetInfoAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo>
+MiHomeLib.MiioDevices.MiioDevice.GetInfoAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo>
+MiHomeLib.MiioDevices.MiioDeviceInfo
+MiHomeLib.MiioDevices.MiioDeviceInfo.MiioDeviceInfo(string Model, string FirmwareVersion, string Hardware, string MiioVersion, string Mac, uint UptimeSeconds, MiHomeLib.MiioDevices.MiioWifiInfo Wifi, MiHomeLib.MiioDevices.MiioNetworkInfo Network) -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.FirmwareVersion.get -> string
+MiHomeLib.MiioDevices.MiioDeviceInfo.FirmwareVersion.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.Hardware.get -> string
+MiHomeLib.MiioDevices.MiioDeviceInfo.Hardware.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.Mac.get -> string
+MiHomeLib.MiioDevices.MiioDeviceInfo.Mac.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.MiioVersion.get -> string
+MiHomeLib.MiioDevices.MiioDeviceInfo.MiioVersion.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.Model.get -> string
+MiHomeLib.MiioDevices.MiioDeviceInfo.Model.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.Network.get -> MiHomeLib.MiioDevices.MiioNetworkInfo
+MiHomeLib.MiioDevices.MiioDeviceInfo.Network.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.UptimeSeconds.get -> uint
+MiHomeLib.MiioDevices.MiioDeviceInfo.UptimeSeconds.init -> void
+MiHomeLib.MiioDevices.MiioDeviceInfo.Wifi.get -> MiHomeLib.MiioDevices.MiioWifiInfo
+MiHomeLib.MiioDevices.MiioDeviceInfo.Wifi.init -> void
+MiHomeLib.MiioDevices.MiioNetworkInfo
+MiHomeLib.MiioDevices.MiioNetworkInfo.Gateway.get -> string
+MiHomeLib.MiioDevices.MiioNetworkInfo.Gateway.init -> void
+MiHomeLib.MiioDevices.MiioNetworkInfo.Ip.get -> string
+MiHomeLib.MiioDevices.MiioNetworkInfo.Ip.init -> void
+MiHomeLib.MiioDevices.MiioNetworkInfo.Mask.get -> string
+MiHomeLib.MiioDevices.MiioNetworkInfo.Mask.init -> void
+MiHomeLib.MiioDevices.MiioNetworkInfo.MiioNetworkInfo(string Ip, string Mask, string Gateway) -> void
+MiHomeLib.MiioDevices.MiioWifiInfo
+MiHomeLib.MiioDevices.MiioWifiInfo.Bssid.get -> string
+MiHomeLib.MiioDevices.MiioWifiInfo.Bssid.init -> void
+MiHomeLib.MiioDevices.MiioWifiInfo.Frequency.get -> int
+MiHomeLib.MiioDevices.MiioWifiInfo.Frequency.init -> void
+MiHomeLib.MiioDevices.MiioWifiInfo.MiioWifiInfo(string Ssid, string Bssid, int Rssi, int Frequency) -> void
+MiHomeLib.MiioDevices.MiioWifiInfo.Rssi.get -> int
+MiHomeLib.MiioDevices.MiioWifiInfo.Rssi.init -> void
+MiHomeLib.MiioDevices.MiioWifiInfo.Ssid.get -> string
+MiHomeLib.MiioDevices.MiioWifiInfo.Ssid.init -> void
+MiHomeLib.Gateway2Options
+MiHomeLib.Gateway2Options.DiscoveryTimeout.get -> System.TimeSpan
+MiHomeLib.Gateway2Options.DiscoveryTimeout.init -> void
+MiHomeLib.Gateway2Options.Gateway2Options() -> void
+MiHomeLib.Gateway2Options.GatewaySid.get -> string
+MiHomeLib.Gateway2Options.GatewaySid.init -> void
+MiHomeLib.Gateway2Options.Ip.get -> string
+MiHomeLib.Gateway2Options.Ip.init -> void
+MiHomeLib.Gateway2Options.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
+MiHomeLib.Gateway2Options.LoggerFactory.init -> void
+MiHomeLib.Gateway2Options.MiioResponseTimeout.get -> System.TimeSpan
+MiHomeLib.Gateway2Options.MiioResponseTimeout.init -> void
+MiHomeLib.Gateway2Options.Token.get -> string
+MiHomeLib.Gateway2Options.Token.init -> void
+MiHomeLib.MiioDeviceOptions
+MiHomeLib.MiioDeviceOptions.Ip.get -> string
+MiHomeLib.MiioDeviceOptions.Ip.init -> void
+MiHomeLib.MiioDeviceOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
+MiHomeLib.MiioDeviceOptions.LoggerFactory.init -> void
+MiHomeLib.MiioDeviceOptions.MiioDeviceOptions() -> void
+MiHomeLib.MiioDeviceOptions.ResponseTimeout.get -> System.TimeSpan
+MiHomeLib.MiioDeviceOptions.ResponseTimeout.init -> void
+MiHomeLib.MiioDeviceOptions.Token.get -> string
+MiHomeLib.MiioDeviceOptions.Token.init -> void
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.MijiaSmartSocket2China(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.XiaomiAirHumidifierV1(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.XiaomiRobotVacuumCleanerV1(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.XiaomiRobotVacuumMop3C(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.XiaomiRobotVacuumX20Plus(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.XiaomiSmartAirPurifier4Lite(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.XiaomiSmartPlug2Euro(MiHomeLib.MiioDeviceOptions options) -> void
+MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(MiHomeLib.MqttGatewayOptions options) -> void
+MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(string ip, string token, string did) -> void
+MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(MiHomeLib.MqttGatewayOptions options) -> void
+MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(string ip, string token) -> void
+MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(MiHomeLib.MqttGatewayOptions options) -> void
+MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(string ip, string token, string did) -> void
+MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(MiHomeLib.MqttGatewayOptions options) -> void
+MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(string ip, string token, string did) -> void
+MiHomeLib.MqttGatewayOptions
+MiHomeLib.MqttGatewayOptions.Did.get -> string
+MiHomeLib.MqttGatewayOptions.Did.init -> void
+MiHomeLib.MqttGatewayOptions.Ip.get -> string
+MiHomeLib.MqttGatewayOptions.Ip.init -> void
+MiHomeLib.MqttGatewayOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
+MiHomeLib.MqttGatewayOptions.LoggerFactory.init -> void
+MiHomeLib.MqttGatewayOptions.MiioResponseTimeout.get -> System.TimeSpan
+MiHomeLib.MqttGatewayOptions.MiioResponseTimeout.init -> void
+MiHomeLib.MqttGatewayOptions.MqttGatewayOptions() -> void
+MiHomeLib.MqttGatewayOptions.MqttPort.get -> int
+MiHomeLib.MqttGatewayOptions.MqttPort.init -> void
+MiHomeLib.MqttGatewayOptions.ReconnectDelays.get -> System.Collections.Generic.IReadOnlyList<System.TimeSpan>
+MiHomeLib.MqttGatewayOptions.ReconnectDelays.init -> void
+MiHomeLib.MqttGatewayOptions.Token.get -> string
+MiHomeLib.MqttGatewayOptions.Token.init -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(MiHomeLib.Gateway2Options options) -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(string ip, string token) -> void

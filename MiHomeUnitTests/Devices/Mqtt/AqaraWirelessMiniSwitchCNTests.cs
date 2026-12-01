@@ -20,11 +20,13 @@ public class AqaraWirelessMiniSwitchCNTests : ProtocolDeviceTestBase
     {
         var sw = CreateSwitch();
         ClickArg? raised = null;
+        sw.LastClick.Should().BeNull();
         sw.OnClickAsync += x => { raised = x; return Task.CompletedTask; };
 
         sw.ParseData($"[{{\"res_name\":\"13.1.85\",\"value\":{value}}}]");
 
         raised.Should().Be(expected);
+        sw.LastClick.Should().Be(expected);
     }
 
     [Fact]

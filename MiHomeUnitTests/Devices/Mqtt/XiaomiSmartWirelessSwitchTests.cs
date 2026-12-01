@@ -22,6 +22,7 @@ public class XiaomiSmartWirelessSwitchTests: ProtocolDeviceTestBase
         // Arrange            
         var sw = CreateLumiProtocolDevice<XiaomiSmartWirelessSwitch>(XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL);
         var eventRaised = false;
+        sw.LastClick.Should().BeNull();
 
         sw.OnClickAsync += (clickArgs) => 
         {
@@ -34,5 +35,6 @@ public class XiaomiSmartWirelessSwitchTests: ProtocolDeviceTestBase
 
         // Assert
         eventRaised.Should().BeTrue();
+        sw.LastClick.Should().Be(evt);
     }  
 }

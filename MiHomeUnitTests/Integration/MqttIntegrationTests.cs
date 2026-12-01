@@ -20,13 +20,21 @@ public sealed class MqttIntegrationTests
     private const string MiioToken = "0123456789abcdef0123456789abcdef";
     private const string Did = "lumi.158d000000001234";
 
-    [Fact(Timeout = 30_000)]
-    public async Task Discovery_report_and_write_use_real_miio_and_mqtt_transports()
+    [Theory(Timeout = 30_000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Discovery_report_and_write_use_real_miio_and_mqtt_transports(bool useOptions)
     {
         await using var miio = CreateMiioEmulator();
         await using var broker = new MqttBrokerEmulator();
-        using var mqtt = CreateMqttTransport(broker);
-        await using var gateway = CreateGateway(miio, mqtt);
+        await using var gateway = useOptions
+            ? new MultimodeGateway(new MiHomeLib.MqttGatewayOptions
+            {
+                Ip = "127.0.0.1", Token = MiioToken, Did = Did, MqttPort = broker.Port,
+                MiioResponseTimeout = TimeSpan.FromSeconds(5), ReconnectDelays = [TimeSpan.FromMilliseconds(50)],
+                LoggerFactory = NullLoggerFactory.Instance
+            }, miio.Port, new FixedDevicesDiscoverer([new ZigBeeDeviceInfo(Did, "lumi.plug")]))
+            : CreateGateway(miio, CreateMqttTransport(broker));
         var discovered = new TaskCompletionSource<GatewaySubDeviceBase>(TaskCreationOptions.RunContinuationsAsynchronously);
         gateway.OnDeviceDiscoveredAsync += device =>
         {

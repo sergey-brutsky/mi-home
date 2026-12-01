@@ -13,12 +13,20 @@ public class MijiaSmartSocket2China : MiotGenericDevice
 
     public MijiaSmartSocket2China(string ip, string token) : this(new MiioTransport(ip, token), new Random().Next(0, 1000)) { }
 
-    internal MijiaSmartSocket2China(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal)
+    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    public MijiaSmartSocket2China(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options), new Random().Next(0, 1000)) { }
+
+    internal MijiaSmartSocket2China(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal, null)
     {}
 
     /// <summary>
     /// Get power state on/off
     /// </summary>
+    [Obsolete("Use GetPowerStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPowerStateAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetPowerState() => RunSync(GetPowerStateAsync);
 
     /// <inheritdoc cref="GetPowerState"/>
@@ -27,6 +35,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Turn on power on the plug
     /// </summary>
+    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOn() => RunSync(() => TurnOnAsync());
 
     /// <inheritdoc cref="TurnOn"/>
@@ -35,6 +48,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Turn off power on the plug
     /// </summary>
+    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TurnOff() => RunSync(() => TurnOffAsync());
 
     /// <inheritdoc cref="TurnOff"/>
@@ -43,6 +61,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Toggle power of the plug
     /// </summary>
+    [Obsolete("Use TogglePowerAsync. Synchronous methods will be removed in 4.0; from synchronous code call TogglePowerAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void TogglePower() => RunSync(() => TogglePowerAsync());
 
     /// <inheritdoc cref="TogglePower"/>
@@ -51,9 +74,19 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Enable/disable led indicator of the plug
     /// </summary>
+    [Obsolete("Use GetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetLedEnabled() => RunSync(GetLedEnabledAsync);
 
     /// <summary>Sets LedEnabled on the device.</summary>
+    [Obsolete("Use SetLedEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetLedEnabled(bool value) => RunSync(() => SetLedEnabledAsync(value));
 
     /// <inheritdoc cref="GetLedEnabled"/>
@@ -72,6 +105,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Get plug temperature in celsius, range 0 - 255
     /// </summary>
+    [Obsolete("Use GetTemperatureAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetTemperatureAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public byte GetTemperature() => RunSync(GetTemperatureAsync);
 
     /// <inheritdoc cref="GetTemperature"/>
@@ -80,6 +118,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Get electric current in ampere
     /// </summary>
+    [Obsolete("Use GetElectricCurrentAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetElectricCurrentAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetElectricCurrent() => RunSync(GetElectricCurrentAsync);
 
     /// <inheritdoc cref="GetElectricCurrent"/>
@@ -88,6 +131,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Get plug voltage in volts
     /// </summary>
+    [Obsolete("Use GetVoltageAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetVoltageAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetVoltage() => RunSync(GetVoltageAsync);
 
     /// <inheritdoc cref="GetVoltage"/>
@@ -96,6 +144,11 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Get plug power in watts
     /// </summary>
+    [Obsolete("Use GetElectricPowerAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetElectricPowerAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public float GetElectricPower() => RunSync(GetElectricPowerAsync);
 
     /// <inheritdoc cref="GetElectricPower"/>
@@ -104,9 +157,19 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Enable/disable over power protection
     /// </summary>
+    [Obsolete("Use GetOverPowerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetOverPowerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public bool GetOverPowerEnabled() => RunSync(GetOverPowerEnabledAsync);
 
     /// <summary>Sets OverPowerEnabled on the device.</summary>
+    [Obsolete("Use SetOverPowerEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetOverPowerEnabledAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetOverPowerEnabled(bool value) => RunSync(() => SetOverPowerEnabledAsync(value));
 
     /// <inheritdoc cref="GetOverPowerEnabled"/>
@@ -121,9 +184,19 @@ public class MijiaSmartSocket2China : MiotGenericDevice
     /// <summary>
     /// Get/Set threshold in watts for over power protections
     /// </summary>
+    [Obsolete("Use GetOverPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetOverPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public ushort GetOverPowerThreshold() => RunSync(GetOverPowerThresholdAsync);
 
     /// <summary>Sets OverPowerThreshold on the device.</summary>
+    [Obsolete("Use SetOverPowerThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetOverPowerThresholdAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public void SetOverPowerThreshold(ushort value) => RunSync(() => SetOverPowerThresholdAsync(value));
 
     /// <inheritdoc cref="GetOverPowerThreshold"/>

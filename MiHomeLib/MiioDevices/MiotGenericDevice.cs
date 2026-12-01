@@ -12,14 +12,32 @@ namespace MiHomeLib.MiioDevices;
 public class MiotGenericDevice: MiioDevice
 {   
     protected readonly string _did;
-    public uint UptimeSeconds { get; private set; }
-    public string MiioVersion { get; private set; }
-    public string Mac { get; private set; }
-    public string FirmwareVersion { get; private set; }
-    public string Hardware { get; private set; }
-    public WifiSettings Wifi { get; private set; }
-    public NetifSettings Network { get; private set; }
+    private uint _uptimeSeconds;
+    private string _miioVersion;
+    private string _mac;
+    private string _firmwareVersion;
+    private string _hardware;
+#pragma warning disable CS0618
+    private WifiSettings _wifi;
+    private NetifSettings _network;
+#pragma warning restore CS0618
 
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public uint UptimeSeconds { get => _uptimeSeconds; private set => _uptimeSeconds = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public string MiioVersion { get => _miioVersion; private set => _miioVersion = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public string Mac { get => _mac; private set => _mac = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public string FirmwareVersion { get => _firmwareVersion; private set => _firmwareVersion = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public string Hardware { get => _hardware; private set => _hardware = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public WifiSettings Wifi { get => _wifi; private set => _wifi = value; }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
+    public NetifSettings Network { get => _network; private set => _network = value; }
+
+    [Obsolete("Custom MIoT devices will derive from MiotGenericDevice through MiioDeviceOptions in 4.0")]
     public MiotGenericDevice(string did, IMiioTransport miioTransport, int initialIdExternal)
         : this(did, miioTransport, initialIdExternal, null) { }
 
@@ -32,33 +50,27 @@ public class MiotGenericDevice: MiioDevice
 
             var response = RunSync(() => RequestArrayAsync("miIO.info", string.Empty));
 
-            using var document = MiioResponseReader.Parse(response, "Unable to read miIO.info");
-            var info = MiioResponseReader.Object(document.RootElement.GetProperty("result"), "Unable to read miIO.info");
-            const string operation = "Unable to read miIO.info";
-            string Text(JsonElement parent, string name, string path) => MiioResponseReader.StringProperty(parent, name, $"{operation} {path}");
-            int Number(JsonElement parent, string name, string path) => MiioResponseReader.ConvertValue(
-                () => int.Parse(MiioResponseReader.Property(parent, name, $"{operation} {path}").ToString(), System.Globalization.CultureInfo.InvariantCulture), $"{operation} {path}");
-            UptimeSeconds = MiioResponseReader.ConvertValue(() => uint.Parse(
-                MiioResponseReader.Property(info, "life", $"{operation} life").ToString(), System.Globalization.CultureInfo.InvariantCulture), $"{operation} life");
-            MiioVersion = Text(info, "miio_ver", "miio_ver");
-            Mac = Text(info, "mac", "mac");
-            FirmwareVersion = Text(info, "fw_ver", "fw_ver");
-            Hardware = Text(info, "hw_ver", "hw_ver");
-            var ap = MiioResponseReader.Object(MiioResponseReader.Property(info, "ap", $"{operation} ap"), $"{operation} ap");
-            Wifi = new WifiSettings
+            var info = MiioDeviceInfo.Parse(response);
+            _uptimeSeconds = info.UptimeSeconds;
+            _miioVersion = info.MiioVersion;
+            _mac = info.Mac;
+            _firmwareVersion = info.FirmwareVersion;
+            _hardware = info.Hardware;
+#pragma warning disable CS0618
+            _wifi = new WifiSettings
             {
-                Ssid = Text(ap, "ssid", "ap.ssid"),
-                Bssid = Text(ap, "bssid", "ap.bssid"),
-                Rssi = Number(ap, "rssi", "ap.rssi"),
-                Freq = ap.TryGetProperty("freq", out _) ? Number(ap, "freq", "ap.freq") : 0
+                Ssid = info.Wifi.Ssid,
+                Bssid = info.Wifi.Bssid,
+                Rssi = info.Wifi.Rssi,
+                Freq = info.Wifi.Frequency
             };
-            var network = MiioResponseReader.Object(MiioResponseReader.Property(info, "netif", $"{operation} netif"), $"{operation} netif");
-            Network = new NetifSettings
+            _network = new NetifSettings
             {
-                Ip = Text(network, "localIp", "netif.localIp"),
-                Mask = Text(network, "mask", "netif.mask"),
-                Gateway = Text(network, "gw", "netif.gw")
+                Ip = info.Network.Ip,
+                Mask = info.Network.Mask,
+                Gateway = info.Network.Gateway
             };
+#pragma warning restore CS0618
         }
         catch (Exception failure)
         {
@@ -70,20 +82,21 @@ public class MiotGenericDevice: MiioDevice
     protected string GetDeviceInfo(string marketModel, string model)
     {
         return $"Model: {marketModel} {model}," +
-                $" Uptime: {UptimeSeconds} seconds," +
-                $" Miio Version: {MiioVersion}," +
-                $" Mac: {Mac}," +
-                $" Firmware Version: {FirmwareVersion}," +
-                $" Hardware: {Hardware}," +
-                $" SSID: {Wifi.Ssid}," +
-                $" BSSID: {Wifi.Bssid}," +
-                $" RSSI: {Wifi.Rssi}," +
-                $" Freq: {Wifi.Freq}," +
-                $" Ip: {Network.Ip}," +
-                $" Mask: {Network.Mask}," +
-                $" Gateway: {Network.Gateway}";
+                $" Uptime: {_uptimeSeconds} seconds," +
+                $" Miio Version: {_miioVersion}," +
+                $" Mac: {_mac}," +
+                $" Firmware Version: {_firmwareVersion}," +
+                $" Hardware: {_hardware}," +
+                $" SSID: {_wifi.Ssid}," +
+                $" BSSID: {_wifi.Bssid}," +
+                $" RSSI: {_wifi.Rssi}," +
+                $" Freq: {_wifi.Freq}," +
+                $" Ip: {_network.Ip}," +
+                $" Mask: {_network.Mask}," +
+                $" Gateway: {_network.Gateway}";
     }
 
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
     public class WifiSettings
     {
         public string Ssid { get; internal set; }
@@ -91,17 +104,31 @@ public class MiotGenericDevice: MiioDevice
         public int Rssi { get; internal set; }
         public int Freq { get; internal set; }
     }
+    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
     public class NetifSettings
     {
         public string Ip { get; internal set; }
         public string Mask { get; internal set; }
         public string Gateway { get; internal set; }
     }
-    protected string GetMiotProperty(int siid, int piid, string did = null) => GetMiotProperties([(siid, piid, did ?? $"{siid}-{piid}")])[0];
-    protected string[] GetMiotProperties((int siid, int piid)[] arr)
-    {
-        return GetMiotProperties(arr.Select(x => (x.siid, x.piid, $"{x.siid}-{x.piid}")).ToArray());
-    }
+    [Obsolete("Use GetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertyAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
+    protected string GetMiotProperty(int siid, int piid, string did = null) => RunSync(() => GetMiotPropertyAsync(siid, piid, did));
+
+    [Obsolete("Use GetMiotPropertiesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertiesAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
+    protected string[] GetMiotProperties((int siid, int piid)[] arr) => RunSync(() => GetMiotPropertiesAsync(arr));
+    [Obsolete("Use GetMiotPropertiesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertiesAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     protected string[] GetMiotProperties((int siid, int piid, string did)[] arr) => RunSync(() => GetMiotPropertiesAsync(arr));
 
     private protected async Task<string> GetMiotPropertyAsync(int siid, int piid, string did = null) =>
@@ -153,14 +180,22 @@ public class MiotGenericDevice: MiioDevice
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
     [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
 #endif
-    protected void SetMiotProperty(int siid, int piid, object value = null)
-    {
-        SetMiotProperty(siid, piid, $"set-{siid}-{piid}", value);
-    }
+    [Obsolete("Use SetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMiotPropertyAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
+    protected void SetMiotProperty(int siid, int piid, object value = null) =>
+        RunSync(() => SetMiotPropertyAsync(siid, piid, $"set-{siid}-{piid}", SerializeExternalParameter(value, validateEnum: true)));
 #if NET
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
     [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
 #endif
+    [Obsolete("Use SetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMiotPropertyAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     protected void SetMiotProperty(int siid, int piid, string did, object value = null) =>
         RunSync(() => SetMiotPropertyAsync(siid, piid, did, SerializeExternalParameter(value, validateEnum: true)));
 
@@ -187,6 +222,11 @@ public class MiotGenericDevice: MiioDevice
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
     [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
 #endif
+    [Obsolete("Use CallMiotActionAsync. Synchronous methods will be removed in 4.0; from synchronous code call CallMiotActionAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     protected void CallMiotAction(int siid, int aiid, params object[] args) => RunSync(() => CallMiotActionAsync(siid, aiid, args is null ? null : args.Select(value => (object)SerializeExternalParameter(value)).ToArray()));
 
 #if NET

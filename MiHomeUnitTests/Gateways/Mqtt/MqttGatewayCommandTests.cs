@@ -246,7 +246,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void Gw_Properties_Returns_Valid_Values()
+    public async Task Gw_Properties_Returns_Valid_Values()
     {
         // Arrange
         var expectedUptime = _fixture.Create<uint>();
@@ -290,6 +290,20 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
             }.ToJson());
 
         // Assert
+        var info = await Gateway.GetInfoAsync();
+        info.UptimeSeconds.Should().Be(expectedUptime);
+        info.MiioVersion.Should().Be(expectedMiioVersion);
+        info.Mac.Should().Be(expectedMac);
+        info.FirmwareVersion.Should().Be(expectedFirmwareVersion);
+        info.Hardware.Should().Be(expectedHardwareVersion);
+        info.Wifi.Ssid.Should().Be(expectedSsid);
+        info.Wifi.Bssid.Should().Be(expectedBssid);
+        info.Wifi.Rssi.Should().Be(expectedRssi);
+        info.Network.Ip.Should().Be(expectedLocalIp);
+        info.Network.Mask.Should().Be(expectedMask);
+        info.Network.Gateway.Should().Be(expectedGw);
+
+        // The obsolete properties are still filled by the constructor in 3.x
         Gateway.UptimeSeconds.Should().Be(expectedUptime);
         Gateway.MiioVersion.Should().Be(expectedMiioVersion);
         Gateway.Mac.Should().Be(expectedMac);

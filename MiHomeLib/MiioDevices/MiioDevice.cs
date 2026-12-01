@@ -15,6 +15,18 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
     private static readonly JsonSerializerOptions _serializerSettings = MiioJson.Options;
     protected readonly IMiioTransport _miioTransport = miioTransport;
 
+    /// <summary>Requests miIO.info from the device; every call asks the device again.</summary>
+    public Task<MiioDeviceInfo> GetInfoAsync() => GetInfoAsync(CancellationToken.None);
+
+    /// <summary>Requests miIO.info from the device; every call asks the device again.</summary>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    public async Task<MiioDeviceInfo> GetInfoAsync(CancellationToken cancellationToken)
+    {
+        var response = await RequestObjectAsync(
+            "miIO.info", new object[] { string.Empty }, MiioRetryPolicy.SafeToRepeat, cancellationToken).ConfigureAwait(false);
+        return MiioDeviceInfo.Parse(response);
+    }
+
     /// <summary>
     /// Run an async Task-returning function synchronously, avoiding boilerplate
     /// </summary>
@@ -128,6 +140,11 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
     private protected Task<string> RequestSidPropAsync(string method, string sid, string prop, int value) =>
         RequestObjectAsync(method, new Dictionary<string, object> { { "sid", sid }, { prop, value } });
 
+    [Obsolete("Use GetPropsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPropsAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     protected string[] GetProps(params string[] props) => RunSync(() => GetPropsAsync(props));
 
     protected async Task<string[]> GetPropsAsync(params string[] props)
@@ -165,6 +182,11 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
         }
         return values;
     }
+    [Obsolete("Use GetDeviceIdByIpAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeviceIdByIpAsync().GetAwaiter().GetResult()"
+#if NET
+        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
+#endif
+    )]
     public static string GetDeviceIdByIp(string ip)
         => RunSync(() => GetDeviceIdByIpAsync(ip));
 
