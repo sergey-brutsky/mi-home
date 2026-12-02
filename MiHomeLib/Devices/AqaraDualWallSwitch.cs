@@ -3,6 +3,7 @@ using MiHomeLib.XiaomiGateway2;
 using System;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway;
@@ -41,8 +42,8 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     private const string RIGHT_WIRELESS_RES_NAME = "4.11.85";
     private const string LED_RES_NAME = "8.0.2032";
 
-    private ZigBeeTransport _zigBeeTransport;
-    private IGateway2Writer _gateway2;
+    private ZigBeeTransport? _zigBeeTransport;
+    private IGateway2Writer? _gateway2;
     private string _statusLeft = "idle";
     private string _statusRight = "idle";
     private SwitchChannelState _leftChannel = SwitchChannelState.Unknown;
@@ -51,17 +52,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     public override string DeviceId { get; }
     public int ShortId { get; }
 
-    /// <summary>
-    /// State of the left channel ("on"/"off"), "idle" until the first report
-    /// </summary>
-    [Obsolete("Use LeftChannel. String statuses will be removed in 4.0")]
-    public string StatusLeft { get => _statusLeft; private set => _statusLeft = value; }
 
-    /// <summary>
-    /// State of the right channel ("on"/"off"), "idle" until the first report
-    /// </summary>
-    [Obsolete("Use RightChannel. String statuses will be removed in 4.0")]
-    public string StatusRight { get => _statusRight; private set => _statusRight = value; }
 
     /// <summary>Latest known state of the left channel.</summary>
     public SwitchChannelState LeftChannel => _leftChannel;
@@ -70,14 +61,14 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     public SwitchChannelState RightChannel => _rightChannel;
 
     /// <summary>
-    /// Raised on every report of the left channel, the new state is passed as an argument
+    /// Raised on every report of the left channel; the previous and the new states are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<string, Task> OnSwitchChannelLeftAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<SwitchChannelState>, Task> OnSwitchChannelLeftAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the right channel, the new state is passed as an argument
+    /// Raised on every report of the right channel; the previous and the new states are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<string, Task> OnSwitchChannelRightAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<SwitchChannelState>, Task> OnSwitchChannelRightAsync = _ => Task.CompletedTask;
 
     /// <summary>
     /// Raised when a button is pressed, reported by Lumi MQTT gateways only.
@@ -115,56 +106,27 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
         map.LumiMqtt(LED_RES_NAME, _ => { });
     }
 
-    [Obsolete("Use ChannelLeftPowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call ChannelLeftPowerOnAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ChannelLeftPowerOn() => RunSync(() => ChannelLeftPowerOnAsync());
 
-    /// <inheritdoc cref="ChannelLeftPowerOn"/>
-    public Task ChannelLeftPowerOnAsync() => SetChannelAsync(Button.Left, true);
-    [Obsolete("Use ChannelLeftPowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call ChannelLeftPowerOffAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ChannelLeftPowerOff() => RunSync(() => ChannelLeftPowerOffAsync());
+    /// <inheritdoc cref="ChannelLeftPowerOnAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ChannelLeftPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, true, cancellationToken);
 
-    /// <inheritdoc cref="ChannelLeftPowerOff"/>
-    public Task ChannelLeftPowerOffAsync() => SetChannelAsync(Button.Left, false);
-    [Obsolete("Use ChannelRightPowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call ChannelRightPowerOnAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ChannelRightPowerOn() => RunSync(() => ChannelRightPowerOnAsync());
+    /// <inheritdoc cref="ChannelLeftPowerOffAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ChannelLeftPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, false, cancellationToken);
 
-    /// <inheritdoc cref="ChannelRightPowerOn"/>
-    public Task ChannelRightPowerOnAsync() => SetChannelAsync(Button.Right, true);
-    [Obsolete("Use ChannelRightPowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call ChannelRightPowerOffAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ChannelRightPowerOff() => RunSync(() => ChannelRightPowerOffAsync());
+    /// <inheritdoc cref="ChannelRightPowerOnAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ChannelRightPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, true, cancellationToken);
 
-    /// <inheritdoc cref="ChannelRightPowerOff"/>
-    public Task ChannelRightPowerOffAsync() => SetChannelAsync(Button.Right, false);
+    /// <inheritdoc cref="ChannelRightPowerOffAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ChannelRightPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, false, cancellationToken);
 
-    /// <summary>
-    /// In wireless mode the button only raises <see cref="OnButtonClickAsync"/> and does not switch its channel.
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetWirelessModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetWirelessModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetWirelessMode(Button button, bool wireless) => RunSync(() => SetWirelessModeAsync(button, wireless));
 
-    /// <inheritdoc cref="SetWirelessMode"/>
-    public Task SetWirelessModeAsync(Button button, bool wireless)
+    /// <inheritdoc cref="SetWirelessModeAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetWirelessModeAsync(Button button, bool wireless, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -175,35 +137,28 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
                 _ => throw new ArgumentException("Wireless mode is set for the left or the right button", nameof(button)),
             };
 
-            SendMqttWriteCommand(resource, wireless ? 1 : 0);
+            SendMqttWriteCommand(resource, wireless ? 1 : 0, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetLedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetLed(bool enabled) => RunSync(() => SetLedAsync(enabled));
 
-    /// <inheritdoc cref="SetLed"/>
-    public Task SetLedAsync(bool enabled)
+    /// <inheritdoc cref="SetLedAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetLedAsync(bool enabled, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendMqttWriteCommand(LED_RES_NAME, enabled ? 1 : 0);
+            SendMqttWriteCommand(LED_RES_NAME, enabled ? 1 : 0, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    private async Task SetChannelAsync(Button button, bool on)
+    private async Task SetChannelAsync(Button button, bool on, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_gateway2 is not null)
         {
             var channel = button == Button.Left ? "channel_0" : "channel_1";
@@ -211,11 +166,12 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
             return;
         }
 
-        SendMqttWriteCommand(button == Button.Left ? LEFT_CHANNEL_RES_NAME : RIGHT_CHANNEL_RES_NAME, on ? 1 : 0);
+        SendMqttWriteCommand(button == Button.Left ? LEFT_CHANNEL_RES_NAME : RIGHT_CHANNEL_RES_NAME, on ? 1 : 0, cancellationToken);
     }
 
-    private void SendMqttWriteCommand(string resource, int value)
+    private void SendMqttWriteCommand(string resource, int value, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
             throw new NotSupportedException(_gateway2 is null
                 ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
@@ -244,7 +200,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
         }
     }
 
-    private void ApplyChannelState(string status, ref SwitchChannelState state)
+    private void ApplyChannelState(string? status, ref SwitchChannelState state)
     {
         switch (status)
         {
@@ -276,15 +232,17 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     private void UpdateLeft(string status, bool recognized = true)
     {
         _statusLeft = status;
-        ApplyChannelState(recognized ? status : null, ref _leftChannel);
-        RaiseEvent(nameof(OnSwitchChannelLeftAsync), OnSwitchChannelLeftAsync, status);
+        SetAndRaise(nameof(OnSwitchChannelLeftAsync), _leftChannel,
+            () => { ApplyChannelState(recognized ? status : null, ref _leftChannel); return _leftChannel; },
+            OnSwitchChannelLeftAsync);
     }
 
     private void UpdateRight(string status, bool recognized = true)
     {
         _statusRight = status;
-        ApplyChannelState(recognized ? status : null, ref _rightChannel);
-        RaiseEvent(nameof(OnSwitchChannelRightAsync), OnSwitchChannelRightAsync, status);
+        SetAndRaise(nameof(OnSwitchChannelRightAsync), _rightChannel,
+            () => { ApplyChannelState(recognized ? status : null, ref _rightChannel); return _rightChannel; },
+            OnSwitchChannelRightAsync);
     }
 
     public override string ToString()

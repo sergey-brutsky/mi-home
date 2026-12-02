@@ -28,7 +28,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     private readonly object _writeLock = new();
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
-    private Connection _connection;
+    private Connection? _connection;
     private Task _connectionCompletion = Task.CompletedTask;
     private Task _reconnectTask = Task.CompletedTask;
     private int _disposed;
@@ -56,7 +56,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
 
     public MqttTransport(string ip, int port, string[] listenTopics, string commandsTopic, ILoggerFactory loggerFactory,
         TimeSpan? operationTimeout = null, TimeSpan? pingInterval = null, TimeSpan? pingResponseTimeout = null,
-        int maxPacketBytes = 1024 * 1024, IReadOnlyList<TimeSpan> reconnectDelays = null)
+        int maxPacketBytes = 1024 * 1024, IReadOnlyList<TimeSpan>? reconnectDelays = null)
     {
         _ip = ip;
         _port = port;
@@ -79,14 +79,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                 throw new ArgumentOutOfRangeException(nameof(pingInterval), pingInterval, "MQTT ping interval must be positive.");
             if (_pingResponseTimeout <= TimeSpan.Zero)
                 throw new ArgumentOutOfRangeException(nameof(pingResponseTimeout), pingResponseTimeout, "MQTT ping response timeout must be positive.");
-            var connection = Connection.Open(this);
             _deliveryTask = Task.Run(DeliverMessagesAsync);
-            lock (_writeLock)
-            {
-                _connection = connection;
-                connection.Start();
-                _connectionCompletion = connection.Completion;
-            }
         }
         catch
         {
@@ -96,18 +89,79 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         }
     }
 
-    public event Action<string, string> OnMessageReceived;
-    public event Action ConnectionLost;
-    public event Action ConnectionRestored;
+    private readonly object _connectLock = new();
+    private Task? _connectTask;
+    private int _connected;
+
+    /// <summary>
+    /// Opens the MQTT connection once. Concurrent callers wait for the same attempt; a failed attempt is retried
+    /// by the next call. The constructor makes no network requests.
+    /// </summary>
+    internal Task EnsureConnectedAsync(CancellationToken cancellationToken)
+    {
+        ThrowIfDisposed();
+        cancellationToken.ThrowIfCancellationRequested();
+        Task connect;
+        lock (_connectLock)
+        {
+            // After the first successful connection the reconnect loop owns the connection. Opening another one
+            // here while it reconnects would leave two connections with two receive loops delivering every message.
+            if (Volatile.Read(ref _connected) == 1) return Task.CompletedTask;
+            if (_connectTask is not { IsCompleted: false }) _connectTask = ConnectAsync();
+            connect = _connectTask;
+        }
+        return cancellationToken.CanBeCanceled ? WaitForConnectionAsync(connect, cancellationToken) : connect;
+    }
+
+    // The attempt is shared by every caller, so a canceled caller stops waiting without stopping the attempt.
+    private static async Task WaitForConnectionAsync(Task connect, CancellationToken cancellationToken)
+    {
+        var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using (cancellationToken.Register(() => canceled.TrySetResult(true)))
+        {
+            if (await Task.WhenAny(connect, canceled.Task).ConfigureAwait(false) != connect)
+            {
+                // Nobody may await the abandoned attempt any more; its failure is observed here.
+                _ = connect.ContinueWith(attempt => attempt.Exception, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                throw new OperationCanceledException(cancellationToken);
+            }
+        }
+        await connect.ConfigureAwait(false);
+    }
+
+    private Task ConnectAsync() => Task.Run(() =>
+    {
+        var connection = Connection.Open(this);
+        lock (_writeLock)
+        {
+            ThrowIfDisposed();
+            _connection = connection;
+            connection.Start();
+            _connectionCompletion = connection.Completion;
+            Volatile.Write(ref _connected, 1);
+        }
+    }, _lifetimeToken);
+
+    public event Action<string, string> OnMessageReceived = (_, _) => { };
+    public event Action ConnectionLost = () => { };
+    public event Action ConnectionRestored = () => { };
 
     public void SendMessage(string message) => Publish(_commandsTopic, message);
 
-    public Task SendCommandAsync(string message) =>
-        _commands.SendAsync(message, SendMessage, _operationTimeout, _lifetimeToken);
+    public async Task SendCommandAsync(string message, CancellationToken cancellationToken = default)
+    {
+        using var commandCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
+        await _commands.SendAsync(message, SendMessage, _operationTimeout, commandCancellation.Token).ConfigureAwait(false);
+    }
 
     public void Publish(string topic, string message)
     {
         ThrowIfDisposed();
+        // Only the very first use opens the connection; after a loss the reconnect loop owns it and a publish
+        // keeps reporting the established "lost, reconnecting" failure instead of opening a second connection.
+        if (Volatile.Read(ref _connected) == 0)
+            EnsureConnectedAsync(CancellationToken.None).GetAwaiter().GetResult();
         var body = new MemoryStream();
         WriteMqttString(body, topic);
         var payload = Utf8.GetBytes(message);
@@ -393,7 +447,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     {
         private readonly MqttTransport _owner;
         private readonly TcpClient _client = new();
-        private NetworkStream _stream;
+        private NetworkStream _stream = null!;
         private readonly byte[] _readByteBuffer = new byte[1];
         private readonly Queue<PublishedMessage> _pendingPublishes = new();
         private int _pendingPublishBytes;

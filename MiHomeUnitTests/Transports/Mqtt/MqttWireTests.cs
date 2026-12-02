@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.MqttGateway;
@@ -16,6 +17,25 @@ namespace MiHomeUnitTests.Transports.Mqtt;
 [Xunit.Trait("Category", "Integration")]
 public class MqttWireTests
 {
+    /// <summary>
+    /// 4.0 defers the MQTT connection to the first call that needs it, so tests that exercise the handshake open
+    /// the connection explicitly.
+    /// </summary>
+    private static Task<MqttTransport> ConnectAsync(Func<MqttTransport> create) => Task.Run(async () =>
+    {
+        var transport = create();
+        try
+        {
+            await transport.EnsureConnectedAsync(CancellationToken.None);
+            return transport;
+        }
+        catch
+        {
+            transport.Dispose();
+            throw;
+        }
+    });
+
     [Fact]
     public async Task Write_Ack_Completes_Command_While_Application_Subscriber_Is_Blocked()
     {
@@ -353,7 +373,7 @@ public class MqttWireTests
             using var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
             var accept = listener.AcceptTcpClientAsync();
-            var create = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", session.Logs,
+            var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", session.Logs,
                 pingInterval: fastKeepAlive ? TimeSpan.FromMilliseconds(200) : null,
                 pingResponseTimeout: fastKeepAlive ? TimeSpan.FromMilliseconds(600) : null, maxPacketBytes: maxPacketBytes));
             session.Broker = await accept.WaitAsync(TimeSpan.FromSeconds(3));

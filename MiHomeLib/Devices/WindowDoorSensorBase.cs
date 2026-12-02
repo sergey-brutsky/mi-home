@@ -34,9 +34,7 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     /// <summary>
     /// "open" or "close", null until the first contact report
     /// </summary>
-    private string _status;
-    [Obsolete("Use Contact. String statuses will be removed in 4.0")]
-    public string Status { get => _status; private set => _status = value; }
+    private string? _status;
 
 
 
@@ -46,10 +44,9 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     public event Func<Task> OnCloseAsync = () => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every contact report, together with <see cref="OnOpenAsync"/> or <see cref="OnCloseAsync"/>.
-    /// The new state is in <see cref="Contact"/>
+    /// Raised on every contact report, together with <see cref="OnOpenAsync"/> or <see cref="OnCloseAsync"/>
     /// </summary>
-    public event Func<Task> OnContactChangedAsync = () => Task.CompletedTask;
+    public event Func<ValueChange<DoorWindowContactState>, Task> OnContactChangedAsync = _ => Task.CompletedTask;
 
     /// <summary>
     /// Xiaomi Gateway 2 reports it itself, on Lumi MQTT gateways it is detected by a timer
@@ -139,10 +136,12 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     {
         // Lumi MQTT gateways do not report "not closed for N minutes", so it is timed here.
         // A repeated "opened" report must not restart the countdown
+        DoorWindowContactState previous;
         lock (_contactLock)
         {
             if (IsDisposed) return;
             var wasOpened = Contact == DoorWindowContactState.Opened;
+            previous = Contact;
             Contact = state;
             _status = state == DoorWindowContactState.Opened ? "open" : "close";
             if (manageTimers && state == DoorWindowContactState.Closed)
@@ -166,7 +165,8 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
             RaiseEvent(nameof(OnOpenAsync), OnOpenAsync);
         else
             RaiseEvent(nameof(OnCloseAsync), OnCloseAsync);
-        RaiseEvent(nameof(OnContactChangedAsync), OnContactChangedAsync);
+        RaiseEvent(nameof(OnContactChangedAsync), OnContactChangedAsync,
+            new ValueChange<DoorWindowContactState>(previous, state, MessageReception.UtcNow));
     }
 
     private void StartContactTimer(ITimer timer, long generation, Action raiseEvent)

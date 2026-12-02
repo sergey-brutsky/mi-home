@@ -97,18 +97,18 @@ public class Gateway2CommandTests : Gateway2TestBase
     [Theory]
     [InlineData(-1)]
     [InlineData(101)]
-    public void Invalid_Command_Ranges_Identify_The_Parameter(int value)
+    public async Task Invalid_Command_Ranges_Identify_The_Parameter(int value)
     {
-        var light = _gateway.Invoking(gateway => gateway.EnableLight(0, 0, 0, value))
-            .Should().Throw<ArgumentOutOfRangeException>().Which;
+        var light = (await _gateway.Awaiting(gateway => gateway.EnableLightAsync(0, 0, 0, value))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>()).Which;
         light.ParamName.Should().Be("brightness");
         light.ActualValue.Should().Be(value);
-        var sound = _gateway.Invoking(gateway => gateway.PlaySound(0, value))
-            .Should().Throw<ArgumentOutOfRangeException>().Which;
+        var sound = (await _gateway.Awaiting(gateway => gateway.PlaySoundAsync(0, value))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>()).Which;
         sound.ParamName.Should().Be("volume");
         sound.ActualValue.Should().Be(value);
-        var radio = _gateway.Invoking(gateway => gateway.PlayRadio(1024, value))
-            .Should().Throw<ArgumentOutOfRangeException>().Which;
+        var radio = (await _gateway.Awaiting(gateway => gateway.PlayRadioAsync(1024, value))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>()).Which;
         radio.ParamName.Should().Be("volume");
         radio.ActualValue.Should().Be(value);
     }
@@ -184,15 +184,15 @@ public class Gateway2CommandTests : Gateway2TestBase
     [InlineData("day-off", "set_rgb", 0, 0)]
     [InlineData("night-on", "set_night_light_rgb", 16909060, 1)]
     [InlineData("night-off", "set_night_light_rgb", 0, 0)]
-    public void Sync_Light_Commands_Await_And_Send_Packed_Color(string operation, string method, uint rgb, int brightness)
+    public async Task Light_Commands_Await_And_Send_Packed_Color(string operation, string method, uint rgb, int brightness)
     {
         SendResultMethod(method, "ok");
         switch (operation)
         {
-            case "day-on": _gateway.EnableLight(2, 3, 4, 1); break;
-            case "day-off": _gateway.DisableLight(); break;
-            case "night-on": _gateway.EnableNightLight(2, 3, 4, 1); break;
-            case "night-off": _gateway.DisableNightLight(); break;
+            case "day-on": await _gateway.EnableLightAsync(2, 3, 4, 1); break;
+            case "day-off": await _gateway.DisableLightAsync(); break;
+            case "night-on": await _gateway.EnableNightLightAsync(2, 3, 4, 1); break;
+            case "night-off": await _gateway.DisableNightLightAsync(); break;
         }
         VerifyMethod(method, rgb, brightness);
     }
@@ -200,25 +200,27 @@ public class Gateway2CommandTests : Gateway2TestBase
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Sync_Sound_Command_Sends_Expected_Sound(bool custom)
+    public async Task Sound_Command_Sends_Expected_Sound(bool custom)
     {
         SendResultMethod("play_music_new", "ok");
-        if (custom) _gateway.PlayCustomSound(10001, 50);
-        else _gateway.PlaySound(XiaomiGateway2.Sound.Doorbell, 50);
+        if (custom) await _gateway.PlayCustomSoundAsync(10001, 50);
+        else await _gateway.PlaySoundAsync(XiaomiGateway2.Sound.Doorbell, 50);
         VerifyMethod("play_music_new", custom ? "10001" : "10", 50);
     }
 
     [Fact]
-    public void Radio_Channel_Equality_Hash_And_Description_Use_Id_And_Url()
+    public void Radio_Channel_Equality_Hash_And_Description_Use_All_Values()
     {
-        var channel = new XiaomiGateway2.RadioChannel { Id = 1234, Url = "http://radio", Type = 0 };
-        var equal = new XiaomiGateway2.RadioChannel { Id = 1234, Url = "http://radio", Type = 1 };
+        var channel = new XiaomiGateway2.RadioChannel(1234, "http://radio", 0);
+        var equal = new XiaomiGateway2.RadioChannel(1234, "http://radio", 0);
+        var differentType = new XiaomiGateway2.RadioChannel(1234, "http://radio", 1);
         channel.Equals(null).Should().BeFalse();
         channel.Equals(channel).Should().BeTrue();
         channel.Equals(new object()).Should().BeFalse();
         channel.Equals(equal).Should().BeTrue();
         channel.GetHashCode().Should().Be(equal.GetHashCode());
-        channel.Equals(new XiaomiGateway2.RadioChannel { Id = 1235, Url = "http://radio" }).Should().BeFalse();
+        channel.Equals(differentType).Should().BeFalse();
+        channel.Equals(new XiaomiGateway2.RadioChannel(1235, "http://radio", 0)).Should().BeFalse();
         channel.ToString().Should().Contain("1234").And.Contain("http://radio");
         _gateway.ToString().Should().Contain(XiaomiGateway2.MARKET_MODEL);
     }
@@ -234,13 +236,13 @@ public class Gateway2CommandTests : Gateway2TestBase
         await _gateway.DiscoverDevicesAsync();
         SendResultMethod("set_lumi_dpf_aes_key", "ok");
         await _gateway.SetDeveloperKeyAsync("0123456789abcdef");
-        plug.PowerOn();
+        await plug.PowerOnAsync();
         _messageTransport.Verify(x => x.SendWrite("plug-test", "plug", "0123456789abcdef", It.IsAny<(string, string)[]>()), Times.Once);
         plug.LastTimeMessageReceived.Should().BeAfter(DateTime.UtcNow.AddMinutes(-1));
     }
 
     [Fact]
-    public void SetDeveloperKeyOfWrongLength_Should_Throw_Exceptions()
+    public async Task SetDeveloperKeyOfWrongLength_Should_Throw_Exceptions()
     {
         // Arrange
         var key = _fixture.Create<string>()[..3]; // key of length 3 charactes
@@ -248,14 +250,13 @@ public class Gateway2CommandTests : Gateway2TestBase
         SendResultMethod("set_lumi_dpf_aes_key", "ok");
 
         // Act
-        var actual = _gateway.Invoking(x => x.SetDeveloperKey(key));
+        var actual = await _gateway.Awaiting(x => x.SetDeveloperKeyAsync(key))
+            .Should()
+            .ThrowAsync<ArgumentException>()
+            .WithMessage("Developer key must be exactly 16 characters long*");
 
         // Assert
-        actual
-            .Should()
-            .Throw<ArgumentException>()
-            .WithMessage("Developer key must be exactly 16 characters long*")
-            .Which.ParamName.Should().Be("key");
+        actual.Which.ParamName.Should().Be("key");
     }
 
     [Fact]
@@ -273,7 +274,7 @@ public class Gateway2CommandTests : Gateway2TestBase
     }
 
     [Fact]
-    public void PlaySound_Should_PlaySound_Successfully()
+    public async Task PlaySound_Should_PlaySound_Successfully()
     {
         // Arrange
         var sound = XiaomiGateway2.Sound.Mimix;
@@ -282,14 +283,14 @@ public class Gateway2CommandTests : Gateway2TestBase
         SendResultMethod("play_music_new", "ok");
 
         // Act
-        _ = _gateway.PlaySoundAsync(sound, volume);
+        await _gateway.PlaySoundAsync(sound, volume);
 
         // Assert
         VerifyMethod("play_music_new", ((int)sound).ToString(), volume);
     }
 
     [Fact]
-    public void Latin_PoliceCar_Sound_Names_Send_The_Expected_Value()
+    public async Task Latin_PoliceCar_Sound_Names_Send_The_Expected_Value()
     {
         var messages = new List<string>();
         _miioTransport
@@ -298,8 +299,8 @@ public class Gateway2CommandTests : Gateway2TestBase
             .Callback<string>(messages.Add)
             .ReturnsAsync("{\"result\":[\"ok\"],\"id\":1}");
 
-        _gateway.PlaySound(XiaomiGateway2.Sound.PoliceCar1, 50);
-        _gateway.PlaySound((XiaomiGateway2.Sound)0, 50);
+        await _gateway.PlaySoundAsync(XiaomiGateway2.Sound.PoliceCar1, 50);
+        await _gateway.PlaySoundAsync((XiaomiGateway2.Sound)0, 50);
 
         messages.Should().HaveCount(2);
         var namedParameters = JsonNode.Parse(messages[0])["params"].ToJsonString();
@@ -326,20 +327,20 @@ public class Gateway2CommandTests : Gateway2TestBase
     }
 
     [Fact]
-    public void SoundsOff_Should_Stop_Playing_Sound()
+    public async Task SoundsOff_Should_Stop_Playing_Sound()
     {
         // Arrange
         SendResultMethod("play_music_new", "ok");
 
         // Act
-        _gateway.SoundsOff();
+        await _gateway.SoundsOffAsync();
 
         // Assert
         VerifyMethod("play_music_new", "0", 0);
     }
 
     [Fact]
-    public void PlayCustomSound_Should_Play_CustomSound_Successfully()
+    public async Task PlayCustomSound_Should_Play_CustomSound_Successfully()
     {
         // Arrange
         var sound = 10_001;
@@ -348,210 +349,200 @@ public class Gateway2CommandTests : Gateway2TestBase
         SendResultMethod("play_music_new", "ok");
 
         // Act
-        _ = _gateway.PlayCustomSoundAsync(sound, volume);
+        await _gateway.PlayCustomSoundAsync(sound, volume);
 
         // Assert
         VerifyMethod("play_music_new", sound.ToString(), volume);
     }
 
     [Theory]
-    [InlineData(false, "on", true)]
-    [InlineData(true, "off", false)]
-    public async Task IsArmingOn_Returns_Arming_State(bool isAsync, string reported, bool expected)
+    [InlineData("on", true)]
+    [InlineData("off", false)]
+    public async Task IsArmingOn_Returns_Arming_State(string reported, bool expected)
     {
         SendResultMethod(string.Empty, [reported]);
 
-        var arming = await Call(isAsync, _gateway.IsArmingOn, _gateway.IsArmingOnAsync);
+        var arming = await _gateway.IsArmingOnAsync();
 
         VerifyMethod("get_arming", Array.Empty<string>());
         arming.Should().Be(expected);
     }
 
     [Theory]
-    [InlineData(false, true, "on")]
-    [InlineData(true, true, "on")]
-    [InlineData(false, false, "off")]
-    [InlineData(true, false, "off")]
-    public async Task SetArming_Sends_Command(bool isAsync, bool on, string expected)
+    [InlineData(true, "on")]
+    [InlineData(false, "off")]
+    public async Task SetArming_Sends_Command(bool on, string expected)
     {
         SendResultMethod(string.Empty, ["ok"]);
 
-        if (on) await Call(isAsync, _gateway.SetArmingOn, _gateway.SetArmingOnAsync);
-        else await Call(isAsync, _gateway.SetArmingOff, _gateway.SetArmingOffAsync);
+        if (on) await _gateway.SetArmingOnAsync();
+        else await _gateway.SetArmingOffAsync();
 
         VerifyMethod("set_arming", [expected]);
     }
 
     [Theory]
     [MemberData(nameof(IntGetters))]
-    public async Task Arming_Getter_Returns_Integer(bool isAsync, string property, int value, Func<XiaomiGateway2, bool, Task<int>> get, object[] expectedRequest)
+    public async Task Arming_Getter_Returns_Integer(string property, int value, Func<XiaomiGateway2, Task<int>> get, object[] expectedRequest)
     {
         SendResultMethod(string.Empty, [value]);
 
-        var actual = await get(_gateway, isAsync);
+        var actual = await get(_gateway);
 
         VerifyMethod((string)expectedRequest[0], (object[])expectedRequest[1]);
         actual.Should().Be(value, property);
     }
 
     [Theory]
-    [InlineData(false, 20)]
-    [InlineData(true, 30)]
-    public async Task SetArmingWaitTime_Sends_Command(bool isAsync, int seconds)
+    [InlineData(20)]
+    [InlineData(30)]
+    public async Task SetArmingWaitTime_Sends_Command(int seconds)
     {
         SendResultMethod(string.Empty, ["ok"]);
 
-        await Call(isAsync, () => _gateway.SetArmingWaitTime(seconds), () => _gateway.SetArmingWaitTimeAsync(seconds));
+        await _gateway.SetArmingWaitTimeAsync(seconds);
 
         VerifyMethod("set_arm_wait_time", [seconds]);
     }
 
     [Theory]
-    [InlineData(false, 40)]
-    [InlineData(true, 45)]
-    public async Task SetArmingOffTime_Sends_Command(bool isAsync, int seconds)
+    [InlineData(40)]
+    [InlineData(45)]
+    public async Task SetArmingOffTime_Sends_Command(int seconds)
     {
         SendResultMethod(string.Empty, ["ok"]);
 
-        await Call(isAsync, () => _gateway.SetArmingOffTime(seconds), () => _gateway.SetArmingOffTimeAsync(seconds));
+        await _gateway.SetArmingOffTimeAsync(seconds);
 
         VerifySetDeviceProp(new { sid = "lumi.0", alarm_time_len = seconds });
     }
 
     [Theory]
-    [InlineData(false, 40)]
-    [InlineData(true, 45)]
-    public async Task SetArmingBlinkingTime_Sends_Command(bool isAsync, int seconds)
+    [InlineData(40)]
+    [InlineData(45)]
+    public async Task SetArmingBlinkingTime_Sends_Command(int seconds)
     {
         SendResultMethod(string.Empty, ["ok"]);
 
-        await Call(isAsync, () => _gateway.SetArmingBlinkingTime(seconds), () => _gateway.SetArmingBlinkingTimeAsync(seconds));
+        await _gateway.SetArmingBlinkingTimeAsync(seconds);
 
         VerifySetDeviceProp(new { sid = "lumi.0", en_alarm_light = seconds });
     }
 
     [Theory]
-    [InlineData(false, 15)]
-    [InlineData(true, 30)]
-    public async Task SetArmingVolume_Sends_Command(bool isAsync, int volume)
+    [InlineData(15)]
+    [InlineData(30)]
+    public async Task SetArmingVolume_Sends_Command(int volume)
     {
         SendResultMethod(string.Empty, ["ok"]);
 
-        await Call(isAsync, () => _gateway.SetArmingVolume(volume), () => _gateway.SetArmingVolumeAsync(volume));
+        await _gateway.SetArmingVolumeAsync(volume);
 
         VerifyMethod("set_alarming_volume", [volume]);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetRadioChannels_Returns_List_of_RadioChannels(bool isAsync)
+    [Fact]
+    public async Task GetRadioChannels_Returns_List_of_RadioChannels()
     {
         SetupRadioChannels(DefaultChannels);
 
-        var radioChannels = await Call(isAsync, _gateway.GetRadioChannels, _gateway.GetRadioChannelsAsync);
+        var radioChannels = await _gateway.GetRadioChannelsAsync();
 
         _miioTransport.Verify(x => x.SendMessageAsync(new { id = 1, method = "get_channels", @params = new { start = 0 } }.ToJson()), Times.Once());
         radioChannels.Should().HaveCount(3);
     }
 
     [Fact]
-    public void AddRadioChannel_with_Id_less_than_1024_throws_exception()
+    public async Task AddRadioChannel_with_Id_less_than_1024_throws_exception()
     {
-        _gateway.Invoking(x => x.AddRadioChannel(1000, "url here")).Should().Throw<ArgumentException>();
+        await _gateway.Awaiting(x => x.AddRadioChannelAsync(1000, "url here")).Should().ThrowAsync<ArgumentException>();
     }
 
     [Fact]
-    public void AddRadioChannel_with_existing_Id_throws_exception()
+    public async Task AddRadioChannel_with_existing_Id_throws_exception()
     {
         SetupRadioChannels(1025, 1045, 1027);
 
-        _gateway.Invoking(x => x.AddRadioChannel(1045, "http://192.168.1.1/radio.m3u8")).Should().Throw<ArgumentException>();
+        await _gateway.Awaiting(x => x.AddRadioChannelAsync(1045, "http://192.168.1.1/radio.m3u8")).Should().ThrowAsync<ArgumentException>();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AddRadioChannel_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task AddRadioChannel_Sends_Command()
     {
         const string url = "http://192.168.1.1/radio4.m3u8";
         SetupRadioChannels(DefaultChannels);
         SendResultMethod("add_channels", ["ok"]);
 
-        await Call(isAsync, () => _gateway.AddRadioChannel(1045, url), () => _gateway.AddRadioChannelAsync(1045, url));
+        await _gateway.AddRadioChannelAsync(1045, url);
 
         VerifySentSecond("add_channels", new { chs = new[] { Channel(1045, url) } });
     }
 
     [Fact]
-    public void RemoveRadioChannel_Should_Throw_Exception_When_Non_Existing_Id()
+    public async Task RemoveRadioChannel_Should_Throw_Exception_When_Non_Existing_Id()
     {
         SetupRadioChannels(DefaultChannels);
 
-        _gateway.Invoking(x => x.RemoveRadioChannel(1045)).Should().Throw<ArgumentException>();
+        await _gateway.Awaiting(x => x.RemoveRadioChannelAsync(1045)).Should().ThrowAsync<ArgumentException>();
     }
 
     [Theory]
-    [InlineData(false, 1027)]
-    [InlineData(true, 1025)]
-    public async Task RemoveRadioChannel_Sends_Command(bool isAsync, int channelId)
+    [InlineData(1027)]
+    [InlineData(1025)]
+    public async Task RemoveRadioChannel_Sends_Command(int channelId)
     {
         SetupRadioChannels(DefaultChannels);
         SendResultMethod("remove_channels", ["ok"]);
 
-        await Call(isAsync, () => _gateway.RemoveRadioChannel(channelId), () => _gateway.RemoveRadioChannelAsync(channelId));
+        await _gateway.RemoveRadioChannelAsync(channelId);
 
         VerifySentSecond("remove_channels", new { chs = new[] { Channel(channelId) } });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task RemoveAllRadioChannels_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task RemoveAllRadioChannels_Sends_Command()
     {
         SetupRadioChannels(DefaultChannels);
         SendResultMethod("remove_channels", ["ok"]);
 
-        await Call(isAsync, _gateway.RemoveAllRadioChannels, _gateway.RemoveAllRadioChannelsAsync);
+        await _gateway.RemoveAllRadioChannelsAsync();
 
         VerifySentSecond("remove_channels", new { chs = new[] { Channel(1025), Channel(1026), Channel(1027) } });
     }
 
     [Fact]
-    public void PlayRadio_Should_Throw_Exception_When_Wrong_Volume()
+    public async Task PlayRadio_Should_Throw_Exception_When_Wrong_Volume()
     {
-        _gateway.Invoking(x => x.PlayRadio(1045, 120)).Should().Throw<ArgumentException>();
+        await _gateway.Awaiting(x => x.PlayRadioAsync(1045, 120)).Should().ThrowAsync<ArgumentException>();
     }
 
     [Fact]
-    public void PlayRadio_Should_Throw_Exception_When_Wrong_ChannelId()
+    public async Task PlayRadio_Should_Throw_Exception_When_Wrong_ChannelId()
     {
         SetupRadioChannels(DefaultChannels);
 
-        _gateway.Invoking(x => x.PlayRadio(1045, 50)).Should().Throw<ArgumentException>();
+        await _gateway.Awaiting(x => x.PlayRadioAsync(1045, 50)).Should().ThrowAsync<ArgumentException>();
     }
 
     [Theory]
-    [InlineData(false, 1027)]
-    [InlineData(true, 1025)]
-    public async Task PlayRadio_Sends_Command(bool isAsync, int channelId)
+    [InlineData(1027)]
+    [InlineData(1025)]
+    public async Task PlayRadio_Sends_Command(int channelId)
     {
         SetupRadioChannels(DefaultChannels);
         SendResultMethod("play_specify_fm", ["ok"]);
 
-        await Call(isAsync, () => _gateway.PlayRadio(channelId, 50), () => _gateway.PlayRadioAsync(channelId, 50));
+        await _gateway.PlayRadioAsync(channelId, 50);
 
         VerifySentSecond("play_specify_fm", new[] { channelId, 50 });
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task StopRadio_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task StopRadio_Sends_Command()
     {
         SendResultMethod("play_fm", ["ok"]);
 
-        await Call(isAsync, _gateway.StopRadio, _gateway.StopRadioAsync);
+        await _gateway.StopRadioAsync();
 
         VerifyMethod("play_fm", ["off"]);
     }

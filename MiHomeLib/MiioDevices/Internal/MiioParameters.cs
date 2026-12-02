@@ -10,7 +10,7 @@ namespace MiHomeLib.MiioDevices.Internal;
 
 internal static class MiioParameters
 {
-    internal static JsonNode ToNode(object value)
+    internal static JsonNode? ToNode(object? value)
     {
         switch (value)
         {

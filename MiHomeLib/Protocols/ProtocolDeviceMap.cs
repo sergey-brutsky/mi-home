@@ -10,11 +10,11 @@ namespace MiHomeLib.Protocols;
 
 internal sealed class ProtocolDeviceMap
 {
-    private sealed class Mapping(string propertyName, Action<JsonElement> update, Action<JsonNode> initialize)
+    private sealed class Mapping(string? propertyName, Action<JsonElement> update, Action<JsonNode>? initialize)
     {
-        public string PropertyName { get; } = propertyName;
+        public string? PropertyName { get; } = propertyName;
         public Action<JsonElement> Update { get; } = update;
-        public Action<JsonNode> Initialize { get; } = initialize;
+        public Action<JsonNode>? Initialize { get; } = initialize;
     }
 
     private readonly Dictionary<DeviceProtocol, Dictionary<string, Mapping>> _mappings = [];
@@ -76,7 +76,7 @@ internal sealed class ProtocolDeviceMap
         string resource,
         string propertyName,
         Action<JsonElement> update,
-        Action<JsonNode> initialize)
+        Action<JsonNode>? initialize)
     {
         ValidateInitialPropertyName(propertyName);
         if (initialize is null)
@@ -123,7 +123,7 @@ internal sealed class ProtocolDeviceMap
     public string[] GetMappedKeys(DeviceProtocol protocol) =>
         _mappings.TryGetValue(protocol, out var protocolMappings) ? protocolMappings.Keys.ToArray() : [];
 
-    public string[] GetInitialPropertyNames() => _initialProperties.Select(x => x.PropertyName).ToArray();
+    public string[] GetInitialPropertyNames() => _initialProperties.Select(x => x.PropertyName!).ToArray();
 
     public void SetInitialProperties(JsonNode[] values)
     {
@@ -132,22 +132,22 @@ internal sealed class ProtocolDeviceMap
             throw new ArgumentException($"Expected {_initialProperties.Count} initial properties but received {values.Length}.", nameof(values));
 
         for (var i = 0; i < values.Length; i++)
-            _initialProperties[i].Initialize(values[i]);
+            _initialProperties[i].Initialize!(values[i]);
     }
 
     public void SetInitialProperty(string name, JsonNode value)
     {
         var mapping = _initialProperties.FirstOrDefault(property => property.PropertyName == name)
             ?? throw new ArgumentException($"Initial property '{name}' is not mapped.", nameof(name));
-        mapping.Initialize(value);
+        mapping.Initialize!(value);
     }
 
     private Mapping Add(
         DeviceProtocol protocol,
         string key,
-        string propertyName,
+        string? propertyName,
         Action<JsonElement> update,
-        Action<JsonNode> initialize)
+        Action<JsonNode>? initialize)
     {
         if (key is null) throw new ArgumentNullException(nameof(key));
         if (string.IsNullOrWhiteSpace(key))

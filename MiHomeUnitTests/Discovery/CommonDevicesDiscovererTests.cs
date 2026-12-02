@@ -42,16 +42,12 @@ public class CommonDevicesDiscovererTests
         await wait.Should().ThrowAsync<EndOfStreamException>();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Missing_File_Reports_The_Same_Error_In_Both_APIs(bool isAsync)
+    [Fact]
+    public async Task Missing_File_Reports_The_Error()
     {
         await using var server = new FakeTelnetServer([]);
         var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(1));
-        Func<Task> read = () => isAsync
-            ? reader.ReadFileAsync("/missing", CancellationToken.None)
-            : Task.Run(() => reader.ReadFile("/missing"));
+        Func<Task> read = () => reader.ReadFileAsync("/missing", CancellationToken.None);
         await read.Should().ThrowAsync<FileNotFoundException>().WithMessage("*/missing*");
     }
 
@@ -75,7 +71,7 @@ public class CommonDevicesDiscovererTests
         await using var server = new FakeTelnetServer(new() { ["/data/test.db"] = expected }, splitPrompt: splitPrompt);
         var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(2));
 
-        var actual = reader.ReadFile("/data/test.db");
+        var actual = await reader.ReadFileAsync("/data/test.db", CancellationToken.None);
 
         actual.Should().Equal(expected);
         server.CatCount.Should().Be(1);
@@ -151,42 +147,34 @@ public class CommonDevicesDiscovererTests
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Split_Prompt_Is_Recognized(bool isAsync)
+    [Fact]
+    public async Task Split_Prompt_Is_Recognized()
     {
         await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = Encoding.ASCII.GetBytes("{\"devInfo\":[]}") }, splitPrompt: true);
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "", TimeSpan.FromMilliseconds(500));
-        var devices = isAsync ? await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None) : discoverer.DiscoverZigBeeDevices();
+        var devices = await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
         devices.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Password_Request_Gives_Authentication_Error(bool isAsync)
+    [Fact]
+    public async Task Password_Request_Gives_Authentication_Error()
     {
         await using var server = new FakeTelnetServer([], password: true);
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "", TimeSpan.FromMilliseconds(500));
-        Func<Task> discover = () => isAsync
-            ? discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None)
-            : Task.Run(discoverer.DiscoverZigBeeDevices);
+        Func<Task> discover = () => discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
         await discover.Should().ThrowAsync<UnauthorizedAccessException>();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Ble_And_Mesh_Discovery_Download_Database_Once(bool isAsync)
+    [Fact]
+    public async Task Ble_And_Mesh_Discovery_Download_Database_Once()
     {
         // Arrange
         await using var server = new FakeTelnetServer(new() { [BLE_PATH] = BuildMibleDb() });
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH);
 
         // Act
-        var ble = isAsync ? await discoverer.DiscoverBleDevicesAsync(CancellationToken.None) : discoverer.DiscoverBleDevices();
-        var mesh = isAsync ? await discoverer.DiscoverMeshDevicesAsync(CancellationToken.None) : discoverer.DiscoverMeshDevices();
+        var ble = await discoverer.DiscoverBleDevicesAsync(CancellationToken.None);
+        var mesh = await discoverer.DiscoverMeshDevicesAsync(CancellationToken.None);
 
         // Assert
         ble.Should().ContainSingle();
@@ -210,8 +198,8 @@ public class CommonDevicesDiscovererTests
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH);
 
         // Act & Assert
-        discoverer.DiscoverMeshDevices().Should().BeEmpty();
-        discoverer.DiscoverBleDevices().Should().ContainSingle();
+        (await discoverer.DiscoverMeshDevicesAsync(CancellationToken.None)).Should().BeEmpty();
+        (await discoverer.DiscoverBleDevicesAsync(CancellationToken.None)).Should().ContainSingle();
     }
 
     [Fact]
@@ -220,17 +208,15 @@ public class CommonDevicesDiscovererTests
         await using var server = new FakeTelnetServer(new() { [BLE_PATH] = BuildMibleDbWithManyBleDevices(300) });
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH);
 
-        var devices = discoverer.DiscoverBleDevices();
+        var devices = await discoverer.DiscoverBleDevicesAsync(CancellationToken.None);
 
         devices.Should().HaveCount(300);
         devices[0].Did.Should().Be("blt.3.device0000");
         devices[^1].Did.Should().Be("blt.3.device0299");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Silent_Gateway_Fails_With_Timeout_Instead_Of_Hanging(bool isAsync)
+    [Fact]
+    public async Task Silent_Gateway_Fails_With_Timeout_Instead_Of_Hanging()
     {
         // Arrange: gateway accepts the connection but never prints a prompt
         await using var server = new FakeTelnetServer([], silent: true);
@@ -240,7 +226,7 @@ public class CommonDevicesDiscovererTests
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        var discovery = isAsync ? discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None) : Task.Run(discoverer.DiscoverZigBeeDevices);
+        var discovery = discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
         var finished = await Task.WhenAny(discovery, Task.Delay(TimeSpan.FromSeconds(3))) == discovery;
 
         // Assert: fails after the shortened test-only timeout
@@ -250,10 +236,8 @@ public class CommonDevicesDiscovererTests
             .And.BeLessThan(TimeSpan.FromSeconds(3));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ZigBee_Devices_Are_Read_From_Device_Info(bool isAsync)
+    [Fact]
+    public async Task ZigBee_Devices_Are_Read_From_Device_Info()
     {
         // Arrange
         var deviceInfo = "{\"devInfo\":[{\"did\":\"lumi.158d000aaa\",\"model\":\"lumi.sensor_ht\"}]}";
@@ -261,7 +245,7 @@ public class CommonDevicesDiscovererTests
         var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "");
 
         // Act
-        var devices = isAsync ? await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None) : discoverer.DiscoverZigBeeDevices();
+        var devices = await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
 
         // Assert
         devices.Should().ContainSingle();

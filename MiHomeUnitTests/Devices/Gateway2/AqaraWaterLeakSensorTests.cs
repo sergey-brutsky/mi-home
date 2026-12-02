@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.XiaomiGateway2;
 using MiHomeUnitTests.Devices.Gateway2;
 using Xunit;
@@ -48,17 +49,22 @@ public class AqaraWaterLeakSensorTests : Gateway2DeviceTestBase
     [InlineData("no_leak", false)]
     public void Gateway2_Status_Raises_Moisture_Event(string status, bool expectedMoisture)
     {
-        bool? eventValue = null;
+        ValueChange<bool>? change = null;
         _waterLeakSensor.OnMoistureChangeAsync += value =>
         {
-            eventValue = value;
+            change = value;
             return Task.CompletedTask;
         };
         var command = CreateCommand("report", AqaraWaterLeakSensor.XIAOMI_GATEWAY2_MODEL, Sid, ShortId,
             new Dictionary<string, object> { ["status"] = status });
+        var receivedAt = new System.DateTime(2026, 11, 28, 12, 34, 56, System.DateTimeKind.Utc);
 
-        _waterLeakSensor.ParseData(Gateway2Message.Parse(command).Data);
+        MessageReception.Run(receivedAt,
+            () => _waterLeakSensor.ParseData(Gateway2Message.Parse(command).Data));
 
-        Assert.Equal(expectedMoisture, eventValue);
+        Assert.NotNull(change);
+        Assert.Equal(expectedMoisture, change.Value.Current);
+        Assert.False(change.Value.Previous, "the sensor starts without moisture");
+        Assert.Equal(receivedAt, change.Value.TimestampUtc);
     }
 }

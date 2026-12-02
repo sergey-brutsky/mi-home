@@ -30,7 +30,7 @@ public sealed class PtxWirelessSwitchBle : ProtocolMappedDeviceBase, IProtocolMa
     private const int LOW_BATTERY_SIID = 3; 
 
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
 
     public PtxWirelessSwitchBle(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {

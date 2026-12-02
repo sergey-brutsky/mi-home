@@ -10,7 +10,7 @@
 
 This library provides simple and flexible C# API for Xiaomi/Aqara gateways and smart devices.
 
-Version 3.0 includes breaking changes to device types, namespaces, network operations and event contracts. Review the migration guide before upgrading. [Migration to 3.0](https://github.com/sergey-brutsky/mi-home/wiki/Migration-3.0) · [Release summary](https://github.com/sergey-brutsky/mi-home/wiki/Release-Notes-3.0) · [Package usage](MiHomeLib/README.md)
+Version 4.0 is a breaking release. Synchronous APIs and everything else marked obsolete in 3.5 are removed, constructors no longer access the network, value-change events report `ValueChange<T>`, and every asynchronous method accepts a `CancellationToken`. Review the migration guide before upgrading. [Migration to 4.0](https://github.com/sergey-brutsky/mi-home/wiki/Migration-4.0) · [Release summary](https://github.com/sergey-brutsky/mi-home/wiki/Release-Notes-4.0) · [Package usage](MiHomeLib/README.md)
 
 ![xiaomi-gateway-2](https://user-images.githubusercontent.com/5664637/118375593-46751980-b5cb-11eb-81f9-93b095401737.jpeg)
 
@@ -103,18 +103,20 @@ For a long-running .NET Worker Service example with gateway registration, device
 ## <a name="basic-scenario">Basic scenarios</a>
 
 Subscribe during discovery and keep the gateway alive while listening. These console examples wait for Enter before disposing the gateway.
+Constructors make no network requests: `DiscoverDevicesAsync` opens the connection when it is first needed, and MQTT gateways also expose `ConnectAsync` for an explicit connection check.
 In async methods, `await using` waits for background work and active event handlers to finish; synchronous `using` remains available.
 
 Xiaomi Gateway 2
 
 ```csharp
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using MiHomeLib.XiaomiGateway2;
 
 public static class Gateway2Example
 {
-    public static async Task RunAsync(string ip, string token)
+    public static async Task RunAsync(string ip, string token, CancellationToken cancellationToken = default)
     {
         await using var gateway = new XiaomiGateway2(ip, token);
         gateway.OnDeviceDiscoveredAsync += device =>
@@ -122,7 +124,9 @@ public static class Gateway2Example
             Console.WriteLine(device);
             return Task.CompletedTask;
         };
-        await gateway.DiscoverDevicesAsync();
+        await gateway.DiscoverDevicesAsync(cancellationToken);
+        var info = await gateway.GetInfoAsync(cancellationToken);
+        Console.WriteLine($"{info.Model} {info.FirmwareVersion}");
         Console.ReadLine();
     }
 }
@@ -132,20 +136,23 @@ Xiaomi Multimode Gateway
 
 ```csharp
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 
 public static class MultimodeExample
 {
-    public static async Task RunAsync(string ip, string token, string did)
+    public static async Task RunAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
     {
-        await using var gateway = new MultimodeGateway(new MiHomeLib.MqttGatewayOptions { Ip = ip, Token = token, Did = did });
+        await using var gateway = new MultimodeGateway(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
         gateway.OnDeviceDiscoveredAsync += device =>
         {
             Console.WriteLine(device);
             return Task.CompletedTask;
         };
-        await gateway.DiscoverDevicesAsync();
+        await gateway.ConnectAsync(cancellationToken);
+        await gateway.DiscoverDevicesAsync(cancellationToken);
         Console.ReadLine();
     }
 }
@@ -155,20 +162,23 @@ Xiaomi Multimode Gateway 2 Global
 
 ```csharp
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 
 public static class Multimode2GlobalExample
 {
-    public static async Task RunAsync(string ip, string token, string did)
+    public static async Task RunAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
     {
-        await using var gateway = new MultimodeGateway2Global(ip, token, did);
+        await using var gateway = new MultimodeGateway2Global(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
         gateway.OnDeviceDiscoveredAsync += device =>
         {
             Console.WriteLine(device);
             return Task.CompletedTask;
         };
-        await gateway.DiscoverDevicesAsync();
+        await gateway.ConnectAsync(cancellationToken);
+        await gateway.DiscoverDevicesAsync(cancellationToken);
         Console.ReadLine();
     }
 }
@@ -178,20 +188,23 @@ Xiaomi Multimode Gateway 2 China
 
 ```csharp
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 
 public static class Multimode2ChinaExample
 {
-    public static async Task RunAsync(string ip, string token, string did)
+    public static async Task RunAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
     {
-        await using var gateway = new MultimodeGateway2China(ip, token, did);
+        await using var gateway = new MultimodeGateway2China(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
         gateway.OnDeviceDiscoveredAsync += device =>
         {
             Console.WriteLine(device);
             return Task.CompletedTask;
         };
-        await gateway.DiscoverDevicesAsync();
+        await gateway.ConnectAsync(cancellationToken);
+        await gateway.DiscoverDevicesAsync(cancellationToken);
         Console.ReadLine();
     }
 }
@@ -201,24 +214,63 @@ Aqara Hub E1 China
 
 ```csharp
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 
 public static class HubE1Example
 {
-    public static async Task RunAsync(string ip, string token, string did)
+    public static async Task RunAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
     {
-        await using var gateway = new AqaraHubE1China(ip, token, did);
+        await using var gateway = new AqaraHubE1China(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
         gateway.OnDeviceDiscoveredAsync += device =>
         {
             Console.WriteLine(device);
             return Task.CompletedTask;
         };
-        await gateway.DiscoverDevicesAsync();
+        await gateway.ConnectAsync(cancellationToken);
+        await gateway.DiscoverDevicesAsync(cancellationToken);
         Console.ReadLine();
     }
 }
 ```
+
+## Device information and lookup
+
+`GetInfoAsync` requests `miIO.info` every time it is called; the constructor only creates the transport. `GetDevices` returns an `IReadOnlyList`, and `GetDeviceById<T>` returns `null` when the device has not been discovered:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using MiHomeLib;
+using MiHomeLib.Devices;
+using MiHomeLib.MiioDevices;
+using MiHomeLib.XiaomiGateway2;
+
+public static class DeviceLookupExample
+{
+    public static async Task RunAsync(string ip, string token, CancellationToken cancellationToken = default)
+    {
+        await using var gateway = new XiaomiGateway2(new Gateway2Options { Ip = ip, Token = token });
+        await gateway.DiscoverDevicesAsync(cancellationToken);
+
+        IReadOnlyList<GatewaySubDeviceBase> devices = gateway.GetDevices();
+        Console.WriteLine($"Discovered {devices.Count} device(s).");
+
+        const string plugId = "158d0000000000";
+        var plug = gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>(plugId);
+        if (plug is not null)
+            await plug.PowerOnAsync(cancellationToken);
+
+        var info = await gateway.GetInfoAsync(cancellationToken);
+        Console.WriteLine($"{info.Model}, firmware {info.FirmwareVersion}, uptime {info.UptimeSeconds} s");
+    }
+}
+```
+
 ## All device events in one place
 
 Subscribe to `OnDeviceEventAsync` to receive events from every discovered sub-device connected to a gateway:
@@ -232,9 +284,9 @@ gateway.OnDeviceEventAsync += deviceEvent =>
 };
 ```
 
-`Arguments` contains the values passed to the device-specific event handlers. For value changes, it contains the
-previous value; the new value is available from the device property. The device-specific and gateway event handlers
-run concurrently.
+`Arguments` contains the values passed to the device-specific event handlers. For value changes, it contains a single
+`ValueChange<T>` with the previous value, the new value and `TimestampUtc`. The device-specific and gateway event
+handlers run concurrently.
 
 ## Device availability
 
@@ -245,9 +297,9 @@ default. Set `AvailabilityTimeout` to customize it or `null` to disable checking
 gateway.OnDeviceDiscoveredAsync += device =>
 {
     device.AvailabilityTimeout = TimeSpan.FromMinutes(90);
-    device.OnAvailabilityChangedAsync += available =>
+    device.OnAvailabilityChangedAsync += change =>
     {
-        Console.WriteLine($"{device.DeviceId} available: {available}");
+        Console.WriteLine($"{device.DeviceId} available: {change.Current} (was {change.Previous})");
         return Task.CompletedTask;
     };
     return Task.CompletedTask;
@@ -264,7 +316,10 @@ Zigbee timeout is a conservative estimate and should be validated with the actua
 Capability interfaces let application code work with device features without checking concrete device types:
 
 ```csharp
-foreach (var device in gateway.GetDevices())
+using System.Collections.Generic;
+
+IReadOnlyList<GatewaySubDeviceBase> devices = gateway.GetDevices();
+foreach (var device in devices)
 {
     if (device is ITemperatureSensor sensor)
         Console.WriteLine($"{sensor.Temperature}°C");
@@ -289,11 +344,39 @@ Unknown contact, smoke, and switch states are exposed as `null` where supported 
 depends on the device model. Dual-channel switching controls and motion-sensor behavior are not generalized in this
 release, though the dual relay exposes its listed power-meter and link-quality properties.
 
+## Custom MIoT devices
+
+`MiotGenericDevice` is the only class you can inherit from. Implement a custom MIoT device by deriving from it,
+passing `MiioDeviceOptions` to the base constructor and calling the protected `GetPropertyAsync`/`SetPropertyAsync`/
+`CallActionAsync` helpers with the service and property/action identifiers from the device specification:
+
+```csharp
+using System.Threading;
+using System.Threading.Tasks;
+using MiHomeLib;
+using MiHomeLib.MiioDevices;
+
+public sealed class MyPlug(MiioDeviceOptions options) : MiotGenericDevice(options)
+{
+    public Task<bool> GetPowerAsync(CancellationToken cancellationToken = default) =>
+        GetPropertyAsync(2, 1, bool.Parse, cancellationToken);
+    public Task SetPowerAsync(bool on, CancellationToken cancellationToken = default) =>
+        SetPropertyAsync(2, 1, on, cancellationToken);
+}
+```
+
+The constructor makes no network requests. Create the device with `new MyPlug(new MiioDeviceOptions { Ip = ip, Token = token })`,
+call `GetInfoAsync` if you need the device description, and use `using` to dispose it. `SetPropertyAsync` and
+`CallActionAsync` accept primitives, strings, enums, `JsonNode`, and arrays or dictionaries of those; other objects
+throw `NotSupportedException`. Use the [MIoT specification](https://miot-spec.org/) or the `tools/MiotSpecImporter`
+described below to find the identifiers.
+
 ## <a name="logging">Logging</a>
 
 The library is silent by default. To see what happens inside, set `LoggerFactory` in the gateway options. The gateway and all its devices log through it:
 
 ```csharp
+using System.Threading;
 using System.Threading.Tasks;
 using MiHomeLib;
 using MiHomeLib.MqttGateway;
@@ -301,7 +384,7 @@ using Microsoft.Extensions.Logging;
 
 public static class LoggingExample
 {
-    public static async Task CreateAsync(string ip, string token, string did)
+    public static async Task CreateAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
     {
         using var loggerFactory = LoggerFactory.Create(builder =>
             builder.AddConsole().SetMinimumLevel(LogLevel.Debug));
@@ -309,7 +392,7 @@ public static class LoggingExample
         {
             Ip = ip, Token = token, Did = did, LoggerFactory = loggerFactory
         });
-        await gateway.DiscoverDevicesAsync();
+        await gateway.DiscoverDevicesAsync(cancellationToken);
     }
 }
 ```

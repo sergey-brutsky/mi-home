@@ -5,6 +5,7 @@ using FluentAssertions;
 using Moq;
 using Xunit;
 using AutoFixture;
+using MiHomeLib.Devices;
 using MiHomeLib.XiaomiGateway2;
 using System.Threading.Tasks;
 using System;
@@ -35,7 +36,7 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
         await _gateway.DiscoverDevicesAsync();
         var plug = _gateway.GetDeviceById<MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN>("ack-plug");
         var changes = 0;
-        plug.OnStateChangeAsync += () => { changes++; return Task.CompletedTask; };
+        plug.OnStateChangeAsync += _ => { changes++; return Task.CompletedTask; };
         var ack = System.Text.Json.Nodes.JsonNode.Parse(ReadAck("ack-plug", "plug", "{\"status\":\"on\",\"load_power\":\"999\"}"));
         ack["cmd"] = "write_ack";
         if (omitModel) ack.AsObject().Remove("model");
@@ -150,9 +151,9 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
         var sensor = _gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>("ordered-sensor");
         var received = new List<(float OldValue, float NewValue)>();
         var processed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        sensor.OnTemperatureChangeAsync += previous =>
+        sensor.OnTemperatureChangeAsync += change =>
         {
-            received.Add((previous, sensor.Temperature));
+            received.Add((change.Previous, change.Current));
             if (received.Count == 2) processed.SetResult(true);
             return Task.CompletedTask;
         };
@@ -179,9 +180,9 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("set_lumi_dpf_aes_key"))))
             .Returns(() => Task.Run(async () => { await Task.Delay(20); return "{\"result\":[\"ok\"]}"; }));
         var keyChanged = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        plug.OnStateChangeAsync += () =>
+        plug.OnStateChangeAsync += _ =>
         {
-            _gateway.SetDeveloperKey("0123456789abcdef");
+            _gateway.SetDeveloperKeyAsync("0123456789abcdef");
             keyChanged.SetResult(true);
             return Task.CompletedTask;
         };
@@ -193,24 +194,26 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
     }
 
     [Fact]
-    public async Task Gateway_Report_Raises_Events_With_Old_Values()
+    public async Task Gateway_Report_Raises_ValueChange_Events()
     {
         StartDiscovery(); // subscribes to messages
         var initialized = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _gateway.OnRgbChangeAsync += _ => { initialized.TrySetResult(true); return Task.CompletedTask; };
         RaiseGatewayMessage("report", _gatewaySid, "{\"illumination\":400,\"rgb\":10}");
         await initialized.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        int? oldIllumination = null, oldRgb = null;
-        _gateway.OnIlluminationChangeAsync += x => { oldIllumination = x; return Task.CompletedTask; };
-        _gateway.OnRgbChangeAsync += x => { oldRgb = x; return Task.CompletedTask; };
+        ValueChange<int>? illuminationChange = null, rgbChange = null;
+        _gateway.OnIlluminationChangeAsync += x => { illuminationChange = x; return Task.CompletedTask; };
+        _gateway.OnRgbChangeAsync += x => { rgbChange = x; return Task.CompletedTask; };
 
         RaiseGatewayMessage("report", _gatewaySid, "{\"illumination\":495,\"rgb\":0}");
 
-        await WaitForMessageAsync(() => oldRgb.HasValue);
+        await WaitForMessageAsync(() => rgbChange.HasValue);
         _gateway.Illumination.Should().Be(495);
         _gateway.Rgb.Should().Be(0);
-        oldIllumination.Should().Be(400);
-        oldRgb.Should().Be(10);
+        illuminationChange!.Value.Previous.Should().Be(400);
+        illuminationChange!.Value.Current.Should().Be(495);
+        rgbChange!.Value.Previous.Should().Be(10);
+        rgbChange!.Value.Current.Should().Be(0);
     }
 
     [Fact]
@@ -230,12 +233,12 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
     {
         StartDiscovery();
 
-        int? previous = null;
+        ValueChange<int>? previous = null;
         _gateway.OnIlluminationChangeAsync += value => { previous = value; return Task.CompletedTask; };
         RaiseGatewayMessage("report", "another-gateway", "{\"illumination\":777}");
         RaiseGatewayMessage("report", _gatewaySid, "{\"illumination\":0}");
         await WaitForMessageAsync(() => previous.HasValue);
-        previous.Should().Be(0);
+        previous!.Value.Current.Should().Be(0);
         _gateway.Illumination.Should().Be(0);
     }
 
@@ -263,7 +266,7 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
         SendResultMethod("set_lumi_dpf_aes_key", "ok");
 
         // Act
-        _gateway.SetDeveloperKey(key);
+        _gateway.SetDeveloperKeyAsync(key);
 
         // Assert
         VerifyMethod("set_lumi_dpf_aes_key", key);

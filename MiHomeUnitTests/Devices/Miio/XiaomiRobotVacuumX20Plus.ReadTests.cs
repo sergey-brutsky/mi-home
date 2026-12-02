@@ -12,15 +12,13 @@ namespace MiHomeUnitTests.Devices.Miio;
 
 public partial class XiaomiRobotVacuumX20PlusTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Status_Reads_All_Fields_In_One_Request(bool isAsync)
+    [Fact]
+    public async Task Status_Reads_All_Fields_In_One_Request()
     {
         SetupGetProperties((2, 1, 13), (2, 2, 0), (3, 1, 100), (3, 2, 1), (4, 1, 14),
             (4, 7, 0), (4, 2, 28), (4, 3, 12), (4, 25, 0), (2, 5, 120));
 
-        var result = await Call(isAsync, _miRobot.GetStatus, _miRobot.GetStatusAsync);
+        var result = await _miRobot.GetStatusAsync();
 
         result.Should().Be(new DeviceStatus(VacuumState.ChargingCompleted, 0, 100,
             ChargingState.Charging, 14, 0, 28, 12, 0, 120));
@@ -56,29 +54,25 @@ public partial class XiaomiRobotVacuumX20PlusTests
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*X20+ status*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Consumables_Map_Filter_And_Mop_Hours_And_Percent_Correctly(bool isAsync)
+    [Fact]
+    public async Task Consumables_Map_Filter_And_Mop_Hours_And_Percent_Correctly()
     {
         SetupGetProperties((9, 1, 238), (9, 2, 79), (10, 1, 138), (10, 2, 69),
             (11, 1, 58), (11, 2, 88), (18, 1, 80), (18, 2, 64));
 
-        var result = await Call(isAsync, _miRobot.GetConsumables, _miRobot.GetConsumablesAsync);
+        var result = await _miRobot.GetConsumablesAsync();
 
         result.Should().Be(new ConsumablesInfo(new Consumable(238, 79), new Consumable(138, 69),
             new Consumable(88, 58), new Consumable(64, 80)));
         VerifyGetProperties(2, (9, 1), (9, 2), (10, 1), (10, 2), (11, 2), (11, 1), (18, 2), (18, 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Statistics_Preserve_Raw_Unsigned_Counters(bool isAsync)
+    [Fact]
+    public async Task Statistics_Preserve_Raw_Unsigned_Counters()
     {
         SetupGetProperties((12, 1, uint.MaxValue), (12, 2, 3195), (12, 3, 133), (12, 4, 2041));
 
-        var result = await Call(isAsync, _miRobot.GetCleaningStatistics, _miRobot.GetCleaningStatisticsAsync);
+        var result = await _miRobot.GetCleaningStatisticsAsync();
 
         result.Should().Be(new CleaningStatistics(uint.MaxValue, 3195, 133, 2041));
         VerifyGetProperties(2, (12, 1), (12, 2), (12, 3), (12, 4));
@@ -113,29 +107,25 @@ public partial class XiaomiRobotVacuumX20PlusTests
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*X20+ settings*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Settings_Read_Typed_Values_And_Device_Time_Zone(bool isAsync)
+    [Fact]
+    public async Task Settings_Read_Typed_Values_And_Device_Time_Zone()
     {
         SetupGetProperties((2, 3, 3), (4, 5, 3), (4, 11, 1), (4, 12, 0), (4, 27, 1),
             (7, 1, 100), (5, 1, true), (5, 2, "22:30"), (5, 3, "08:00"), (8, 1, "Asia/Shanghai"));
 
-        var result = await Call(isAsync, _miRobot.GetSettings, _miRobot.GetSettingsAsync);
+        var result = await _miRobot.GetSettingsAsync();
 
         result.Should().Be(new DeviceSettings(SuctionMode.Max, WaterLevel.High, true, false, true, 100,
             new DndSettings(true, new TimeSpan(22, 30, 0), new TimeSpan(8, 0, 0)), "Asia/Shanghai"));
         VerifyGetProperties(2, (2, 3), (4, 5), (4, 11), (4, 12), (4, 27), (7, 1), (5, 1), (5, 2), (5, 3), (8, 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Dnd_Reads_Device_Local_Times(bool isAsync)
+    [Fact]
+    public async Task Dnd_Reads_Device_Local_Times()
     {
         SetupGetProperties((5, 1, false), (5, 2, "00:00"), (5, 3, "23:59"));
 
-        var result = await Call(isAsync, _miRobot.GetDndSettings, _miRobot.GetDndSettingsAsync);
+        var result = await _miRobot.GetDndSettingsAsync();
 
         result.Should().Be(new DndSettings(false, TimeSpan.Zero, new TimeSpan(23, 59, 0)));
         VerifyGetProperties(2, (5, 1), (5, 2), (5, 3));
@@ -154,28 +144,24 @@ public partial class XiaomiRobotVacuumX20PlusTests
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*DND settings*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Schedules_Preserve_All_Fields_And_Entries(bool isAsync)
+    [Fact]
+    public async Task Schedules_Preserve_All_Fields_And_Entries()
     {
         const string data = "1-0-20:38-0000000-0-2-3-32-2;2-2-08:30-1111100-1-2-1-2-3,4-extra";
         SetupGetProperties((8, 2, data), (8, 1, "Asia/Shanghai"));
 
-        var result = await Call(isAsync, _miRobot.GetCleaningSchedule, _miRobot.GetCleaningScheduleAsync);
+        var result = await _miRobot.GetCleaningScheduleAsync();
 
         result.Should().Be(new CleaningSchedule(data, "Asia/Shanghai"));
         VerifyGetProperties(2, (8, 2), (8, 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Diagnostics_Batch_Requests_And_Preserve_Firmware_Value_Types(bool isAsync)
+    [Fact]
+    public async Task Diagnostics_Batch_Requests_And_Preserve_Firmware_Value_Types()
     {
         SetupDiagnosticResponses();
 
-        var result = await Call(isAsync, _miRobot.GetDiagnostics, _miRobot.GetDiagnosticsAsync);
+        var result = await _miRobot.GetDiagnosticsAsync();
 
         result.Should().HaveCount(38).And.OnlyContain(property => property.IsAvailable);
         result.Select(property => (property.ServiceId, property.PropertyId)).Should().OnlyHaveUniqueItems();

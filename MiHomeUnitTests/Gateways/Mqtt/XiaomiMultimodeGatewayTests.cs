@@ -4,6 +4,7 @@ using Moq;
 using FluentAssertions;
 using MiHomeLib.MqttGateway;
 using System;
+using System.Threading.Tasks;
 
 namespace MiHomeUnitTests.Gateways.Mqtt;
 
@@ -15,16 +16,20 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     public XiaomiMultimodeGatewayTests()
     {
         _gw = new MultimodeGateway(GW_DID, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory);
+
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The tests were written for 3.x, where that request took id 1, so ask for the information explicitly.
+        _gw.GetInfoAsync().GetAwaiter().GetResult();
     }
 
     [Fact]
-    public void Get_LedEnabled_Should_Return_Correct_Value()
+    public async Task Get_LedEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((6, 6, GW_DID, 1));
 
         // Act
-        var ledEnabled = _gw.GetLedEnabled();
+        var ledEnabled = await _gw.GetLedEnabledAsync();
 
         // Assert
         VerifyGetProperties(6, 6, GW_DID);
@@ -32,21 +37,21 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_LedEnabled_Should_Work_As_Expected()
+    public async Task Set_LedEnabled_Should_Work_As_Expected()
     {
         // Arrange
         var expected = 0;
         SetupSetProperties();
 
         // Act
-        _gw.SetLedEnabled(false);
+        await _gw.SetLedEnabledAsync(false);
 
         // Assert
         VerifySetProperties(6, 6, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Get_ArmingMode_Returns_Correct_Mode()
+    public async Task Get_ArmingMode_Returns_Correct_Mode()
     {
         // Arrange
         var expected = MultimodeGateway.ArmingModeValue.Sleep;
@@ -54,7 +59,7 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
         SetupGetProperties((3, 1, GW_DID, expected));
 
         // Act
-        var armingMode = _gw.GetArmingMode();
+        var armingMode = await _gw.GetArmingModeAsync();
 
         // Assert
         VerifyGetProperties(3, 1, GW_DID);
@@ -62,21 +67,21 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_ArmingMode_Should_Setup_Correct_Mode()
+    public async Task Set_ArmingMode_Should_Setup_Correct_Mode()
     {
         // Arrange
         var expected = MultimodeGateway.ArmingModeValue.Sleep;
         SetupSetProperties();
 
         // Act
-        _gw.SetArmingMode(expected);
+        await _gw.SetArmingModeAsync(expected);
 
         // Assert
         VerifySetProperties(3, 1, GW_DID, (int)expected, 2);
     }
 
     [Fact]
-    public void Get_AlarmState_Returns_Correct_State()
+    public async Task Get_AlarmState_Returns_Correct_State()
     {
         // Arrange
         var expected = MultimodeGateway.AlarmStateValue.NonSecurityAlarm;
@@ -84,7 +89,7 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
         SetupGetProperties((3, 22, GW_DID, expected));
 
         // Act
-        var alarmState = _gw.GetAlarmState();
+        var alarmState = await _gw.GetAlarmStateAsync();
 
         // Assert
         VerifyGetProperties(3, 22, GW_DID);
@@ -92,21 +97,21 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_AlarmState_Should_Setup_Correct_State()
+    public async Task Set_AlarmState_Should_Setup_Correct_State()
     {
         // Arrange
         var expected = MultimodeGateway.AlarmStateValue.NoAlarm;
         SetupSetProperties();
 
         // Act
-        _gw.SetAlarmState(expected);
+        await _gw.SetAlarmStateAsync(expected);
 
         // Assert
         VerifySetProperties(3, 22, GW_DID, (int)expected, 2);
     }
 
     [Fact]
-    public void Get_DelayForArmingMode_Returns_Correct_Delay()
+    public async Task Get_DelayForArmingMode_Returns_Correct_Delay()
     {
         // Arrange
         byte expectedDelay = 5;
@@ -114,7 +119,7 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
         SetupGetProperties((3, 18, GW_DID, expectedDelay));
 
         // Act
-        var delay = _gw.GetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue.Sleep);
+        var delay = await _gw.GetDelayTimeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep);
 
         // Assert
         VerifyGetProperties(3, 18, GW_DID);
@@ -122,35 +127,35 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_DelayForArmingMode_Should_Work_As_Expected()
+    public async Task Set_DelayForArmingMode_Should_Work_As_Expected()
     {
         // Arrange
         byte expected = 50;
         SetupSetProperties();
 
         // Act
-        _gw.SetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue.Sleep, expected);
+        await _gw.SetDelayTimeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep, expected);
 
         // Assert
         VerifySetProperties(3, 18, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Set_Incorrect_DelayForArmingMode_Should_Throw_Exception()
+    public async Task Set_Incorrect_DelayForArmingMode_Should_Throw_Exception()
     {
         // Arrange
         byte expected = 65;
         SetupSetProperties();
 
         // Act
-        var result = _gw.Invoking(x => x.SetDelayTimeForArmingMode(MultimodeGateway.ArmingModeValue.Sleep, expected));
+        var result = _gw.Awaiting(x => x.SetDelayTimeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep, expected));
 
         // Assert
-        result.Should().Throw<ArgumentOutOfRangeException>();
+        await result.Should().ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_AlarmDurationForArmingMode_Returns_Correct_Duration()
+    public async Task Get_AlarmDurationForArmingMode_Returns_Correct_Duration()
     {
         // Arrange
         uint expected = 1_000_000;
@@ -158,7 +163,7 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
         SetupGetProperties((3, 19, GW_DID, expected));
 
         // Act
-        var duration = _gw.GetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue.Sleep);
+        var duration = await _gw.GetAlarmDurationForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep);
 
         // Assert
         VerifyGetProperties(3, 19, GW_DID);
@@ -166,44 +171,44 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_AlarmDurationForArmingMode_Should_Work_As_Expected()
+    public async Task Set_AlarmDurationForArmingMode_Should_Work_As_Expected()
     {
         // Arrange
         uint expected = 2_000_000;
         SetupSetProperties();
 
         // Act
-        _gw.SetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue.Sleep, expected);
+        await _gw.SetAlarmDurationForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep, expected);
 
         // Assert
         VerifySetProperties(3, 19, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Set_Incorrect_AlarmDurationForArmingMode_Should_Throw_Exception()
+    public async Task Set_Incorrect_AlarmDurationForArmingMode_Should_Throw_Exception()
     {
         // Arrange
         uint expected = 3_000_000_000;
         SetupSetProperties();
 
         // Act
-        var result = _gw.Invoking(x => x.SetAlarmDurationForArmingMode(MultimodeGateway.ArmingModeValue.Sleep, expected));
+        var result = _gw.Awaiting(x => x.SetAlarmDurationForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep, expected));
 
         // Assert
-        result
+        await result
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_AlarmVolumenForArmingMode_Returns_Correct_VolumeLevel()
+    public async Task Get_AlarmVolumenForArmingMode_Returns_Correct_VolumeLevel()
     {
         // Arrange
         var expected = MultimodeGateway.VolumeLevelValue.Middle;
         SetupGetProperties((3, 20, GW_DID, expected));
 
         // Act
-        var volumeLevel = _gw.GetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue.Sleep);
+        var volumeLevel = await _gw.GetAlarmVolumeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep);
 
         // Assert
         VerifyGetProperties(3, 20, GW_DID);
@@ -211,14 +216,14 @@ public class XiaomiMultimodeGatewayTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_AlarmVolumenForArmingMode_Should_Work_As_Expected()
+    public async Task Set_AlarmVolumenForArmingMode_Should_Work_As_Expected()
     {
         // Arrange
         var expected = MultimodeGateway.VolumeLevelValue.High;
         SetupSetProperties();
 
         // Act
-        _gw.SetAlarmVolumeForArmingMode(MultimodeGateway.ArmingModeValue.Sleep, expected);
+        await _gw.SetAlarmVolumeForArmingModeAsync(MultimodeGateway.ArmingModeValue.Sleep, expected);
 
         // Assert
         VerifySetProperties(3, 20, GW_DID, expected, 2);

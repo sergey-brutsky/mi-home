@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
@@ -16,17 +18,22 @@ public class XiaomiBluetoothHygrothermograph2Tests : ProtocolDeviceTestBase
     {
         var sensor = CreateLumiBleProtocolDevice<XiaomiBluetoothHygrothermograph2>(XiaomiBluetoothHygrothermograph2.PDID);
         sensor.ParseData(SetupBleAsyncEventParams(4100, oldData).ToString());
-        float? reportedTemperature = null;
+        ValueChange<float>? reported = null;
         sensor.OnTemperatureChangeAsync += value =>
         {
-            reportedTemperature = value;
+            reported = value;
             sensor.Temperature.Should().Be(expectedTemperature);
             return Task.CompletedTask;
         };
 
-        sensor.ParseData(SetupBleAsyncEventParams(4100, edata).ToString());
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt,
+            () => sensor.ParseData(SetupBleAsyncEventParams(4100, edata).ToString()));
 
-        reportedTemperature.Should().Be(oldTemperature);
+        reported.Should().NotBeNull();
+        reported.Value.Previous.Should().Be(oldTemperature);
+        reported.Value.Current.Should().Be(expectedTemperature);
+        reported.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Theory]
@@ -39,16 +46,21 @@ public class XiaomiBluetoothHygrothermograph2Tests : ProtocolDeviceTestBase
     {
         var sensor = CreateLumiBleProtocolDevice<XiaomiBluetoothHygrothermograph2>(XiaomiBluetoothHygrothermograph2.PDID);
         sensor.ParseData(SetupBleAsyncEventParams(4102, oldData).ToString());
-        float? reportedHumidity = null;
+        ValueChange<float>? reported = null;
         sensor.OnHumidityChangeAsync += value =>
         {
-            reportedHumidity = value;
+            reported = value;
             sensor.Humidity.Should().Be(expectedHumidity);
             return Task.CompletedTask;
         };
 
-        sensor.ParseData(SetupBleAsyncEventParams(4102, edata).ToString());
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt,
+            () => sensor.ParseData(SetupBleAsyncEventParams(4102, edata).ToString()));
 
-        reportedHumidity.Should().Be(oldHumidity);
+        reported.Should().NotBeNull();
+        reported.Value.Previous.Should().Be(oldHumidity);
+        reported.Value.Current.Should().Be(expectedHumidity);
+        reported.Value.TimestampUtc.Should().Be(receivedAt);
     }
 }

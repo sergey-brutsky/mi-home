@@ -106,7 +106,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public void Discovery_Fills_Gateway_Properties_And_Does_Not_Report_Gateway_As_Device()
+    public async Task Discovery_Fills_Gateway_Properties_And_Does_Not_Report_Gateway_As_Device()
     {
         var rgb = (int)_fixture.Create<byte>();
         var illumination = (int)_fixture.Create<byte>();
@@ -127,7 +127,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         var reported = 0;
         _gateway.OnDeviceDiscoveredAsync += _ => { reported++; return Task.CompletedTask; };
 
-        _gateway.DiscoverDevices();
+        await _gateway.DiscoverDevicesAsync();
 
         reported.Should().Be(0, "the gateway is not its own sub-device");
         _gateway.Sid.Should().Be(_gatewaySid);
@@ -137,7 +137,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public void DiscoverDevices_Called_Twice_Handles_Each_Message_Once()
+    public async Task DiscoverDevices_Called_Twice_Handles_Each_Message_Once()
     {
         var cmd = new Gw2Response()
         {
@@ -152,14 +152,14 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
             .Raises(x => x.OnMessageReceived += null, cmd.ToString());
 
         _gateway.ReadAttempts = 1;
-        _gateway.DiscoverDevices();
-        _gateway.DiscoverDevices();
+        await _gateway.DiscoverDevicesAsync();
+        await _gateway.DiscoverDevicesAsync();
 
         _messageTransport.Verify(x => x.SendRead(_gatewaySid), Times.Exactly(2));
     }
 
     [Fact]
-    public void OnDeviceDiscovered_DiscoversChildrenSubDevices()
+    public async Task OnDeviceDiscovered_DiscoversChildrenSubDevices()
     {
         var waterLeakSid = _fixture.Create<string>();
         var thSensorSid =  _fixture.Create<string>();
@@ -217,7 +217,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
             .Setup(x => x.SendRead(thSensorSid))
             .Raises(x => x.OnMessageReceived += null, cmd3.ToString());
 
-        _gateway.DiscoverDevices();
+        await _gateway.DiscoverDevicesAsync();
 
         waterLeakSensorDiscovered.Should().BeTrue();
         thSensorDiscovered.Should().BeTrue();
@@ -226,7 +226,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public void OnDeviceDiscovered_DiscoversUnifiedAqaraTemperatureHumiditySensor()
+    public async Task OnDeviceDiscovered_DiscoversUnifiedAqaraTemperatureHumiditySensor()
     {
         var sensorSid = _fixture.Create<string>();
         var discoveredSensor = (UnifiedAqaraTemperatureHumiditySensor)null;
@@ -257,7 +257,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
                 Data = "{\"temperature\":\"2363\",\"humidity\":\"2902\",\"pressure\":\"9912\"}"
             }.ToString());
 
-        _gateway.DiscoverDevices();
+        await _gateway.DiscoverDevicesAsync();
 
         discoveredSensor.Should().NotBeNull();
         discoveredSensor.Temperature.Should().Be(23.63f);
@@ -304,7 +304,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
                 Data = "{\"voltage\":3032,\"status\":\"click\"}"
             }.ToString());
 
-        _gateway.DiscoverDevices();
+        await _gateway.DiscoverDevicesAsync();
 
         _messageTransport.Raise(x => x.OnMessageReceived += null, new Gw2Response
         {
@@ -317,7 +317,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         await WaitForMessageAsync(() => doubleClickRaised);
         discoveredSwitch.Should().NotBeNull();
         discoveredSwitch.Voltage.Should().Be(3.032f);
-        discoveredSwitch.Status.Should().Be("double_click");
+        discoveredSwitch.LastClick.Should().Be(UnifiedXiaomiSmartWirelessSwitch.ClickArg.DoubleClick);
         doubleClickRaised.Should().BeTrue();
     }
 
@@ -376,13 +376,13 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public void DiscoverDevices_Throws_When_Gateway_Does_Not_Answer()
+    public async Task DiscoverDevices_Throws_When_Gateway_Does_Not_Answer()
     {
         _gateway.DiscoveryTimeout = TimeSpan.FromMilliseconds(200);
 
-        var act = () => _gateway.DiscoverDevices();
+        var act = () => _gateway.DiscoverDevicesAsync();
 
-        act.Should().Throw<TimeoutException>()
+        await act.Should().ThrowAsync<TimeoutException>()
             .WithMessage("Gateway did not answer the discovery request*");
     }
 
@@ -397,7 +397,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         _gateway.OnDeviceDiscoveredAsync += d => { plug ??= d as MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN; return Task.CompletedTask; };
 
         await _gateway.DiscoverDevicesAsync();
-        plug.PowerOn();
+        await plug.PowerOnAsync();
 
         _messageTransport.Verify(x => x.SendWrite(plugSid, "plug", "f40e1b285fes68cd",
             It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == "status" && d[0].Value == "on")), Times.Once());
@@ -459,14 +459,14 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public void DiscoverDevices_Gives_Up_After_ReadAttempts_And_Logs_Warning()
+    public async Task DiscoverDevices_Gives_Up_After_ReadAttempts_And_Logs_Warning()
     {
         var silentSid = _fixture.Create<string>();
         SetupIdList(silentSid);
         SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{\"rgb\":0}"), 1);
         SetupReadAnswers(silentSid, ReadAck(silentSid, "sensor_wleak.aq1", "{\"voltage\":3015}"));
 
-        _gateway.Invoking(x => x.DiscoverDevices()).Should().NotThrow();
+        await _gateway.Awaiting(x => x.DiscoverDevicesAsync()).Should().NotThrowAsync();
 
         VerifyReads(silentSid, 3);
         _loggerFactory.Entries.Should().Contain(x =>

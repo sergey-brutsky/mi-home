@@ -1,14 +1,27 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using MiHomeLib;
+using MiHomeLib.Devices;
 using MiHomeLib.MiioDevices;
+using MiHomeLib.XiaomiGateway2;
 
 internal static class Program
 {
+    // TEST-NET-1, guaranteed not to be reachable: constructing the objects must not touch the network.
+    private const string UnreachableIp = "192.0.2.1";
+    private const string Token = "00000000000000000000000000000000";
+
     private static async Task Main()
     {
-        using var device = new ProbeDevice(new ProbeTransport());
-        if (await device.GetStateAsync() != "on")
-            throw new InvalidOperationException("Unexpected property response from the packaged library.");
+        using var gateway = new XiaomiGateway2(new Gateway2Options { Ip = UnreachableIp, Token = Token });
+        IReadOnlyList<GatewaySubDeviceBase> devices = gateway.GetDevices();
+        if (devices.Count != 0)
+            throw new InvalidOperationException("A gateway that has not discovered devices returned a non-empty list.");
+
+        using var device = new ProbeDevice(new MiioDeviceOptions { Ip = UnreachableIp, Token = Token });
+        await Task.CompletedTask;
+
         var framework = ((System.Runtime.Versioning.TargetFrameworkAttribute)Attribute.GetCustomAttribute(
             typeof(MiioDevice).Assembly, typeof(System.Runtime.Versioning.TargetFrameworkAttribute))).FrameworkName;
 #if NET461
@@ -24,18 +37,8 @@ internal static class Program
         Console.WriteLine("Package command succeeded using " + framework);
     }
 
-    private sealed class ProbeDevice(IMiioTransport transport) : MiioDevice(transport)
-    {
-        public async Task<string> GetStateAsync() => (await GetPropsAsync("power"))[0];
-    }
-
-    private sealed class ProbeTransport : IMiioTransport
-    {
-        public string Ip => "127.0.0.1";
-        public string Token => "unused";
-        public string SendMessage(string message) => "{\"result\":[\"on\"]}";
-        public Task<string> SendMessageAsync(string message) => Task.FromResult(SendMessage(message));
-        public string SendMessageRepeated(string message, int times = 3) => SendMessage(message);
-        public void Dispose() { }
-    }
+    /// <summary>
+    /// The documented custom MIoT extension point: the package must let a consumer derive from it.
+    /// </summary>
+    private sealed class ProbeDevice(MiioDeviceOptions options) : MiotGenericDevice(options);
 }

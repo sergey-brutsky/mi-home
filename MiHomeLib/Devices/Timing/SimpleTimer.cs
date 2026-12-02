@@ -10,7 +10,7 @@ internal sealed class SimpleTimer : ITimer
 {
     private readonly double _interval;
     private readonly object _timerLock = new();
-    private Timer _timer;
+    private Timer? _timer;
     private bool _disposed;
 
     public SimpleTimer(TimeSpan interval)

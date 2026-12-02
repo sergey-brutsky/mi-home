@@ -1,10 +1,12 @@
 using MiHomeLib.Protocols;
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 
@@ -41,16 +43,25 @@ public class AqaraVibrationSensorTests : MqttDeviceTestBase
     {
         var sensor = CreateSensor();
         sensor.ParseData("[{\"res_name\":\"0.2.85\",\"value\":30},{\"res_name\":\"0.1.85\",\"value\":10}]");
-        int? oldAngle = null, oldActivity = null;
-        sensor.OnFinalTiltAngleAsync += x => { oldAngle = x; return Task.CompletedTask; };
-        sensor.OnBedActivityAsync += x => { oldActivity = x; return Task.CompletedTask; };
+        ValueChange<int>? angle = null;
+        ValueChange<int>? activity = null;
+        sensor.OnFinalTiltAngleAsync += x => { angle = x; return Task.CompletedTask; };
+        sensor.OnBedActivityAsync += x => { activity = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        sensor.ParseData("[{\"res_name\":\"0.2.85\",\"value\":120},{\"res_name\":\"0.1.85\",\"value\":200}]");
+        MessageReception.Run(receivedAt, () => sensor.ParseData(
+            "[{\"res_name\":\"0.2.85\",\"value\":120},{\"res_name\":\"0.1.85\",\"value\":200}]"));
 
         sensor.FinalTiltAngle.Should().Be(120);
         sensor.BedActivity.Should().Be(200);
-        oldAngle.Should().Be(30);
-        oldActivity.Should().Be(10);
+        angle.Should().NotBeNull();
+        angle.Value.Previous.Should().Be(30);
+        angle.Value.Current.Should().Be(120);
+        angle.Value.TimestampUtc.Should().Be(receivedAt);
+        activity.Should().NotBeNull();
+        activity.Value.Previous.Should().Be(10);
+        activity.Value.Current.Should().Be(200);
+        activity.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
@@ -73,7 +84,7 @@ public class AqaraVibrationSensorTests : MqttDeviceTestBase
     {
         var sensor = CreateSensor();
 
-        sensor.SetSensitivity(state);
+        sensor.SetSensitivityAsync(state);
 
         _mqttTransport.Verify(x => x.SendMessage(
             $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}"), Times.Once);

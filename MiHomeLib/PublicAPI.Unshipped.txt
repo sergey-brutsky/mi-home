@@ -1,103 +1,1137 @@
-MiHomeLib.Devices.AqaraDualWallSwitch.LeftChannel.get -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraDualWallSwitch.RightChannel.get -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.Off = 0 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.On = 1 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState.Unknown = -1 -> MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState
-MiHomeLib.Devices.AqaraWirelessMiniSwitchCN.LastClick.get -> MiHomeLib.Devices.AqaraWirelessMiniSwitchCN.ClickArg?
-MiHomeLib.Devices.XiaomiSmartWirelessSwitch.LastClick.get -> MiHomeLib.Devices.XiaomiSmartWirelessSwitch.ClickArg?
-MiHomeLib.MiioDevices.MiioDevice.GetInfoAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo>
-MiHomeLib.MiioDevices.MiioDevice.GetInfoAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo>
-MiHomeLib.MiioDevices.MiioDeviceInfo
-MiHomeLib.MiioDevices.MiioDeviceInfo.MiioDeviceInfo(string Model, string FirmwareVersion, string Hardware, string MiioVersion, string Mac, uint UptimeSeconds, MiHomeLib.MiioDevices.MiioWifiInfo Wifi, MiHomeLib.MiioDevices.MiioNetworkInfo Network) -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.FirmwareVersion.get -> string
-MiHomeLib.MiioDevices.MiioDeviceInfo.FirmwareVersion.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.Hardware.get -> string
-MiHomeLib.MiioDevices.MiioDeviceInfo.Hardware.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.Mac.get -> string
-MiHomeLib.MiioDevices.MiioDeviceInfo.Mac.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.MiioVersion.get -> string
-MiHomeLib.MiioDevices.MiioDeviceInfo.MiioVersion.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.Model.get -> string
-MiHomeLib.MiioDevices.MiioDeviceInfo.Model.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.Network.get -> MiHomeLib.MiioDevices.MiioNetworkInfo
-MiHomeLib.MiioDevices.MiioDeviceInfo.Network.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.UptimeSeconds.get -> uint
-MiHomeLib.MiioDevices.MiioDeviceInfo.UptimeSeconds.init -> void
-MiHomeLib.MiioDevices.MiioDeviceInfo.Wifi.get -> MiHomeLib.MiioDevices.MiioWifiInfo
-MiHomeLib.MiioDevices.MiioDeviceInfo.Wifi.init -> void
-MiHomeLib.MiioDevices.MiioNetworkInfo
-MiHomeLib.MiioDevices.MiioNetworkInfo.Gateway.get -> string
-MiHomeLib.MiioDevices.MiioNetworkInfo.Gateway.init -> void
-MiHomeLib.MiioDevices.MiioNetworkInfo.Ip.get -> string
-MiHomeLib.MiioDevices.MiioNetworkInfo.Ip.init -> void
-MiHomeLib.MiioDevices.MiioNetworkInfo.Mask.get -> string
-MiHomeLib.MiioDevices.MiioNetworkInfo.Mask.init -> void
-MiHomeLib.MiioDevices.MiioNetworkInfo.MiioNetworkInfo(string Ip, string Mask, string Gateway) -> void
-MiHomeLib.MiioDevices.MiioWifiInfo
-MiHomeLib.MiioDevices.MiioWifiInfo.Bssid.get -> string
-MiHomeLib.MiioDevices.MiioWifiInfo.Bssid.init -> void
-MiHomeLib.MiioDevices.MiioWifiInfo.Frequency.get -> int
-MiHomeLib.MiioDevices.MiioWifiInfo.Frequency.init -> void
-MiHomeLib.MiioDevices.MiioWifiInfo.MiioWifiInfo(string Ssid, string Bssid, int Rssi, int Frequency) -> void
-MiHomeLib.MiioDevices.MiioWifiInfo.Rssi.get -> int
-MiHomeLib.MiioDevices.MiioWifiInfo.Rssi.init -> void
-MiHomeLib.MiioDevices.MiioWifiInfo.Ssid.get -> string
-MiHomeLib.MiioDevices.MiioWifiInfo.Ssid.init -> void
-MiHomeLib.Gateway2Options
-MiHomeLib.Gateway2Options.DiscoveryTimeout.get -> System.TimeSpan
-MiHomeLib.Gateway2Options.DiscoveryTimeout.init -> void
-MiHomeLib.Gateway2Options.Gateway2Options() -> void
-MiHomeLib.Gateway2Options.GatewaySid.get -> string
-MiHomeLib.Gateway2Options.GatewaySid.init -> void
-MiHomeLib.Gateway2Options.Ip.get -> string
-MiHomeLib.Gateway2Options.Ip.init -> void
-MiHomeLib.Gateway2Options.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
-MiHomeLib.Gateway2Options.LoggerFactory.init -> void
-MiHomeLib.Gateway2Options.MiioResponseTimeout.get -> System.TimeSpan
-MiHomeLib.Gateway2Options.MiioResponseTimeout.init -> void
-MiHomeLib.Gateway2Options.Token.get -> string
-MiHomeLib.Gateway2Options.Token.init -> void
-MiHomeLib.MiioDeviceOptions
-MiHomeLib.MiioDeviceOptions.Ip.get -> string
-MiHomeLib.MiioDeviceOptions.Ip.init -> void
-MiHomeLib.MiioDeviceOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
-MiHomeLib.MiioDeviceOptions.LoggerFactory.init -> void
-MiHomeLib.MiioDeviceOptions.MiioDeviceOptions() -> void
-MiHomeLib.MiioDeviceOptions.ResponseTimeout.get -> System.TimeSpan
-MiHomeLib.MiioDeviceOptions.ResponseTimeout.init -> void
-MiHomeLib.MiioDeviceOptions.Token.get -> string
-MiHomeLib.MiioDeviceOptions.Token.init -> void
-MiHomeLib.MiioDevices.MijiaSmartSocket2China.MijiaSmartSocket2China(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.XiaomiAirHumidifierV1(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.XiaomiRobotVacuumCleanerV1(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.XiaomiRobotVacuumMop3C(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.XiaomiRobotVacuumX20Plus(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.XiaomiSmartAirPurifier4Lite(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.XiaomiSmartPlug2Euro(MiHomeLib.MiioDeviceOptions options) -> void
-MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(MiHomeLib.MqttGatewayOptions options) -> void
-MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(string ip, string token, string did) -> void
-MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(MiHomeLib.MqttGatewayOptions options) -> void
-MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(string ip, string token) -> void
-MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(MiHomeLib.MqttGatewayOptions options) -> void
-MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(string ip, string token, string did) -> void
-MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(MiHomeLib.MqttGatewayOptions options) -> void
-MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(string ip, string token, string did) -> void
-MiHomeLib.MqttGatewayOptions
-MiHomeLib.MqttGatewayOptions.Did.get -> string
-MiHomeLib.MqttGatewayOptions.Did.init -> void
-MiHomeLib.MqttGatewayOptions.Ip.get -> string
-MiHomeLib.MqttGatewayOptions.Ip.init -> void
-MiHomeLib.MqttGatewayOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
-MiHomeLib.MqttGatewayOptions.LoggerFactory.init -> void
-MiHomeLib.MqttGatewayOptions.MiioResponseTimeout.get -> System.TimeSpan
-MiHomeLib.MqttGatewayOptions.MiioResponseTimeout.init -> void
-MiHomeLib.MqttGatewayOptions.MqttGatewayOptions() -> void
-MiHomeLib.MqttGatewayOptions.MqttPort.get -> int
-MiHomeLib.MqttGatewayOptions.MqttPort.init -> void
-MiHomeLib.MqttGatewayOptions.ReconnectDelays.get -> System.Collections.Generic.IReadOnlyList<System.TimeSpan>
-MiHomeLib.MqttGatewayOptions.ReconnectDelays.init -> void
-MiHomeLib.MqttGatewayOptions.Token.get -> string
-MiHomeLib.MqttGatewayOptions.Token.init -> void
-MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(MiHomeLib.Gateway2Options options) -> void
-MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(string ip, string token) -> void
+#nullable enable
+*REMOVED*MiHomeLib.Devices.AqaraCubeSensor.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraCubeSensor.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOff() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOn() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOff() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOn() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.OnSwitchChannelLeftAsync -> System.Func<string, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.OnSwitchChannelRightAsync -> System.Func<string, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.SetLed(bool enabled) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.SetLedAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.SetWirelessMode(MiHomeLib.Devices.AqaraDualWallSwitch.Button button, bool wireless) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.SetWirelessModeAsync(MiHomeLib.Devices.AqaraDualWallSwitch.Button button, bool wireless) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.StatusLeft.get -> string
+*REMOVED*MiHomeLib.Devices.AqaraDualWallSwitch.StatusRight.get -> string
+*REMOVED*MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnChipTemperatureChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOff() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOn() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1ToggleState() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1ToggleStateAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOff() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOn() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2ToggleState() -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2ToggleStateAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChannel1StateChangeAsync -> System.Func<System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChannel2StateChangeAsync -> System.Func<System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChipTemperatureChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnCurrentChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnEnergyChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnLinkQualityChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnLoadPowerChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel1StateConfirmed(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel1StateConfirmedAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel2StateConfirmed(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel2StateConfirmedAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetInterlock(MiHomeLib.Devices.AqaraDualWirelessRelayCN.InterlockState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetInterlockAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.InterlockState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetPowerMemoryState(MiHomeLib.Devices.AqaraDualWirelessRelayCN.PowerMemoryState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetPowerMemoryStateAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.PowerMemoryState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.AqaraOppleFourButtonsWirelesSwitch(string deviceId, int shortId, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.OnButton1ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.OnButton2ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.OnButton3ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.OnButton4ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch
+*REMOVED*MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch.AqaraOppleTwoButtonsWirelesSwitch(string deviceId, int shortId, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch.OnButton1ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch.OnButton2ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.AqaraOppleWirelesSwitch(string deviceId, int shortId, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.DoubleClick = 2 -> MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.LongPressHold = 16 -> MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.LongPressRelease = 17 -> MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.SingleClick = 1 -> MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.TripleClick = 3 -> MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg
+*REMOVED*MiHomeLib.Devices.AqaraOppleWirelesSwitch.ShortId.get -> int
+*REMOVED*MiHomeLib.Devices.AqaraSmartHumanBodySensor.OnLuxChangeAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.OnLoadPowerChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.OnPowerConsumptionChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.OnStateChangeAsync -> System.Func<System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.PowerOff() -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.PowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.PowerOn() -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.PowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerMemoryState(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMemoryState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerMemoryStateAsync(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMemoryState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerMode(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMode mode) -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerModeAsync(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerOverloadThreshold(int threshold) -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerOverloadThresholdAsync(int threshold) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.ToggleState() -> void
+*REMOVED*MiHomeLib.Devices.AqaraT1WithNeutral.ToggleStateAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnHumidityChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnPressureChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnTemperatureChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.OnBedActivityAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.OnCoordinatesChangeAsync -> System.Func<(int X, int Y, int Z), System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.OnFinalTiltAngleAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SensivityState
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SensivityState.High = 1 -> MiHomeLib.Devices.AqaraVibrationSensor.SensivityState
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SensivityState.Low = 21 -> MiHomeLib.Devices.AqaraVibrationSensor.SensivityState
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SensivityState.Middle = 11 -> MiHomeLib.Devices.AqaraVibrationSensor.SensivityState
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SetSensitivity(MiHomeLib.Devices.AqaraVibrationSensor.SensitivityState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SetSensitivityAsync(MiHomeLib.Devices.AqaraVibrationSensor.SensitivityState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SetSensivity(MiHomeLib.Devices.AqaraVibrationSensor.SensivityState state) -> void
+*REMOVED*MiHomeLib.Devices.AqaraVibrationSensor.SetSensivityAsync(MiHomeLib.Devices.AqaraVibrationSensor.SensivityState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.AqaraWaterLeakSensor.OnMoistureChangeAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraWirelessMiniSwitchCN.Status.get -> string
+*REMOVED*MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.OnBatteryStatusAsync -> System.Func<MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.BatteryStatusType, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.BeginDispose() -> bool
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.GatewaySubDeviceBase(Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.IsDisposed.get -> bool
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.OnAvailabilityChangedAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEvent(System.Func<System.Threading.Tasks.Task> handlers) -> void
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEvent<T1, T2>(System.Func<T1, T2, System.Threading.Tasks.Task> handlers, T1 first, T2 second) -> void
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEvent<T>(System.Func<T, System.Threading.Tasks.Task> handlers, T value) -> void
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEventAsync(System.Func<System.Threading.Tasks.Task> handlers) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEventAsync<T1, T2>(System.Func<T1, T2, System.Threading.Tasks.Task> handlers, T1 first, T2 second) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.GatewaySubDeviceBase.RaiseEventAsync<T>(System.Func<T, System.Threading.Tasks.Task> handlers, T value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.ISwitchable.ToggleAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.ISwitchable.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.ISwitchable.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.LumiBatteryDeviceBase.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.LumiBatteryDeviceBase.OnChipTemperatureChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.LumiBatteryDeviceBase.OnLinkQualityChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.LumiBatteryDeviceBase.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.MotionSensorBase.MotionDate.get -> System.DateTime?
+*REMOVED*MiHomeLib.Devices.ProtocolMappedDeviceBase.ProtocolMappedDeviceBase(Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.Devices.WindowDoorSensorBase.OnContactChangedAsync -> System.Func<System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.WindowDoorSensorBase.Status.get -> string
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnHumidityChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnTemperatureChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnHumidityChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnTemperatureChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnContactChangeAsync -> System.Func<MiHomeLib.Devices.XiaomiDoorWindowSensor2.ContactState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnLightChangeAsync -> System.Func<MiHomeLib.Devices.XiaomiDoorWindowSensor2.LightState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnChipTemperatureChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnLinkQualityChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnSmokeDensityChangeAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnSmokeSensivityModeChanged -> System.Func<MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnVoltageChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.RunSelfTest() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.RunSelfTestAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode.LowSmoke = 67239936 -> MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode.MiddleSmoke = 67305472 -> MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode.NoSmoke = 67174400 -> MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SetSensitivity(MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensitivityMode mode) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SetSensitivityAsync(MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensitivityMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SetSensivity(MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode mode) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SetSensivityAsync(MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensivityMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnIndicatorLightChangeAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeLeftAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeRightAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetIndicatorLight(bool enabled) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetIndicatorLightAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeLeft(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeLeftAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeRight(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeRightAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetPowerChangeValue(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetPowerChangeValueAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleLeft() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleLeftAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleRight() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleRightAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffLeft() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffLeftAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffRight() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffRightAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnLeft() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnLeftAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnRight() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnRightAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.OnIndicatorLightChangeAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.OnStateChangeAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetIndicatorLight(bool enabled) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetIndicatorLightAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetMode(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.WirelessMode mode) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetModeAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.WirelessMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetPowerChangeValue(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.PowerChangeValue value) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetPowerChangeValueAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.PowerChangeValue value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.Toggle() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.ToggleAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOff() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOn() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnChipTemperatureChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnLinkQualityChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnLoadPowerChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnStateChangeAsync -> System.Func<System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOff() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOn() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetChargeProtection(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ChargeProtect state) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetChargeProtectionAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ChargeProtect state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetLedState(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.LedState state) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetLedStateAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.LedState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetPowerMemoryState(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerMemoryState state) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetPowerMemoryStateAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerMemoryState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetStateConfirmed(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PlugState state) -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetStateConfirmedAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PlugState state) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ToggleState() -> void
+*REMOVED*MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ToggleStateAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnLightChangeAsync -> System.Func<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.LightState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnMotionDetectedAsync -> System.Func<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.MotionState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnNoMotionDetectedAsync -> System.Func<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiSmartWirelessSwitch.Status.get -> string
+*REMOVED*MiHomeLib.Devices.XiaomiSmokeSensorGuard.OnBatteryPercentChangeAsync -> System.Func<byte, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiSmokeSensorGuard.OnSmokeChangeAsync -> System.Func<MiHomeLib.Devices.XiaomiSmokeSensorGuard.SmokeState, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiTemperatureHumiditySensor.OnHumidityChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.Devices.XiaomiTemperatureHumiditySensor.OnTemperatureChangeAsync -> System.Func<float, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport.Ip.get -> string
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport.SendMessage(string msg) -> string
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport.SendMessageAsync(string msg) -> System.Threading.Tasks.Task<string>
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport.SendMessageRepeated(string msg, int times = 3) -> string
+*REMOVED*MiHomeLib.MiioDevices.IMiioTransport.Token.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.BuildParamsArray(string method, params object[] methodParams) -> string
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.BuildParamsObject(string method, object methodParams) -> string
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.BuildSidProp(string method, string sid, string prop, int value) -> string
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.CheckMessage(string response, string errorMessage) -> void
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.GetInteger(string response, string msg) -> int
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.GetProps(params string[] props) -> string[]
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.GetPropsAsync(params string[] props) -> System.Threading.Tasks.Task<string[]>
+*REMOVED*MiHomeLib.MiioDevices.MiioDevice.MiioDevice(MiHomeLib.MiioDevices.IMiioTransport miioTransport, int initialIdExternal = 0) -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricCurrent() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricCurrentAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricPower() -> float
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricPowerAsync() -> System.Threading.Tasks.Task<float>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetLedEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetLedEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerThreshold() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerThresholdAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetPowerState() -> bool
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetPowerStateAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetTemperature() -> byte
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetTemperatureAsync() -> System.Threading.Tasks.Task<byte>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetVoltage() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetVoltageAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetLedEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetLedEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerThreshold(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerThresholdAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TogglePower() -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TogglePowerAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOff() -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOn() -> void
+*REMOVED*MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.CallMiotAction(int siid, int aiid, params object[] args) -> void
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.FirmwareVersion.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.GetDeviceInfo(string marketModel, string model) -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.GetMiotProperties((int siid, int piid)[] arr) -> string[]
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.GetMiotProperties((int siid, int piid, string did)[] arr) -> string[]
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.GetMiotProperty(int siid, int piid, string did = null) -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.Hardware.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.Mac.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.MiioVersion.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.MiotGenericDevice(string did, MiHomeLib.MiioDevices.IMiioTransport miioTransport, int initialIdExternal) -> void
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings.Gateway.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings.Ip.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings.Mask.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings.NetifSettings() -> void
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.Network.get -> MiHomeLib.MiioDevices.MiotGenericDevice.NetifSettings
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.SetMiotProperty(int siid, int piid, object value = null) -> void
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.SetMiotProperty(int siid, int piid, string did, object value = null) -> void
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.UptimeSeconds.get -> uint
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.Wifi.get -> MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings.Bssid.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings.Freq.get -> int
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings.Rssi.get -> int
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings.Ssid.get -> string
+*REMOVED*MiHomeLib.MiioDevices.MiotGenericDevice.WifiSettings.WifiSettings() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBrightness() -> MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBrightnessAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBuzzerEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBuzzerEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetChildLockEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetChildLockEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetHumidity() -> int
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetHumidityAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetMode() -> MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetModeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetPowerState() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetPowerStateAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetStatus() -> MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.DeviceStatus
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetStatusAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.DeviceStatus>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTargetHumidity() -> int
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTargetHumidityAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTemperature() -> float
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTemperatureAsync() -> System.Threading.Tasks.Task<float>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBrightness(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness brightness) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBrightnessAsync(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness brightness) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBuzzerEnabled(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBuzzerEnabledAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetChildLockEnabled(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetChildLockEnabledAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetMode(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode mode) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetModeAsync(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOff() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOn() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.FindMe() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.FindMeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GetStatus() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.DeviceStatus
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GetStatusAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.DeviceStatus>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GoHome() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GoHomeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.Pause() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.PauseAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartSpotCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartSpotCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StopCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StopCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.FindMe() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.FindMeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetBatteryPercent() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetBatteryPercentAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetCleaningMode() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetCleaningModeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetConsumables() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepConsumables
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetConsumablesAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepConsumables>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetDndSettings() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.NoDisturbingSettings
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetDndSettingsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.NoDisturbingSettings>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetState() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.Status
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetStateAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.Status>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetStatus() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.DeviceStatus
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetStatusAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.DeviceStatus>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetSweepType() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetSweepTypeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetVoiceLevel() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetVoiceLevelAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GoHome() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GoHomeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetCleaningMode(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode cleaningMode) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetCleaningModeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode cleaningMode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetSweepType(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType sweepType) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetSweepTypeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType sweepType) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetVoiceLevel(ushort level) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetVoiceLevelAsync(ushort level) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StartCleaning(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningType ct) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StartCleaningAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningType ct) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StopCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StopCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeleteCleaningSchedule(string timerId) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeleteCleaningScheduleAsync(string timerId) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.EjectFromDock() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.EjectFromDockAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.FindMe() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.FindMeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningSchedule() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningSchedule
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningScheduleAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningSchedule>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningStatistics() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningStatistics
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningStatisticsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningStatistics>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetConsumables() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumablesInfo
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetConsumablesAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumablesInfo>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDiagnostics() -> System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DiagnosticProperty>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDiagnosticsAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DiagnosticProperty>>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDndSettings() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DndSettings
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDndSettingsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DndSettings>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetExtendedSwitches() -> System.Collections.Generic.IReadOnlyDictionary<string, System.Text.Json.JsonElement>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetExtendedSwitchesAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, System.Text.Json.JsonElement>>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetSettings() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceSettings
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetSettingsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceSettings>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetStatus() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceStatus
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetStatusAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceStatus>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetVoiceSettings() -> MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.VoiceSettings
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetVoiceSettingsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.VoiceSettings>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GoHome() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GoHomeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.InstallVoicePackage(string packetId, string url, string md5, int sizeBytes) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.InstallVoicePackageAsync(string packetId, string url, string md5, int sizeBytes) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.Pause() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.PauseAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.PlaySound() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.PlaySoundAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RemoteControlMoveStep(int velocity, int rotation, bool playSound = false) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ResetConsumable(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumableType consumable) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ResetConsumableAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumableType consumable) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCarpetBoost(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCarpetBoostAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetChildLock(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetChildLockAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCleaningSchedule(string data) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCleaningScheduleAsync(string data) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEnabled(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEnabledAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEndTime(System.TimeSpan time) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEndTimeAsync(System.TimeSpan time) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndStartTime(System.TimeSpan time) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndStartTimeAsync(System.TimeSpan time) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetExtendedSwitch(string key, int value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetExtendedSwitchAsync(string key, int value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetMopWashReminder(int minutes) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetMopWashReminderAsync(int minutes) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetResumeAfterCharging(bool enabled) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetResumeAfterChargingAsync(bool enabled) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetSuctionMode(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SuctionMode mode) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetSuctionModeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SuctionMode mode) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVoicePacket(string packetId) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVoicePacketAsync(string packetId) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVolume(int volume) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVolumeAsync(int volume) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetWaterLevel(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.WaterLevel level) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetWaterLevelAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.WaterLevel level) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCustomCleaning(int workMode, string data) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCustomCleaningAsync(int workMode, string data) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDrying() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDryingAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDustCollection() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDustCollectionAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartMopWashing() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartMopWashingAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartRoomCleaning(System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RoomSelection> rooms) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartRoomCleaningAsync(System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RoomSelection> rooms) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopCleaning() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopCleaningAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopDrying() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopDryingAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAirQuality() -> MiHomeLib.MiioDevices.AirQuality
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAirQualityAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.AirQuality>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAqiUpdateHeartbeat() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAqiUpdateHeartbeatAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetBuzzerEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetBuzzerEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetChildLockEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetChildLockEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceFaultState() -> MiHomeLib.MiioDevices.FaultState
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceFaultStateAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.FaultState>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceInformation() -> MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceInformation
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceInformationAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceInformation>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFanLevel() -> byte
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFanLevelAsync() -> System.Threading.Tasks.Task<byte>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterInfo() -> MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.FilterInfo
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterInfoAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.FilterInfo>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLeftTime() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLeftTimeAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLifeLevel() -> byte
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLifeLevelAsync() -> System.Threading.Tasks.Task<byte>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTime() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTimeAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTimeDebug() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTimeDebugAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetHumidity() -> byte
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetHumidityAsync() -> System.Threading.Tasks.Task<byte>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetMode() -> MiHomeLib.MiioDevices.OperationMode
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetModeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.OperationMode>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetMotorSpeedRpm() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetMotorSpeedRpmAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPm25Density() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPm25DensityAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPowerState() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPowerStateAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetScreenBrightness() -> MiHomeLib.MiioDevices.ScreenBrightness
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetScreenBrightnessAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.ScreenBrightness>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetSettings() -> MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceSettings
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetSettingsAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceSettings>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetStatus() -> MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceStatus
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetStatusAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceStatus>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetTemperature() -> float
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetTemperatureAsync() -> System.Threading.Tasks.Task<float>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ResetFilterLife() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ResetFilterLifeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetAqiUpdateHeartbeat(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetAqiUpdateHeartbeatAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetBuzzerEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetBuzzerEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetChildLockEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetChildLockEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFanLevel(byte value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFanLevelAsync(byte value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFilterUsedTimeDebug(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFilterUsedTimeDebugAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetMode(MiHomeLib.MiioDevices.OperationMode value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetModeAsync(MiHomeLib.MiioDevices.OperationMode value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetScreenBrightness(MiHomeLib.MiioDevices.ScreenBrightness value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetScreenBrightnessAsync(MiHomeLib.MiioDevices.ScreenBrightness value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ToggleMode() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ToggleModeAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TogglePower() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TogglePowerAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOff() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOn() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionPowerThreshold() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionPowerThresholdAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionTime() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionTimeAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCurrentElectricPower() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCurrentElectricPowerAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCycleData() -> (ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount)
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCycleDataAsync() -> System.Threading.Tasks.Task<(ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount)>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCyclingEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCyclingEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDefaultPowerOnState() -> MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDefaultPowerOnStateAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDeviceFaultState() -> MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.FaultStateValue
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDeviceFaultStateAsync() -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.FaultStateValue>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetLedEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetLedEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerLimitEnabled() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerLimitEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerThreshold() -> ushort
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerThresholdAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPhysicalControlBlocked() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPhysicalControlBlockedAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPowerState() -> bool
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPowerStateAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionPowerThreshold(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionPowerThresholdAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionTime(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionTimeAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCycleData((ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount) value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCycleDataAsync((ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount) value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCyclingEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCyclingEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetDefaultPowerOnState(MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetDefaultPowerOnStateAsync(MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetLedEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetLedEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerLimitEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerLimitEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerThreshold(ushort value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerThresholdAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetPhysicalControlBlocked(bool value) -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetPhysicalControlBlockedAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TogglePower() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TogglePowerAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOff() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOn() -> void
+*REMOVED*MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(string ip, string token, string did, int port = 1883) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.AqaraHubE1China(string ip, string token, string did, int port, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotClients() -> (string ip, string mac, string name)[]
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotClientsAsync() -> System.Threading.Tasks.Task<(string ip, string mac, string name)[]>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotModeEnabled() -> bool
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotModeEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotName() -> string
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotNameAsync() -> System.Threading.Tasks.Task<string>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotPassword() -> string
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotPasswordAsync() -> System.Threading.Tasks.Task<string>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEffectiveHours() -> (byte startHour, byte startMinute, byte endHour, byte endMinute)
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEffectiveHoursAsync() -> System.Threading.Tasks.Task<(byte startHour, byte startMinute, byte endHour, byte endMinute)>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEnabled() -> bool
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotModeEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotModeEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotName(string value) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotNameAsync(string value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotPassword(string value) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotPasswordAsync(string value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEffectiveHours((byte startHour, byte startMinute, byte endHour, byte endMinute) value) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEffectiveHoursAsync((byte startHour, byte startMinute, byte endHour, byte endMinute) value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.Discovery.BleDeviceInfo
+*REMOVED*MiHomeLib.MqttGateway.Discovery.BleDeviceInfo.BleDeviceInfo(string did, int pdid, string mac) -> void
+*REMOVED*MiHomeLib.MqttGateway.Discovery.BleDeviceInfo.Did.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.BleDeviceInfo.Mac.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.BleDeviceInfo.Pdid.get -> int
+*REMOVED*MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer
+*REMOVED*MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer.DiscoverBleDevices() -> System.Collections.Generic.List<MiHomeLib.MqttGateway.Discovery.BleDeviceInfo>
+*REMOVED*MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer.DiscoverMeshDevices() -> System.Collections.Generic.List<MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo>
+*REMOVED*MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer.DiscoverZigBeeDevices() -> System.Collections.Generic.List<MiHomeLib.MqttGateway.Discovery.ZigBeeDeviceInfo>
+*REMOVED*MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo
+*REMOVED*MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo.Did.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo.Mac.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo.MeshDeviceInfo(string did, int pdid, string mac) -> void
+*REMOVED*MiHomeLib.MqttGateway.Discovery.MeshDeviceInfo.Pdid.get -> int
+*REMOVED*MiHomeLib.MqttGateway.Discovery.ZigBeeDeviceInfo
+*REMOVED*MiHomeLib.MqttGateway.Discovery.ZigBeeDeviceInfo.Did.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.ZigBeeDeviceInfo.Model.get -> string
+*REMOVED*MiHomeLib.MqttGateway.Discovery.ZigBeeDeviceInfo.ZigBeeDeviceInfo(string did, string model) -> void
+*REMOVED*MiHomeLib.MqttGateway.IMqttTransport
+*REMOVED*MiHomeLib.MqttGateway.IMqttTransport.OnMessageReceived -> System.Action<string, string>
+*REMOVED*MiHomeLib.MqttGateway.IMqttTransport.Publish(string topic, string message) -> void
+*REMOVED*MiHomeLib.MqttGateway.IMqttTransport.SendMessage(string message) -> void
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.DecodeMacAddress(string mac) -> string
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverDevices() -> void
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverDevicesAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverDevicesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.GetAccidentalDeletionEnabled() -> bool
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.GetAccidentalDeletionEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.GetDeviceByDid<T>(string did) -> T
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.GetDevices() -> System.Collections.Generic.List<MiHomeLib.Devices.GatewaySubDeviceBase>
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.Logger.get -> Microsoft.Extensions.Logging.ILogger
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.MqttGatewayBase(string did, MiHomeLib.MiioDevices.IMiioTransport miioTransport, MiHomeLib.MqttGateway.IMqttTransport mqttTransport, MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer devicesDiscoverer) -> void
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.MqttGatewayBase(string did, MiHomeLib.MiioDevices.IMiioTransport miioTransport, MiHomeLib.MqttGateway.IMqttTransport mqttTransport, MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer devicesDiscoverer, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.SetAccidentalDeletionEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase.SetAccidentalDeletionEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MqttGatewayBase._devicesDiscoverer -> MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmDurationForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> uint
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmDurationForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> System.Threading.Tasks.Task<uint>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmState() -> MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmStateAsync() -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmVolumeForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmVolumeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetArmingMode() -> MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetArmingModeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetDelayTimeForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> byte
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetDelayTimeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode) -> System.Threading.Tasks.Task<byte>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetLedEnabled() -> bool
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.GetLedEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(string ip, string token, string did = "", int port = 1883) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.MultimodeGateway(string ip, string token, string did, int port, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmDurationForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, uint durationTime) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmDurationForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, uint durationTime) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmState(MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmStateAsync(MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmVolumeForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue volumeLevel) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmVolumeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue volumeLevel) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetDelayTimeForArmingMode(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, byte delayTime) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetDelayTimeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, byte delayTime) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetLedEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway.SetLedEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetAccessMode() -> MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetAccessModeAsync() -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbEffectiveTime() -> (ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbEffectiveTimeAsync() -> System.Threading.Tasks.Task<(ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbModeEnabled() -> bool
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbModeEnabledAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetLedIndicatorBrightness() -> ushort
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.GetLedIndicatorBrightnessAsync() -> System.Threading.Tasks.Task<ushort>
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.MultimodeGateway2Base(string did, MiHomeLib.MiioDevices.IMiioTransport miioTransport, MiHomeLib.MqttGateway.IMqttTransport mqttTransport, MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer devicesDiscoverer) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.MultimodeGateway2Base(string ip, string token, string did, int port, string endMarker) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.MultimodeGateway2Base(string ip, string token, string did, int port, string endMarker, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetAccessMode(MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetAccessModeAsync(MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbEffectiveTime((ushort startHour, ushort startMinute, ushort endHour, ushort endMinute) value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbEffectiveTimeAsync((ushort startHour, ushort startMinute, ushort endHour, ushort endMinute) value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbModeEnabled(bool value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbModeEnabledAsync(bool value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetLedIndicatorBrightness(ushort value) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Base.SetLedIndicatorBrightnessAsync(ushort value) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(string ip, string token, string did, int port = 1883) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2China.MultimodeGateway2China(string ip, string token, string did, int port, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(string ip, string token, string did, int port = 1883) -> void
+*REMOVED*MiHomeLib.MqttGateway.MultimodeGateway2Global.MultimodeGateway2Global(string ip, string token, string did, int port, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.AddRadioChannel(int channelId, string channelUrl) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.AddRadioChannelAsync(int channelId, string channelUrl) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableLight() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableLightAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableNightLight() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableNightLightAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DiscoverDevices() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DiscoverDevicesAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.DiscoverDevicesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableLight(byte r, byte g, byte b, int brightness) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableLightAsync(byte r, byte g, byte b, int brightness) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableNightLight(byte r, byte g, byte b, int brightness) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableNightLightAsync(byte r, byte g, byte b, int brightness) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingBlinkingTime() -> int
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingBlinkingTimeAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingLastTimeTriggeredTimestamp() -> int
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingLastTimeTriggeredTimestampAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingOffTime() -> int
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingOffTimeAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingVolume() -> int
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingVolumeAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingWaitTime() -> int
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingWaitTimeAsync() -> System.Threading.Tasks.Task<int>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetDeveloperKey() -> string
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetDeveloperKeyAsync() -> System.Threading.Tasks.Task<string>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetDevices() -> System.Collections.Generic.List<MiHomeLib.Devices.GatewaySubDeviceBase>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetRadioChannels() -> System.Collections.Generic.List<MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetRadioChannelsAsync() -> System.Threading.Tasks.Task<System.Collections.Generic.List<MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel>>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.IsArmingOn() -> bool
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.IsArmingOnAsync() -> System.Threading.Tasks.Task<bool>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnAvailabilityChangedAsync -> System.Func<bool, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnIlluminationChangeAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnRgbChangeAsync -> System.Func<int, System.Threading.Tasks.Task>
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayCustomSound(int soundNo, int volume) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayCustomSoundAsync(int soundNo, int volume) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayRadio(int channelId, int volume) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayRadioAsync(int channelId, int volume) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlaySound(MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound sound, int volume) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlaySoundAsync(MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound sound, int volume) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Id.set -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.RadioChannel() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Type.set -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Url.set -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveAllRadioChannels() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveAllRadioChannelsAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveRadioChannel(int channelId) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveRadioChannelAsync(int channelId) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingBlinkingTime(int seconds) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingBlinkingTimeAsync(int seconds) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOff() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOffTime(int seconds) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOffTimeAsync(int seconds) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOn() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOnAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingVolume(int volume) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingVolumeAsync(int volume) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingWaitTime(int seconds) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingWaitTimeAsync(int seconds) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetDeveloperKey(string key) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetDeveloperKeyAsync(string key) -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceСar1 = 0 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound.PoliceСar2 = 1 -> MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SoundsOff() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.SoundsOffAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.StopRadio() -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.StopRadioAsync() -> System.Threading.Tasks.Task
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(string ip, string token, string gatewaySid = null) -> void
+*REMOVED*MiHomeLib.XiaomiGateway2.XiaomiGateway2.XiaomiGateway2(string ip, string token, string gatewaySid, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*const MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.LUMI_MQTT_MODEL = "lumi.remote.b486opcn01" -> string
+*REMOVED*const MiHomeLib.Devices.AqaraOppleFourButtonsWirelesSwitch.MARKET_MODEL = "WXCJKG12LM" -> string
+*REMOVED*const MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch.LUMI_MQTT_MODEL = "lumi.remote.b286opcn01" -> string
+*REMOVED*const MiHomeLib.Devices.AqaraOppleTwoButtonsWirelesSwitch.MARKET_MODEL = "WXCJKG11LM" -> string
+*REMOVED*override MiHomeLib.Devices.AqaraOppleWirelesSwitch.DeviceId.get -> string
+*REMOVED*override MiHomeLib.Devices.AqaraOppleWirelesSwitch.ToString() -> string
+*REMOVED*override MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Equals(object obj) -> bool
+*REMOVED*override MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.GetHashCode() -> int
+*REMOVED*override sealed MiHomeLib.MqttGateway.AqaraHubE1China.DiscoverBleDevices() -> System.Threading.Tasks.Task
+*REMOVED*override sealed MiHomeLib.MqttGateway.AqaraHubE1China.DiscoverMeshDevices() -> System.Threading.Tasks.Task
+*REMOVED*readonly MiHomeLib.Devices.GatewaySubDeviceBase._logger -> Microsoft.Extensions.Logging.ILogger
+*REMOVED*readonly MiHomeLib.MiioDevices.MiioDevice._miioTransport -> MiHomeLib.MiioDevices.IMiioTransport
+*REMOVED*readonly MiHomeLib.MiioDevices.MiotGenericDevice._did -> string
+*REMOVED*static MiHomeLib.MiioDevices.MiioDevice.GetDeviceIdByIp(string ip) -> string
+*REMOVED*static MiHomeLib.MiioDevices.MiioDevice.GetDeviceIdByIpAsync(string ip) -> System.Threading.Tasks.Task<string>
+*REMOVED*static MiHomeLib.MiioDevices.MiioDevice.GetDeviceIdByIpAsync(string ip, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string>
+*REMOVED*static MiHomeLib.MiioDevices.MiioDevice.RunSync(System.Func<System.Threading.Tasks.Task> asyncFunc) -> void
+*REMOVED*static MiHomeLib.MiioDevices.MiioDevice.RunSync<T>(System.Func<System.Threading.Tasks.Task<T>> asyncFunc) -> T
+*REMOVED*static MiHomeLib.MiioDevices.MiioDiscovery.DiscoverAsync(System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.MiioDiscovery.DiscoveredDevice>>
+*REMOVED*static MiHomeLib.MiioDevices.MiioDiscovery.DiscoverAsync(System.TimeSpan? timeout, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.MiioDiscovery.DiscoveredDevice>>
+*REMOVED*static MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.DiscoverDevices() -> void
+*REMOVED*static MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.OnDiscovered -> System.Action<string, string, string, string>
+*REMOVED*static MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.DiscoverDevices() -> void
+*REMOVED*static MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.OnDiscovered -> System.Action<string, string, string, string>
+*REMOVED*static MiHomeLib.MqttGateway.MqttGatewayBase.SetLoggerFactory(Microsoft.Extensions.Logging.ILoggerFactory value) -> void
+*REMOVED*static MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetLoggerFactory(Microsoft.Extensions.Logging.ILoggerFactory loggerFactory) -> void
+*REMOVED*static readonly MiHomeLib.MqttGateway.MqttGatewayBase._bleTopics -> string[]
+*REMOVED*static readonly MiHomeLib.MqttGateway.MqttGatewayBase._zigbeeCommandsTopic -> string
+*REMOVED*static readonly MiHomeLib.MqttGateway.MqttGatewayBase._zigbeeTopics -> string[]
+*REMOVED*virtual MiHomeLib.Devices.GatewaySubDeviceBase.GetBaseInfo(string marketModel, string model) -> string
+*REMOVED*virtual MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverBleDevices() -> System.Threading.Tasks.Task
+*REMOVED*virtual MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverMeshDevices() -> System.Threading.Tasks.Task
+*REMOVED*virtual MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverZigbeeDevices() -> System.Threading.Tasks.Task
+MiHomeLib.Devices.AqaraCubeSensor.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraCubeSensor.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallSwitch.ChannelLeftPowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallSwitch.ChannelRightPowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallSwitch.OnSwitchChannelLeftAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWallSwitch.OnSwitchChannelRightAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraDualWallSwitch.SwitchChannelState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWallSwitch.SetLedAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallSwitch.SetWirelessModeAsync(MiHomeLib.Devices.AqaraDualWallSwitch.Button button, bool wireless, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnChipTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWallWirelessSwitch.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1PowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel1ToggleStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2PowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.Channel2ToggleStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChannel1StateChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChannel2StateChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnChipTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnCurrentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnEnergyChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnLinkQualityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnLoadPowerChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel1StateConfirmedAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetChannel2StateConfirmedAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.ChannelState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetInterlockAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.InterlockState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraDualWirelessRelayCN.SetPowerMemoryStateAsync(MiHomeLib.Devices.AqaraDualWirelessRelayCN.PowerMemoryState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.OnButton1ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.OnButton2ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.OnButton3ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.OnButton4ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch.OnButton1ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch.OnButton2ClickAsync -> System.Func<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraOppleWirelessSwitch
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.DoubleClick = 2 -> MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.LongPressHold = 16 -> MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.LongPressRelease = 17 -> MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.SingleClick = 1 -> MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.TripleClick = 3 -> MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg
+MiHomeLib.Devices.AqaraOppleWirelessSwitch.ShortId.get -> int
+MiHomeLib.Devices.AqaraSmartHumanBodySensor.OnLuxChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraT1WithNeutral.OnLoadPowerChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraT1WithNeutral.OnPowerConsumptionChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraT1WithNeutral.OnStateChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraT1WithNeutral.RelayState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraT1WithNeutral.PowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraT1WithNeutral.PowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerMemoryStateAsync(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMemoryState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerModeAsync(MiHomeLib.Devices.AqaraT1WithNeutral.PowerMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraT1WithNeutral.SetPowerOverloadThresholdAsync(int threshold, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraT1WithNeutral.ToggleStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnHumidityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnPressureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraTemperatureHumiditySensor.OnTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraVibrationSensor.OnBedActivityAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraVibrationSensor.OnCoordinatesChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<(int X, int Y, int Z)>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraVibrationSensor.OnFinalTiltAngleAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraVibrationSensor.SetSensitivityAsync(MiHomeLib.Devices.AqaraVibrationSensor.SensitivityState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.AqaraWaterLeakSensor.OnMoistureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.OnBatteryStatusAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.BatteryStatusType>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.GatewaySubDeviceBase.OnAvailabilityChangedAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.ISwitchable.ToggleAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.ISwitchable.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.ISwitchable.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.LumiBatteryDeviceBase.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.LumiBatteryDeviceBase.OnChipTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.LumiBatteryDeviceBase.OnLinkQualityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.LumiBatteryDeviceBase.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.ValueChange<T>
+MiHomeLib.Devices.ValueChange<T>.Current.get -> T
+MiHomeLib.Devices.ValueChange<T>.Current.init -> void
+MiHomeLib.Devices.ValueChange<T>.Previous.get -> T
+MiHomeLib.Devices.ValueChange<T>.Previous.init -> void
+MiHomeLib.Devices.ValueChange<T>.TimestampUtc.get -> System.DateTime
+MiHomeLib.Devices.ValueChange<T>.TimestampUtc.init -> void
+MiHomeLib.Devices.ValueChange<T>.ValueChange() -> void
+MiHomeLib.Devices.ValueChange<T>.ValueChange(T Previous, T Current, System.DateTime TimestampUtc) -> void
+MiHomeLib.Devices.WindowDoorSensorBase.OnContactChangedAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.WindowDoorSensorBase.DoorWindowContactState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnHumidityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph2.OnTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnHumidityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiBluetoothHygrothermograph3.OnTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnContactChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiDoorWindowSensor2.ContactState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiDoorWindowSensor2.OnLightChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiDoorWindowSensor2.LightState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnChipTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnLinkQualityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnSmokeDensityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.OnVoltageChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.RunSelfTestAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SetSensitivityAsync(MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.SensitivityMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnIndicatorLightChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeLeftAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.OnStateChangeRightAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetIndicatorLightAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeLeftAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetModeRightAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.WirelessMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.SetPowerChangeValueAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.PowerChangeValue value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleLeftAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.ToggleRightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffLeftAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOffRightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnLeftAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchDoubleOpen.TurnOnRightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.OnIndicatorLightChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.OnStateChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetIndicatorLightAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetModeAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.WirelessMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.SetPowerChangeValueAsync(MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.PowerChangeValue value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.ToggleAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnChipTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnLinkQualityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnLoadPowerChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.OnStateChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PlugState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetChargeProtectionAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ChargeProtect state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetLedStateAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.LedState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetPowerMemoryStateAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PowerMemoryState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.SetStateConfirmedAsync(MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.PlugState state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN.ToggleStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnLightChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.LightState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnMotionDetectedAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.MotionState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.OnNoMotionDetectedAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiSmokeSensorGuard.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiSmokeSensorGuard.OnSmokeChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<MiHomeLib.Devices.XiaomiSmokeSensorGuard.SmokeState>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiTemperatureHumiditySensor.OnHumidityChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiTemperatureHumiditySensor.OnTemperatureChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<float>, System.Threading.Tasks.Task!>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricCurrentAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetElectricPowerAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<float>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetLedEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetOverPowerThresholdAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetPowerStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetTemperatureAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.GetVoltageAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetLedEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.SetOverPowerThresholdAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.TogglePowerAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MijiaSmartSocket2China.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MiotGenericDevice.CallActionAsync(int siid, int aiid, System.Collections.Generic.IReadOnlyList<object!>! arguments, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.MiotGenericDevice.GetPropertyAsync(int siid, int piid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+MiHomeLib.MiioDevices.MiotGenericDevice.GetPropertyAsync<T>(int siid, int piid, System.Func<string!, T>! parse, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+MiHomeLib.MiioDevices.MiotGenericDevice.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+MiHomeLib.MiioDevices.MiotGenericDevice.MiotGenericDevice(MiHomeLib.MiioDeviceOptions! options) -> void
+MiHomeLib.MiioDevices.MiotGenericDevice.SetPropertyAsync<T>(int siid, int piid, T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBrightnessAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetBuzzerEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetChildLockEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetHumidityAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetPowerStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.DeviceStatus!>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTargetHumidityAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.GetTemperatureAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<float>!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBrightnessAsync(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Brightness brightness, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetBuzzerEnabledAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetChildLockEnabledAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.SetModeAsync(MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.Mode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiAirHumidifierV1.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.FindMeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.DeviceStatus!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.GoHomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.PauseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StartSpotCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumCleanerV1.StopCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.FindMeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetBatteryPercentAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetCleaningModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetConsumablesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepConsumables!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetDndSettingsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.NoDisturbingSettings!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.Status>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.DeviceStatus!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetSweepTypeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GetVoiceLevelAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.GoHomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetCleaningModeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningMode cleaningMode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetSweepTypeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SweepType sweepType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.SetVoiceLevelAsync(ushort level, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StartCleaningAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.CleaningType ct, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumMop3C.StopCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeleteCleaningScheduleAsync(string! timerId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.EjectFromDockAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.FindMeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningScheduleAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningSchedule!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetCleaningStatisticsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.CleaningStatistics!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetConsumablesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumablesInfo!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDiagnosticsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DiagnosticProperty!>!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetDndSettingsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DndSettings!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetExtendedSwitchesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetSettingsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceSettings!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.DeviceStatus!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GetVoiceSettingsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.VoiceSettings!>!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.GoHomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.InstallVoicePackageAsync(string! packetId, string! url, string! md5, int sizeBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.PauseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.PlaySoundAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ResetConsumableAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.ConsumableType consumable, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCarpetBoostAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetChildLockAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetCleaningScheduleAsync(string! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEnabledAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndEndTimeAsync(System.TimeSpan time, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetDndStartTimeAsync(System.TimeSpan time, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetExtendedSwitchAsync(string! key, int value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetMopWashReminderAsync(int minutes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetResumeAfterChargingAsync(bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetSuctionModeAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SuctionMode mode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVoicePacketAsync(string! packetId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetVolumeAsync(int volume, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.SetWaterLevelAsync(MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.WaterLevel level, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartCustomCleaningAsync(int workMode, string! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDryingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartDustCollectionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartMopWashingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StartRoomCleaningAsync(System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.RoomSelection!>! rooms, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopCleaningAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiRobotVacuumX20Plus.StopDryingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAirQualityAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.AirQuality>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetAqiUpdateHeartbeatAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetBuzzerEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetChildLockEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceFaultStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.FaultState>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetDeviceInformationAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceInformation!>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFanLevelAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterInfoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.FilterInfo!>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLeftTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterLifeLevelAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetFilterUsedTimeDebugAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetHumidityAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.OperationMode>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetMotorSpeedRpmAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPm25DensityAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetPowerStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetScreenBrightnessAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.ScreenBrightness>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetSettingsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceSettings!>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetStatusAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.DeviceStatus!>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.GetTemperatureAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<float>!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ResetFilterLifeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetAqiUpdateHeartbeatAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetBuzzerEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetChildLockEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFanLevelAsync(byte value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetFilterUsedTimeDebugAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetModeAsync(MiHomeLib.MiioDevices.OperationMode value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.SetScreenBrightnessAsync(MiHomeLib.MiioDevices.ScreenBrightness value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.ToggleModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TogglePowerAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartAirPurifier4Lite.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionPowerThresholdAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetChargingProtectionTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCurrentElectricPowerAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCycleDataAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount)>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetCyclingEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDefaultPowerOnStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetDeviceFaultStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.FaultStateValue>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetLedEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerLimitEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetMaxPowerThresholdAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPhysicalControlBlockedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.GetPowerStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionPowerThresholdAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetChargingProtectionTimeAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCycleDataAsync((ushort minutesOn, ushort minutesOff, MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.CycleState cycleState, byte cyclesCount) value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetCyclingEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetDefaultPowerOnStateAsync(MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.PowerOnState value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetLedEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerLimitEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetMaxPowerThresholdAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.SetPhysicalControlBlockedAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TogglePowerAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MiioDevices.XiaomiSmartPlug2Euro.TurnOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotClientsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(string! ip, string! mac, string! name)[]!>!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotModeEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotNameAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetHotspotPasswordAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEffectiveHoursAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(byte startHour, byte startMinute, byte endHour, byte endMinute)>!
+MiHomeLib.MqttGateway.AqaraHubE1China.GetNightModeEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotModeEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotNameAsync(string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.AqaraHubE1China.SetHotspotPasswordAsync(string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEffectiveHoursAsync((byte startHour, byte startMinute, byte endHour, byte endMinute) value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.AqaraHubE1China.SetNightModeEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MqttGatewayBase.ConnectAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MqttGatewayBase.DiscoverDevicesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MqttGatewayBase.GetAccidentalDeletionEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MqttGateway.MqttGatewayBase.GetDevices() -> System.Collections.Generic.IReadOnlyList<MiHomeLib.Devices.GatewaySubDeviceBase!>!
+MiHomeLib.MqttGateway.MqttGatewayBase.SetAccidentalDeletionEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmDurationForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<uint>!
+MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmStateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue>!
+MiHomeLib.MqttGateway.MultimodeGateway.GetAlarmVolumeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue>!
+MiHomeLib.MqttGateway.MultimodeGateway.GetArmingModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue>!
+MiHomeLib.MqttGateway.MultimodeGateway.GetDelayTimeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte>!
+MiHomeLib.MqttGateway.MultimodeGateway.GetLedEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmDurationForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, uint durationTime, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmStateAsync(MiHomeLib.MqttGateway.MultimodeGateway.AlarmStateValue value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.SetAlarmVolumeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, MiHomeLib.MqttGateway.MultimodeGateway.VolumeLevelValue volumeLevel, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.SetArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.SetDelayTimeForArmingModeAsync(MiHomeLib.MqttGateway.MultimodeGateway.ArmingModeValue armingMode, byte delayTime, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway.SetLedEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.GetAccessModeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue>!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbEffectiveTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)>!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.GetDoNotDisturbModeEnabledAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.GetLedIndicatorBrightnessAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ushort>!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.SetAccessModeAsync(MiHomeLib.MqttGateway.MultimodeGateway2Base.AccessModeValue value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbEffectiveTimeAsync((ushort startHour, ushort startMinute, ushort endHour, ushort endMinute) value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.SetDoNotDisturbModeEnabledAsync(bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.MqttGateway.MultimodeGateway2Base.SetLedIndicatorBrightnessAsync(ushort value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.AddRadioChannelAsync(int channelId, string! channelUrl, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableLightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.DisableNightLightAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.DiscoverDevicesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableLightAsync(byte r, byte g, byte b, int brightness, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.EnableNightLightAsync(byte r, byte g, byte b, int brightness, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingBlinkingTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingLastTimeTriggeredTimestampAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingOffTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingVolumeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetArmingWaitTimeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetDeveloperKeyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetDevices() -> System.Collections.Generic.IReadOnlyList<MiHomeLib.Devices.GatewaySubDeviceBase!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.GetRadioChannelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.List<MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel!>!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.IsArmingOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnAvailabilityChangedAsync -> System.Func<MiHomeLib.Devices.ValueChange<bool>, System.Threading.Tasks.Task!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnIlluminationChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnRgbChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<int>, System.Threading.Tasks.Task!>!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayCustomSoundAsync(int soundNo, int volume, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlayRadioAsync(int channelId, int volume, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.PlaySoundAsync(MiHomeLib.XiaomiGateway2.XiaomiGateway2.Sound sound, int volume, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Id.init -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.RadioChannel(int Id, string! Url, int Type) -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Type.init -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel.Url.init -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveAllRadioChannelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.RemoveRadioChannelAsync(int channelId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingBlinkingTimeAsync(int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOffTimeAsync(int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingOnAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingVolumeAsync(int volume, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetArmingWaitTimeAsync(int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SetDeveloperKeyAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.SoundsOffAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.StopRadioAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.LUMI_MQTT_MODEL = "lumi.remote.b486opcn01" -> string!
+const MiHomeLib.Devices.AqaraOppleFourButtonsWirelessSwitch.MARKET_MODEL = "WXCJKG12LM" -> string!
+const MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch.LUMI_MQTT_MODEL = "lumi.remote.b286opcn01" -> string!
+const MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch.MARKET_MODEL = "WXCJKG11LM" -> string!
+override MiHomeLib.Devices.AqaraOppleWirelessSwitch.DeviceId.get -> string!
+override MiHomeLib.Devices.AqaraOppleWirelessSwitch.ToString() -> string!
+override MiHomeLib.MiioDevices.MiotGenericDevice.GetInfoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo!>!
+static MiHomeLib.MiioDevices.MiioDevice.GetDeviceIdByIpAsync(string! ip, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static MiHomeLib.MiioDevices.MiioDiscovery.DiscoverAsync(System.TimeSpan? timeout = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<MiHomeLib.MiioDevices.MiioDiscovery.DiscoveredDevice!>!>!
+virtual MiHomeLib.MiioDevices.MiioDevice.GetInfoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<MiHomeLib.MiioDevices.MiioDeviceInfo!>!

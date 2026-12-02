@@ -11,7 +11,7 @@ internal sealed class MiotPropertyAttribute(string name, int siid, int piid, Typ
     public Type ValueType { get; } = valueType;
     public bool Writable { get; set; } = true;
     /// <summary>For enums: the numeric type the device sends, e.g. typeof(byte)</summary>
-    public Type WireType { get; set; }
+    public Type? WireType { get; set; }
     /// <summary>Text of the summary of the sync getter</summary>
-    public string Summary { get; set; }
+    public string? Summary { get; set; }
 }

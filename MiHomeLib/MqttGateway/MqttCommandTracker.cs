@@ -18,10 +18,10 @@ internal sealed class MqttCommandTracker
 
     public async Task SendAsync(string message, Action<string> send, TimeSpan timeout, CancellationToken lifetime)
     {
-        var request = JsonNode.Parse(message).AsObject();
-        var item = request["params"].AsArray()[0].AsObject();
-        var pending = new Pending(request["did"].GetValue<string>(), item["res_name"].GetValue<string>(),
-            item["value"].GetValue<int>(), new(TaskCreationOptions.RunContinuationsAsynchronously));
+        var request = JsonNode.Parse(message)!.AsObject();
+        var item = request["params"]!.AsArray()[0]!.AsObject();
+        var pending = new Pending(request["did"]!.GetValue<string>(), item["res_name"]!.GetValue<string>(),
+            item["value"]!.GetValue<int>(), new(TaskCreationOptions.RunContinuationsAsynchronously));
         var id = Interlocked.Increment(ref _id) & int.MaxValue;
         request["id"] = id;
         lock (_sync)

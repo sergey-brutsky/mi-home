@@ -9,42 +9,30 @@ using System.Threading.Tasks;
 
 namespace MiHomeLib.MiioDevices;
 
-public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExternal = 0) : IDisposable
+public abstract class MiioDevice : IDisposable
 {
-    private int _initialId = initialIdExternal;
-    private static readonly JsonSerializerOptions _serializerSettings = MiioJson.Options;
-    protected readonly IMiioTransport _miioTransport = miioTransport;
+    private int _initialId;
+    private protected readonly IMiioTransport _miioTransport;
 
-    /// <summary>Requests miIO.info from the device; every call asks the device again.</summary>
-    public Task<MiioDeviceInfo> GetInfoAsync() => GetInfoAsync(CancellationToken.None);
+    private protected MiioDevice(IMiioTransport miioTransport) => _miioTransport = miioTransport;
 
     /// <summary>Requests miIO.info from the device; every call asks the device again.</summary>
     /// <param name="cancellationToken">Token used to cancel the request.</param>
-    public async Task<MiioDeviceInfo> GetInfoAsync(CancellationToken cancellationToken)
+    public virtual async Task<MiioDeviceInfo> GetInfoAsync(CancellationToken cancellationToken = default)
     {
         var response = await RequestObjectAsync(
             "miIO.info", new object[] { string.Empty }, MiioRetryPolicy.SafeToRepeat, cancellationToken).ConfigureAwait(false);
         return MiioDeviceInfo.Parse(response);
     }
 
-    /// <summary>
-    /// Run an async Task-returning function synchronously, avoiding boilerplate
-    /// </summary>
-    protected static void RunSync(Func<Task> asyncFunc) => asyncFunc().ConfigureAwait(false).GetAwaiter().GetResult();
-
-    /// <summary>
-    /// Run an async Task&lt;T&gt;-returning function synchronously, avoiding boilerplate
-    /// </summary>
-    protected static T RunSync<T>(Func<Task<T>> asyncFunc) => asyncFunc().ConfigureAwait(false).GetAwaiter().GetResult();
-
-    protected void CheckMessage(string response, string errorMessage)
+    private protected void CheckMessage(string response, string errorMessage)
     {
         using var document = MiioResponseReader.Parse(response, errorMessage);
         var first = MiioResponseReader.First(document.RootElement.GetProperty("result"), errorMessage);
         if (first.ValueKind != JsonValueKind.String || first.GetString() != "ok")
             throw new InvalidOperationException($"{errorMessage}: expected 'ok'.");
     }
-    protected int GetInteger(string response, string msg)
+    private protected int GetInteger(string response, string msg)
     {
         using var document = MiioResponseReader.Parse(response, msg);
         var first = MiioResponseReader.First(document.RootElement.GetProperty("result"), msg);
@@ -52,47 +40,6 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
             System.Globalization.CultureInfo.InvariantCulture, out var number))
             throw new InvalidOperationException($"{msg}: invalid integer value.");
         return number;
-    }
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization.")]
-#endif
-    protected string BuildParamsArray(string method, params object[] methodParams)
-    {
-        return JsonSerializer.Serialize(new Dictionary<string, object>(){
-            { "id", Interlocked.Increment(ref _initialId) },
-            { "method", method},
-            { "params", methodParams}
-        }, _serializerSettings);
-    }
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization.")]
-#endif
-    protected string BuildParamsObject(string method, object methodParams)
-    {
-        return JsonSerializer.Serialize(new Dictionary<string, object>(){
-            { "id", Interlocked.Increment(ref _initialId) },
-            { "method", method},
-            { "params", methodParams }
-        }, _serializerSettings);
-    }
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization.")]
-#endif
-    protected string BuildSidProp(string method, string sid, string prop, int value)
-    {
-        return JsonSerializer.Serialize(new Dictionary<string, object>(){
-            { "id", Interlocked.Increment(ref _initialId) },
-            { "method", method},
-            { "params", new Dictionary<string, object>
-                {
-                    { "sid", sid },
-                    { prop, value },
-                }
-            }
-        }, _serializerSettings);
     }
     /// <summary>
     /// Sends {"id":..,"method":..,"params":[..]} and returns the raw answer. <see cref="MiioTransport"/> numbers the request itself,
@@ -137,23 +84,25 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
     /// <summary>
     /// {"params":{"sid":..,"prop":value}}
     /// </summary>
-    private protected Task<string> RequestSidPropAsync(string method, string sid, string prop, int value) =>
-        RequestObjectAsync(method, new Dictionary<string, object> { { "sid", sid }, { prop, value } });
+    private protected Task<string> RequestSidPropAsync(
+        string method, string sid, string prop, int value, CancellationToken cancellationToken = default) =>
+        RequestObjectAsync(method, new Dictionary<string, object> { { "sid", sid }, { prop, value } }, cancellationToken);
 
-    [Obsolete("Use GetPropsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetPropsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected string[] GetProps(params string[] props) => RunSync(() => GetPropsAsync(props));
 
-    protected async Task<string[]> GetPropsAsync(params string[] props)
+    private protected async Task<string[]> GetPropsAsync(params string[] props)
     {
         return ResultProps(await RequestArrayAsync("get_prop", props).ConfigureAwait(false), props);
     }
-    private protected async Task<T> ReadPropertyValueAsync<T>(string property, Func<string, T> parse)
+
+    private protected async Task<string[]> GetPropsAsync(CancellationToken cancellationToken, params string[] props)
     {
-        var value = (await GetPropsAsync(property).ConfigureAwait(false))[0];
+        return ResultProps(await RequestArrayAsync("get_prop", cancellationToken, props).ConfigureAwait(false), props);
+    }
+
+    private protected async Task<T> ReadPropertyValueAsync<T>(
+        string property, Func<string, T> parse, CancellationToken cancellationToken = default)
+    {
+        var value = (await GetPropsAsync(cancellationToken, property).ConfigureAwait(false))[0];
         return MiioResponseReader.ConvertValue(() => parse(value), $"Unable to read property '{property}'");
     }
 
@@ -182,22 +131,11 @@ public abstract class MiioDevice(IMiioTransport miioTransport, int initialIdExte
         }
         return values;
     }
-    [Obsolete("Use GetDeviceIdByIpAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDeviceIdByIpAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public static string GetDeviceIdByIp(string ip)
-        => RunSync(() => GetDeviceIdByIpAsync(ip));
-
-    /// <summary>Finds a device in the local network and returns its unsigned device identifier.</summary>
-    public static Task<string> GetDeviceIdByIpAsync(string ip) =>
-        GetDeviceIdByIpAsync(ip, CancellationToken.None);
 
     /// <summary>Finds a device in the local network and returns its unsigned device identifier.</summary>
     /// <param name="ip">The device IP address.</param>
     /// <param name="cancellationToken">Token used to cancel local-network discovery.</param>
-    public static async Task<string> GetDeviceIdByIpAsync(string ip, CancellationToken cancellationToken) =>
+    public static async Task<string> GetDeviceIdByIpAsync(string ip, CancellationToken cancellationToken = default) =>
         GetDeviceIdByIp(ip, await MiioTransport.SendDiscoverMessageAsync(
             new System.Net.IPEndPoint(System.Net.IPAddress.Broadcast, 54321), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false));
 

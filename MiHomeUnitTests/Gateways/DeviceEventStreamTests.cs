@@ -66,7 +66,8 @@ public sealed class Gateway2DeviceEventStreamTests : Gateway2TestBase
 
         var deviceEvent = events.Single();
         deviceEvent.EventName.Should().Be(nameof(LumiBatteryDeviceBase.OnVoltageChangeAsync));
-        deviceEvent.Arguments.Should().Equal(3.025f);
+        deviceEvent.Arguments.Should().ContainSingle()
+            .Which.Should().Be(new ValueChange<float>(3.025f, 3.03f, deviceEvent.TimestampUtc));
     }
 
     [Fact]

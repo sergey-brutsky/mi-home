@@ -1,14 +1,18 @@
-## 3.5.0
+## 4.0.0
 
-- Added `GetInfoAsync` and typed miIO information records. The constructor-populated information properties and their legacy types are obsolete.
-- Added `LeftChannel`, `RightChannel`, and `LastClick` as replacements for obsolete string statuses.
-- Added `Gateway2Options`, `MqttGatewayOptions`, and `MiioDeviceOptions` and shorter gateway constructors. Long gateway constructors are obsolete. Constructors keep their existing connection behavior in 3.x. Version 4.0 will defer network access.
-- Marked `GetDeviceByDid`, `DecodeMacAddress`, gateway `SetLoggerFactory`, the legacy `MiotGenericDevice` constructor, and `MotionDate` obsolete. Use `MotionDateUtc` for motion sensors.
-- Marked synchronous APIs obsolete (`MIHOME0001` on .NET 5+ and `CS0618` on the other targets). Projects using `TreatWarningsAsErrors` must migrate to async APIs or explicitly allow these warnings during the transition.
+This is a breaking changes release. Review the release notes and migration guide before upgrading.
+
+- Removed the synchronous API and every other member marked obsolete in 3.5.0. Use the asynchronous methods and the typed replacements (`LeftChannel`/`RightChannel`, `Contact`, `LightState`, `MotionDateUtc`, `GetInfoAsync`).
+- Device and gateway constructors no longer access the network. Configure them with `MiioDeviceOptions`, `Gateway2Options` or `MqttGatewayOptions`, open the connection with `ConnectAsync`/`DiscoverDevicesAsync` and read miIO information with `GetInfoAsync`.
+- `ToString()` makes no network requests: `XiaomiAirHumidifierV1` and `XiaomiRobotVacuumCleanerV1` describe only the model and address; read the state with `GetStatusAsync`.
+- Events that reported a value now receive `ValueChange<T>` with `Previous`, `Current` and `TimestampUtc`. Event names and raising conditions are unchanged.
+- Every asynchronous method accepts an optional `CancellationToken`.
+- Inheritance is closed except for `MiotGenericDevice`, the supported base class for custom MIoT devices. Transport and discovery types are internal.
+- `GetDevices()` returns `IReadOnlyList<GatewaySubDeviceBase>`, and the library is annotated for nullable reference types.
 
 Supported targets: .NET Standard 2.0, .NET Framework 4.6.1 and 4.6.2, and .NET 10.
 
-Version 4.0 will remove obsolete APIs. See the [4.0 migration guide](https://github.com/sergey-brutsky/mi-home/wiki/Migration-4.0).
-
+Release notes and breaking changes: https://github.com/sergey-brutsky/mi-home/wiki/Release-Notes-4.0
+Migration guide: https://github.com/sergey-brutsky/mi-home/wiki/Migration-4.0
 Gateway setup guide: https://github.com/sergey-brutsky/mi-home/wiki/Gateway-Setup
 Worker Service guide: https://github.com/sergey-brutsky/mi-home/wiki/Worker-Service

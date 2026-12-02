@@ -6,6 +6,7 @@ using Moq;
 using System;
 using System.Threading.Tasks;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
@@ -26,92 +27,58 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         // Arrange
         var relay = CreateRelay(_fixture.Create<string>());
         relay.ParseData(System.Text.Json.JsonSerializer.Serialize(new[] { new { siid = 2, piid = 1, value = (AqaraT1WithNeutral.RelayState.Off) == AqaraT1WithNeutral.RelayState.On } }));
-
-        var eventRaised = false;
-        var counter = 0;
-
-        relay.OnStateChangeAsync += () =>
-        {
-            counter++;
-            eventRaised = true;
-            return Task.CompletedTask;
-        };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var changes = new System.Collections.Generic.List<ValueChange<AqaraT1WithNeutral.RelayState>>();
+        relay.OnStateChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
 
         // Act
-        relay.ParseData(data);
+        MessageReception.Run(receivedAt, () => relay.ParseData(data));
         relay.ParseData(data); // this is intentionally
 
         // Assert
-        eventRaised.Should().BeTrue();
-        counter.Should().Be(1);
+        changes.Should().Equal(new ValueChange<AqaraT1WithNeutral.RelayState>(
+            AqaraT1WithNeutral.RelayState.Off, AqaraT1WithNeutral.RelayState.On, receivedAt));
+        relay.State.Should().Be(AqaraT1WithNeutral.RelayState.On);
     }
 
     [Theory, InlineData("[{\"siid\":3,\"piid\":2,\"value\":42.20}]")]
     public void Check_OnLoadPowerChange_Event(string data)
     {
         // Arrange
-        var oldValue = _fixture.Create<float>();
-
         var relay = CreateRelay(_fixture.Create<string>());
-        relay.ParseData(System.Text.Json.JsonSerializer.Serialize(new[] { new { siid = 3, piid = 2, value = oldValue } }));
-
-        var eventRaised = false;
-
-        relay.OnLoadPowerChangeAsync += (x) =>
-        {
-            eventRaised = x == oldValue;
-            relay.LoadPower.Should().Be(GetMiSpecValue<float>(data));
-            return Task.CompletedTask;
-        };
+        relay.ParseData("[{\"siid\":3,\"piid\":2,\"value\":12.5}]");
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var changes = new System.Collections.Generic.List<ValueChange<float>>();
+        relay.OnLoadPowerChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
 
         // Act
-        relay.ParseData(data);
+        MessageReception.Run(receivedAt, () => relay.ParseData(data));
 
         // Assert
-        eventRaised.Should().BeTrue();
+        changes.Should().Equal(new ValueChange<float>(12.5f, GetMiSpecValue<float>(data), receivedAt));
+        relay.LoadPower.Should().Be(GetMiSpecValue<float>(data));
     }
 
     [Theory, InlineData("[{\"siid\":3,\"piid\":1,\"value\":1.30}]")]
     public void Check_OnPowerConsumptionChange_Event(string data)
     {
         // Arrange
-        var oldValue = _fixture.Create<float>();
         var relay = CreateRelay(_fixture.Create<string>());
-        relay.ParseData(System.Text.Json.JsonSerializer.Serialize(new[] { new { siid = 3, piid = 1, value = oldValue } }));
-
-        var eventRaised = false;
-
-        relay.OnPowerConsumptionChangeAsync += (x) =>
-        {
-            eventRaised = x == oldValue;
-            relay.PowerConsumption.Should().Be(GetMiSpecValue<float>(data));
-            return Task.CompletedTask;
-        };
+        relay.ParseData("[{\"siid\":3,\"piid\":1,\"value\":0.75}]");
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var changes = new System.Collections.Generic.List<ValueChange<float>>();
+        relay.OnPowerConsumptionChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
 
         // Act
-        relay.ParseData(data);
+        MessageReception.Run(receivedAt, () => relay.ParseData(data));
 
         // Assert
-        eventRaised.Should().BeTrue();
+        changes.Should().Equal(new ValueChange<float>(0.75f, GetMiSpecValue<float>(data), receivedAt));
+        relay.PowerConsumption.Should().Be(GetMiSpecValue<float>(data));
     }
 
     [Fact]
-    public void Check_PowerOn_Works()
-    {
-        // Arrange
-        var did = _fixture.Create<string>();
-        var cmd = $"{{\"cmd\":\"write\",\"did\":\"{did}\",\"mi_spec\":[{{\"siid\":2,\"piid\":1,\"value\":1}}]}}";
-        var relay = CreateRelay(did);
-
-        // Act
-        relay.PowerOn();
-
-        // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
-    }
-
-    [Fact]
-    public void Check_PowerOff_Works()
+    public async Task Check_PowerOff_Works()
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -119,7 +86,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var relay = CreateRelay(did);
 
         // Act
-        relay.PowerOff();
+        await relay.PowerOffAsync();
 
         // Assert
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
@@ -127,7 +94,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     [Theory]
     [InlineData(AqaraT1WithNeutral.RelayState.Off, 1)]
     [InlineData(AqaraT1WithNeutral.RelayState.On, 0)]
-    public void Check_Toggle_Works(AqaraT1WithNeutral.RelayState state, int value)
+    public async Task Check_Toggle_Works(AqaraT1WithNeutral.RelayState state, int value)
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -136,7 +103,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         plug.ParseData(System.Text.Json.JsonSerializer.Serialize(new[] { new { siid = 2, piid = 1, value = (state) == AqaraT1WithNeutral.RelayState.On } }));
 
         // Act
-        plug.ToggleState();
+        await plug.ToggleStateAsync();
 
         // Assert
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
@@ -145,7 +112,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     [Theory]
     [InlineData(AqaraT1WithNeutral.PowerMemoryState.PowerOff, 0)]
     [InlineData(AqaraT1WithNeutral.PowerMemoryState.Previous, 1)]
-    public void Check_SetPowerMemoryState_Works(AqaraT1WithNeutral.PowerMemoryState state, int value)
+    public async Task Check_SetPowerMemoryState_Works(AqaraT1WithNeutral.PowerMemoryState state, int value)
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -153,7 +120,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var plug = CreateRelay(did);
 
         // Act
-        plug.SetPowerMemoryState(state);
+        await plug.SetPowerMemoryStateAsync(state);
 
         // Assert
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
@@ -162,7 +129,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     [Theory]
     [InlineData(AqaraT1WithNeutral.PowerMode.Momentary, 1)]
     [InlineData(AqaraT1WithNeutral.PowerMode.Toggle, 2)]
-    public void Check_SetPowerMode_Works(AqaraT1WithNeutral.PowerMode mode, int value)
+    public async Task Check_SetPowerMode_Works(AqaraT1WithNeutral.PowerMode mode, int value)
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -170,14 +137,14 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var plug = CreateRelay(did);
 
         // Act
-        plug.SetPowerMode(mode);
+        await plug.SetPowerModeAsync(mode);
 
         // Assert
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
     }
 
     [Fact]
-    public void SetPowerOverloadThreshold_When_ValidArgument_Works()
+    public async Task SetPowerOverloadThreshold_When_ValidArgument_Works()
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -186,14 +153,14 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var plug = CreateRelay(did);
 
         // Act
-        plug.SetPowerOverloadThreshold(value);
+        await plug.SetPowerOverloadThresholdAsync(value);
 
         // Assert
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
     }
 
     [Fact]
-    public void SetPowerOverloadThreshold_When_InvalidArgument_ThrowsException()
+    public async Task SetPowerOverloadThreshold_When_InvalidArgument_ThrowsException()
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -201,12 +168,12 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var plug = CreateRelay(did);
 
         // Act
-        Action code = () => { plug.SetPowerOverloadThreshold(value); };
+        Func<Task> code = () => plug.SetPowerOverloadThresholdAsync(value);
 
         // Assert
-        code
+        (await code
             .Should()
-            .ThrowExactly<ArgumentOutOfRangeException>()
+            .ThrowExactlyAsync<ArgumentOutOfRangeException>())
             .WithParameterName("threshold")
             .Which.ActualValue.Should().Be(value);
     }
@@ -216,14 +183,18 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     public void Numeric_Reports_Pass_Previous_Values_Even_When_Unchanged(int piid)
     {
         var relay = CreateRelay("relay");
-        var previous = new System.Collections.Generic.List<float>();
-        Func<float, Task> handler = old => { previous.Add(old); return Task.CompletedTask; };
+        var changes = new System.Collections.Generic.List<ValueChange<float>>();
+        Func<ValueChange<float>, Task> handler = change => { changes.Add(change); return Task.CompletedTask; };
         if (piid == 1) relay.OnPowerConsumptionChangeAsync += handler;
         else relay.OnLoadPowerChangeAsync += handler;
         var data = System.Text.Json.JsonSerializer.Serialize(new[] { new { siid = 3, piid, value = 42.5 } });
-        relay.ParseData(data);
-        relay.ParseData(data);
-        previous.Should().Equal(0, 42.5f);
+        var first = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var second = first.AddSeconds(1);
+        MessageReception.Run(first, () => relay.ParseData(data));
+        MessageReception.Run(second, () => relay.ParseData(data));
+        changes.Should().Equal(
+            new ValueChange<float>(0, 42.5f, first),
+            new ValueChange<float>(42.5f, 42.5f, second));
     }
 
     [Fact]
@@ -233,7 +204,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         relay.State.Should().Be(AqaraT1WithNeutral.RelayState.Unknown);
         relay.GetInitialPropertyNames().Should().BeEmpty();
         var count = 0;
-        relay.OnStateChangeAsync += () => { count++; return Task.CompletedTask; };
+        relay.OnStateChangeAsync += _ => { count++; return Task.CompletedTask; };
         foreach (var state in new[] { false, false, true, true, false })
             relay.ParseData(System.Text.Json.JsonSerializer.Serialize(new[]
             {
@@ -245,38 +216,37 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     }
 
     [Fact]
-    public void Toggle_Unknown_State_Does_Not_Send_Command()
+    public async Task Toggle_Unknown_State_Does_Not_Send_Command()
     {
-        CreateRelay("relay").ToggleState();
+        await CreateRelay("relay").ToggleStateAsync();
         _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(2200)]
-    public void Overload_Threshold_Boundaries_Are_Accepted(int threshold)
+    public async Task Overload_Threshold_Boundaries_Are_Accepted(int threshold)
     {
-        CreateRelay("relay").SetPowerOverloadThreshold(threshold);
+        await CreateRelay("relay").SetPowerOverloadThresholdAsync(threshold);
         _mqttTransport.Verify(x => x.SendMessage(It.Is<string>(s => s.Contains("\"value\":" + threshold))), Times.Once);
     }
 
     [Theory]
     [InlineData(-1)]
     [InlineData(2201)]
-    public void Invalid_Threshold_Does_Not_Send_Command(int threshold)
+    public async Task Invalid_Threshold_Does_Not_Send_Command(int threshold)
     {
         var relay = CreateRelay("relay");
-        Action act = () => relay.SetPowerOverloadThreshold(threshold);
-        act.Should().Throw<ArgumentOutOfRangeException>();
+        Func<Task> act = () => relay.SetPowerOverloadThresholdAsync(threshold);
+        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
         _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
-    public void Commands_Require_Connected_Transport()
+    public async Task Commands_Require_Connected_Transport()
     {
         var relay = new AqaraT1WithNeutral("relay", 0, _loggerFactory);
-        Action act = relay.PowerOn;
-        act.Should().Throw<NotSupportedException>();
+        await relay.Awaiting(x => x.PowerOnAsync()).Should().ThrowAsync<NotSupportedException>();
     }
     [Theory]
     [InlineData(false)]
@@ -289,7 +259,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         ProtocolDeviceRegistry.TryCreate(DeviceProtocol.LumiMqtt, AqaraT1WithNeutral.LUMI_MQTT_MODEL,
             "relay", 0, factory.Object, out var device).Should().BeTrue();
         var relay = (AqaraT1WithNeutral)device;
-        relay.OnStateChangeAsync += () => faultedTask
+        relay.OnStateChangeAsync += _ => faultedTask
             ? Task.FromException(new InvalidOperationException("handler failure"))
             : throw new InvalidOperationException("handler failure");
         Action parse = () => relay.ParseData("[{\"siid\":2,\"piid\":1,\"value\":true},{\"siid\":3,\"piid\":2,\"value\":42.5}]");

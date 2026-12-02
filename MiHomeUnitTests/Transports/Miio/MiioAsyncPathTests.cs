@@ -67,7 +67,7 @@ public sealed class MiioAsyncPathTests : IAsyncLifetime
         using var humidifier = new XiaomiAirHumidifierV1(_transport);
 
         await humidifier.TurnOnAsync();
-        humidifier.TurnOff();
+        await humidifier.TurnOffAsync();
 
         var requests = _requests.ToArray();
         requests.Select(x => x["method"].GetValue<string>()).Should().Equal("set_power", "set_power");
@@ -78,19 +78,20 @@ public sealed class MiioAsyncPathTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Synchronous_Methods_Do_Not_Deadlock_In_A_Single_Threaded_Synchronization_Context()
+    public void Blocking_On_Async_Methods_Does_Not_Deadlock_In_A_Single_Threaded_Synchronization_Context()
     {
         using var humidifier = new XiaomiAirHumidifierV1(_transport);
         using var context = new SingleThreadContext();
         Exception failure = null;
 
-        // Like a UI thread: a continuation posted back to this context would wait for the blocked thread forever
+        // How synchronous callers wait for an async method since 4.0; like a UI thread,
+        // a continuation posted back to this context would wait for the blocked thread forever
         var finished = context.Run(() =>
         {
             try
             {
-                humidifier.TurnOn();
-                humidifier.GetPowerState().Should().BeFalse("the fake device answers \"off\"");
+                humidifier.TurnOnAsync().GetAwaiter().GetResult();
+                humidifier.GetPowerStateAsync().GetAwaiter().GetResult().Should().BeFalse("the fake device answers \"off\"");
             }
             catch (Exception e) { failure = e; }
         }, TimeSpan.FromSeconds(10));

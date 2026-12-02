@@ -52,7 +52,6 @@ public class AqaraSmartHumanBodySensorTests : ProtocolDeviceTestBase
         motion.Should().Be(1);
         noMotion.Should().Equal(300);
         sensor.MotionDateUtc.Should().Be(receivedAt);
-        sensor.MotionDate.Should().Be(receivedAt.ToLocalTime());
         timers.Keys.Should().Equal(MotionSensorBase.NoMotionPeriods);
     }
 
@@ -61,13 +60,18 @@ public class AqaraSmartHumanBodySensorTests : ProtocolDeviceTestBase
     {
         var sensor = CreateLumiProtocolDevice<AqaraSmartHumanBodySensor>(AqaraSmartHumanBodySensor.LUMI_MQTT_MODEL);
         sensor.ParseData("[{\"res_name\":\"0.3.85\",\"value\":15}]");
-        int? oldLux = null;
-        sensor.OnLuxChangeAsync += x => { oldLux = x; return Task.CompletedTask; };
+        ValueChange<int>? change = null;
+        sensor.OnLuxChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        sensor.ParseData("[{\"res_name\":\"0.3.85\",\"value\":320}]");
+        MessageReception.Run(receivedAt,
+            () => sensor.ParseData("[{\"res_name\":\"0.3.85\",\"value\":320}]"));
 
         sensor.Lux.Should().Be(320);
-        oldLux.Should().Be(15);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(15);
+        change.Value.Current.Should().Be(320);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
         sensor.ToString().Should().EndWith("Lux: 320");
     }
 }

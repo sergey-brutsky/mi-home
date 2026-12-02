@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.XiaomiGateway2;
 using Moq;
 using Xunit;
@@ -50,7 +51,7 @@ public class XiaomiMiSmartPowerPlugCNTests : Gateway2DeviceTestBase
         Parse("report", new() { { "status", initial } });
         var state = _socketPlug.State;
         var changes = 0;
-        _socketPlug.OnStateChangeAsync += () => { changes++; return Task.CompletedTask; };
+        _socketPlug.OnStateChangeAsync += _ => { changes++; return Task.CompletedTask; };
         Parse("read_ack", new() { { "status", "unknown" }, { "load_power", "1.25" } });
         _socketPlug.State.Should().Be(state);
         _socketPlug.LoadPower.Should().Be(1.25f);
@@ -80,14 +81,21 @@ public class XiaomiMiSmartPowerPlugCNTests : Gateway2DeviceTestBase
     [Fact]
     public void Status_Raises_OnStateChange_Only_When_State_Changes()
     {
-        var raised = 0;
-        _socketPlug.OnStateChangeAsync += () => { raised++; return Task.CompletedTask; };
+        var changes = new List<ValueChange<XiaomiMiSmartPowerPlugCN.PlugState>>();
+        _socketPlug.OnStateChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
+        var first = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var second = first.AddSeconds(1);
+        var third = second.AddSeconds(1);
 
-        Parse("report", new() { { "status", "on" } });
-        Parse("report", new() { { "status", "on" } });
-        Parse("report", new() { { "status", "off" } });
+        MessageReception.Run(first, () => Parse("report", new() { { "status", "on" } }));
+        MessageReception.Run(second, () => Parse("report", new() { { "status", "on" } }));
+        MessageReception.Run(third, () => Parse("report", new() { { "status", "off" } }));
 
-        raised.Should().Be(2);
+        changes.Should().Equal(
+            new ValueChange<XiaomiMiSmartPowerPlugCN.PlugState>(
+                XiaomiMiSmartPowerPlugCN.PlugState.Off, XiaomiMiSmartPowerPlugCN.PlugState.On, first),
+            new ValueChange<XiaomiMiSmartPowerPlugCN.PlugState>(
+                XiaomiMiSmartPowerPlugCN.PlugState.On, XiaomiMiSmartPowerPlugCN.PlugState.Off, third));
         _socketPlug.State.Should().Be(XiaomiMiSmartPowerPlugCN.PlugState.Off);
     }
 
@@ -95,42 +103,32 @@ public class XiaomiMiSmartPowerPlugCNTests : Gateway2DeviceTestBase
     public void Load_Power_Passes_Old_Value()
     {
         Parse("report", new() { { "load_power", "3.20" } });
-        float? oldValue = null;
-        _socketPlug.OnLoadPowerChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        var changes = new List<ValueChange<float>>();
+        _socketPlug.OnLoadPowerChangeAsync += x => { changes.Add(x); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        Parse("report", new() { { "load_power", "82.59" } });
+        MessageReception.Run(receivedAt, () => Parse("report", new() { { "load_power", "82.59" } }));
 
         _socketPlug.LoadPower.Should().Be(82.59f);
-        oldValue.Should().Be(3.2f);
-    }
-
-    [Theory]
-    [InlineData(true, "on")]
-    [InlineData(false, "off")]
-    public void PowerOn_And_PowerOff_Send_Gateway2_Write_Command(bool on, string status)
-    {
-        if (on) _socketPlug.PowerOn(); else _socketPlug.PowerOff();
-
-        _writer.Verify(x => x.WriteAsync(_sid, XiaomiMiSmartPowerPlugCN.XIAOMI_GATEWAY2_MODEL,
-            It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == "status" && d[0].Value == status)), Times.Once());
+        changes.Should().Equal(new ValueChange<float>(3.2f, 82.59f, receivedAt));
     }
 
     [Fact]
-    public void ToggleState_Turns_On_A_Plug_That_Is_Off()
+    public async Task ToggleState_Turns_On_A_Plug_That_Is_Off()
     {
         Parse("report", new() { { "status", "off" } });
 
-        _socketPlug.ToggleState();
+        await _socketPlug.ToggleStateAsync();
 
         _writer.Verify(x => x.WriteAsync(_sid, "plug",
             It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == "status" && d[0].Value == "on")), Times.Once());
     }
 
     [Fact]
-    public void Mqtt_Only_Commands_Are_Not_Supported_On_Gateway2()
+    public async Task Mqtt_Only_Commands_Are_Not_Supported_On_Gateway2()
     {
-        _socketPlug.Invoking(x => x.SetLedState(XiaomiMiSmartPowerPlugCN.LedState.AlwaysOn))
-            .Should().Throw<NotSupportedException>().WithMessage("*Lumi MQTT gateways*");
+        await _socketPlug.Awaiting(x => x.SetLedStateAsync(XiaomiMiSmartPowerPlugCN.LedState.AlwaysOn))
+            .Should().ThrowAsync<NotSupportedException>().WithMessage("*Lumi MQTT gateways*");
     }
     [Theory]
     [InlineData(true, "on")]

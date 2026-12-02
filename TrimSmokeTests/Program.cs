@@ -37,7 +37,6 @@ sealed class ProbeTransport : IMiioTransport, IDisposable
     public int RoomCommands { get; private set; }
     public int SettingCommands { get; private set; }
     public string SendMessage(string message) => SendMessageAsync(message).GetAwaiter().GetResult();
-    public string SendMessageRepeated(string message, int times) => SendMessage(message);
     public Task<string> SendMessageAsync(string message)
     {
         using var doc = JsonDocument.Parse(message);

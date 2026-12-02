@@ -32,17 +32,20 @@ public sealed class MiioDeviceInfoTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public async Task Info_Request_Uses_The_Same_Parsing_Error_As_The_Constructor()
+    public async Task Info_Request_Uses_The_Same_Parsing_Error_For_Every_Miot_Device()
     {
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync((string)null);
         using var device = new InfoProbe(_miioTransport.Object);
-        var constructorError = FluentActions.Invoking(() => new MiotGenericDevice("test", _miioTransport.Object, 0))
-            .Should().ThrowExactly<InvalidOperationException>().Which;
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        using var purifier = new XiaomiSmartAirPurifier4Lite(_miioTransport.Object);
+        _miioTransport.Verify(t => t.SendMessageAsync(It.IsAny<string>()), Times.Never);
 
         var requestError = await FluentActions.Awaiting(() => device.GetInfoAsync())
             .Should().ThrowExactlyAsync<InvalidOperationException>();
+        var deviceError = await FluentActions.Awaiting(() => purifier.GetInfoAsync())
+            .Should().ThrowExactlyAsync<InvalidOperationException>();
 
-        requestError.Which.Message.Should().Be(constructorError.Message);
+        deviceError.Which.Message.Should().Be(requestError.Which.Message);
     }
 
     [Fact]
@@ -51,7 +54,7 @@ public sealed class MiioDeviceInfoTests : MiioDeviceTestBase
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"]["ap"].AsObject().Remove("freq");
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        using var device = new MiotGenericDevice("test", _miioTransport.Object, 0);
+        using var device = new XiaomiSmartAirPurifier4Lite(_miioTransport.Object);
         var info = await device.GetInfoAsync();
         info.Wifi.Frequency.Should().Be(0);
     }

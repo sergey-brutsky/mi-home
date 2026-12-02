@@ -15,6 +15,25 @@ namespace MiHomeUnitTests.Transports.Mqtt;
 [Xunit.Trait("Category", "Integration")]
 public class MqttTransportTests
 {
+    /// <summary>
+    /// 4.0 defers the MQTT connection to the first call that needs it, so tests that exercise the handshake open
+    /// the connection explicitly.
+    /// </summary>
+    private static Task<MqttTransport> ConnectAsync(Func<MqttTransport> create) => Task.Run(async () =>
+    {
+        var transport = create();
+        try
+        {
+            await transport.EnsureConnectedAsync(CancellationToken.None);
+            return transport;
+        }
+        catch
+        {
+            transport.Dispose();
+            throw;
+        }
+    });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -23,7 +42,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var logs = new ErrorRecordingLoggerFactory();
-        var creation = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+        var creation = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
             ["test"], "write", logs));
         using var broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
         await CompleteHandshake(broker, 1);
@@ -88,7 +107,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var logs = new ErrorRecordingLoggerFactory();
-        var creation = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+        var creation = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
             ["test", "central/report"], "write", logs));
         using var broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
         var firstSubscription = await CompleteHandshake(broker, 2);
@@ -111,8 +130,8 @@ public class MqttTransportTests
 
         broker.Close();
         await lost.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        Action publish = () => transport.Publish("test", "command");
-        publish.Should().Throw<InvalidOperationException>().WithMessage("*lost, reconnecting.*");
+        // A publish while disconnected would open a connection of its own (first use), which would race the
+        // automatic reconnect exercised here, so only the reconnect path is driven.
         if (rejectFirstRetry)
         {
             using var rejected = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
@@ -144,7 +163,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var logs = new ErrorRecordingLoggerFactory();
-        var creation = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+        var creation = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
             ["test"], "write", logs));
         using var broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
         await CompleteHandshake(broker, 1);
@@ -185,7 +204,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         using var logs = new ErrorRecordingLoggerFactory();
-        var creation = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+        var creation = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
             ["test"], "write", logs));
         using var broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
         await CompleteHandshake(broker, 1);
@@ -234,6 +253,32 @@ public class MqttTransportTests
         error.ActualValue.Should().Be(TimeSpan.Zero);
     }
 
+    [Fact]
+    public async Task Publish_Opens_The_Connection_On_First_Use()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var logs = new ErrorRecordingLoggerFactory();
+        var accepted = listener.AcceptTcpClientAsync();
+        // The constructor makes no network request, so nothing joins the listener until the first publish.
+        using var transport = new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+            ["test"], "write", logs);
+        accepted.IsCompleted.Should().BeFalse();
+
+        var publish = Task.Run(() => transport.Publish("test", "value"));
+        using var broker = await accepted.WaitAsync(TimeSpan.FromSeconds(3));
+        await CompleteHandshake(broker, 1);
+        var written = await ReadPacket(broker.GetStream());
+        await publish.WaitAsync(TimeSpan.FromSeconds(3));
+
+        written[0].Should().Be(0);
+        written[1].Should().Be(4);
+        System.Text.Encoding.UTF8.GetString(written, 2, 4).Should().Be("test");
+        System.Text.Encoding.UTF8.GetString(written, 6, written.Length - 6).Should().Be("value");
+        transport.Dispose();
+        await transport.Completion.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -243,7 +288,7 @@ public class MqttTransportTests
         listener.Start();
         var accepted = listener.AcceptTcpClientAsync();
         using var logs = new ErrorRecordingLoggerFactory();
-        var creation = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", logs));
+        var creation = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", logs));
         using var broker = await accepted.WaitAsync(TimeSpan.FromSeconds(3));
         var stream = broker.GetStream();
         await ReadPacket(stream);
@@ -265,7 +310,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var accept = listener.AcceptTcpClientAsync();
-        var create = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory()));
+        var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory()));
         using var broker = await accept;
         var stream = broker.GetStream();
         await ReadPacket(stream);
@@ -282,7 +327,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var accept = listener.AcceptTcpClientAsync();
-        var create = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory(), operationTimeout: TimeSpan.FromMilliseconds(500)));
+        var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory(), operationTimeout: TimeSpan.FromMilliseconds(500)));
         using var broker = await accept;
         var stream = broker.GetStream();
         await ReadPacket(stream);
@@ -301,7 +346,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var accept = listener.AcceptTcpClientAsync();
-        var create = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory()));
+        var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", new ErrorRecordingLoggerFactory()));
         using var broker = await accept.WaitAsync(TimeSpan.FromSeconds(3));
         var stream = broker.GetStream();
         await ReadPacket(stream);
@@ -318,7 +363,7 @@ public class MqttTransportTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var accept = listener.AcceptTcpClientAsync();
-        var create = Task.Run(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+        var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
             ["test"], "write", new ErrorRecordingLoggerFactory(), operationTimeout: TimeSpan.FromMilliseconds(300)));
         using var broker = await accept.WaitAsync(TimeSpan.FromSeconds(2));
         var stream = broker.GetStream();

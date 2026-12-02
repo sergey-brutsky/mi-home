@@ -16,7 +16,7 @@ internal sealed class MqttDeviceDispatcher(
     public void Dispatch(string did, IReadOnlyCollection<JsonElement> payload, DateTime? timestamp) =>
         Dispatch(did, timestamp, payload.Count > 0 ? device => device.ParseData(payload) : null, expectedUnknown: true);
 
-    private void Dispatch(string did, DateTime? timestamp, Action<GatewaySubDeviceBase> apply, bool expectedUnknown = false)
+    private void Dispatch(string did, DateTime? timestamp, Action<GatewaySubDeviceBase>? apply, bool expectedUnknown = false)
     {
         if (!devices.TryGet(did, out var device))
         {

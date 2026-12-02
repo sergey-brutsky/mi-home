@@ -31,7 +31,7 @@ public sealed class GatewayHostedService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var startups = _options.Gateways.Select(gateway =>
-            Task.Run(() => InitializeGatewayAsync(gateway, stoppingToken)));
+            InitializeGatewayAsync(gateway, stoppingToken));
         await Task.WhenAll(startups).ConfigureAwait(false);
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
     }
@@ -43,17 +43,17 @@ public sealed class GatewayHostedService : BackgroundService
             .Select(gateway => gateway.DisposeAsync().AsTask())).ConfigureAwait(false);
     }
 
-    private async Task InitializeGatewayAsync(GatewayOptions options, CancellationToken stoppingToken)
+    private async Task InitializeGatewayAsync(GatewayRegistration registration, CancellationToken stoppingToken)
     {
         IAsyncDisposable gateway = null;
         try
         {
             stoppingToken.ThrowIfCancellationRequested();
-            gateway = CreateGateway(options);
-            SubscribeToEvents(options.Name, gateway);
+            gateway = CreateGateway(registration);
+            SubscribeToEvents(registration.Name, gateway);
             await DiscoverDevicesAsync(gateway, stoppingToken).ConfigureAwait(false);
             stoppingToken.ThrowIfCancellationRequested();
-            _registry.Add(options.Name, gateway);
+            _registry.Add(registration.Name, gateway);
             gateway = null;
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -62,41 +62,43 @@ public sealed class GatewayHostedService : BackgroundService
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Failed to initialize gateway '{GatewayName}'.", options.Name);
+            _logger.LogError(exception, "Failed to initialize gateway '{GatewayName}'.", registration.Name);
             if (gateway is not null)
             {
                 try { await gateway.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception disposalException)
                 {
-                    _logger.LogError(disposalException, "Failed to dispose gateway '{GatewayName}' after initialization failed.", options.Name);
+                    _logger.LogError(disposalException, "Failed to dispose gateway '{GatewayName}' after initialization failed.", registration.Name);
                 }
             }
         }
     }
 
-    private IAsyncDisposable CreateGateway(GatewayOptions options) =>
-        options.Kind switch
+    private IAsyncDisposable CreateGateway(GatewayRegistration registration) =>
+        registration.Kind switch
         {
             GatewayKind.XiaomiGateway2 =>
-                new XiaomiGateway2(new Gateway2Options
-                {
-                    Ip = options.Gateway2.Ip,
-                    Token = options.Gateway2.Token,
-                    GatewaySid = options.Gateway2.GatewaySid,
-                    DiscoveryTimeout = options.Gateway2.DiscoveryTimeout,
-                    MiioResponseTimeout = options.Gateway2.MiioResponseTimeout,
-                    LoggerFactory = _loggerFactory
-                }),
+                new XiaomiGateway2(WithLogger(registration.Gateway2)),
             GatewayKind.MultimodeGateway =>
-                new MultimodeGateway(WithLogger(options.Mqtt)),
+                new MultimodeGateway(WithLogger(registration.Mqtt)),
             GatewayKind.MultimodeGateway2China =>
-                new MultimodeGateway2China(WithLogger(options.Mqtt)),
+                new MultimodeGateway2China(WithLogger(registration.Mqtt)),
             GatewayKind.MultimodeGateway2Global =>
-                new MultimodeGateway2Global(WithLogger(options.Mqtt)),
+                new MultimodeGateway2Global(WithLogger(registration.Mqtt)),
             GatewayKind.AqaraHubE1China =>
-                new AqaraHubE1China(WithLogger(options.Mqtt)),
-            _ => throw new ArgumentOutOfRangeException(nameof(options.Kind), options.Kind, "Unsupported gateway kind."),
+                new AqaraHubE1China(WithLogger(registration.Mqtt)),
+            _ => throw new ArgumentOutOfRangeException(nameof(registration.Kind), registration.Kind, "Unsupported gateway kind."),
         };
+
+    private Gateway2Options WithLogger(Gateway2Options options) => new()
+    {
+        Ip = options.Ip,
+        Token = options.Token,
+        GatewaySid = options.GatewaySid,
+        DiscoveryTimeout = options.DiscoveryTimeout,
+        MiioResponseTimeout = options.MiioResponseTimeout,
+        LoggerFactory = _loggerFactory
+    };
 
     private MqttGatewayOptions WithLogger(MqttGatewayOptions options) => new()
     {

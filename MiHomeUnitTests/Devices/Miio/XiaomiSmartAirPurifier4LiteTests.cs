@@ -17,7 +17,8 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     {
         SetupMiioInfo();
 
-        _purifier = new XiaomiSmartAirPurifier4Lite(_miioTransport.Object);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        _purifier = Initialize(new XiaomiSmartAirPurifier4Lite(_miioTransport.Object));
     }
 
     [Fact]
@@ -28,13 +29,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetPowerState_Should_Return_Correct_Value()
+    public async Task GetPowerState_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((2, 1, true));
 
         // Act
-        var turnedOn = _purifier.GetPowerState();
+        var turnedOn = await _purifier.GetPowerStateAsync();
 
         // Assert
         VerifyGetProperties(2, 1, "2-1");
@@ -42,52 +43,52 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void TurnOn_Should_Work_As_Expected()
+    public async Task TurnOn_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.TurnOn();
+        await _purifier.TurnOnAsync();
 
         // Assert
         VerifySetProperties(2, 1, true);
     }
 
     [Fact]
-    public void TurnOff_Should_Work_As_Expected()
+    public async Task TurnOff_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.TurnOff();
+        await _purifier.TurnOffAsync();
 
         // Assert
         VerifySetProperties(2, 1, false);
     }
 
     [Fact]
-    public void TogglePower_Should_Work_As_Expected()
+    public async Task TogglePower_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _purifier.TogglePower();
+        await _purifier.TogglePowerAsync();
 
         // Assert
         VerifyCallAction(2, 1);
     }
 
     [Fact]
-    public void Get_DeviceFaultState_Should_Return_Correct_Value()
+    public async Task Get_DeviceFaultState_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((2, 2, (byte)0));
 
         // Act
-        var faultState = _purifier.GetDeviceFaultState();
+        var faultState = await _purifier.GetDeviceFaultStateAsync();
 
         // Assert
         VerifyGetProperties(2, 2);
@@ -95,13 +96,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_Mode_Should_Return_Correct_Value()
+    public async Task Get_Mode_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((2, 4, (byte)0));
 
         // Act
-        var mode = _purifier.GetMode();
+        var mode = await _purifier.GetModeAsync();
 
         // Assert
         VerifyGetProperties(2, 4);
@@ -109,26 +110,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_Mode_Should_Work_As_Expected()
+    public async Task Set_Mode_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.SetMode(OperationMode.Sleep);
+        await _purifier.SetModeAsync(OperationMode.Sleep);
 
         // Assert
         VerifySetProperties(2, 4, OperationMode.Sleep);
     }
 
     [Fact]
-    public void Get_Humidity_Should_Return_Correct_Value()
+    public async Task Get_Humidity_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((3, 1, (byte)55));
 
         // Act
-        var humidity = _purifier.GetHumidity();
+        var humidity = await _purifier.GetHumidityAsync();
 
         // Assert
         VerifyGetProperties(3, 1);
@@ -136,13 +137,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_Pm25Density_Should_Return_Correct_Value()
+    public async Task Get_Pm25Density_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((3, 4, (ushort)23));
 
         // Act
-        var pm25 = _purifier.GetPm25Density();
+        var pm25 = await _purifier.GetPm25DensityAsync();
 
         // Assert
         VerifyGetProperties(3, 4);
@@ -150,13 +151,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_Temperature_Should_Return_Correct_Value()
+    public async Task Get_Temperature_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((3, 7, 22.5f));
 
         // Act
-        var temperature = _purifier.GetTemperature();
+        var temperature = await _purifier.GetTemperatureAsync();
 
         // Assert
         VerifyGetProperties(3, 7);
@@ -164,13 +165,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_AirQuality_Should_Return_Correct_Value()
+    public async Task Get_AirQuality_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((3, 8, (byte)0));
 
         // Act
-        var airQuality = _purifier.GetAirQuality();
+        var airQuality = await _purifier.GetAirQualityAsync();
 
         // Assert
         VerifyGetProperties(3, 8);
@@ -178,13 +179,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_FilterLifeLevel_Should_Return_Correct_Value()
+    public async Task Get_FilterLifeLevel_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((4, 1, (byte)85));
 
         // Act
-        var filterLifeLevel = _purifier.GetFilterLifeLevel();
+        var filterLifeLevel = await _purifier.GetFilterLifeLevelAsync();
 
         // Assert
         VerifyGetProperties(4, 1);
@@ -192,13 +193,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_FilterUsedTime_Should_Return_Correct_Value()
+    public async Task Get_FilterUsedTime_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((4, 3, (ushort)1200));
 
         // Act
-        var filterUsedTime = _purifier.GetFilterUsedTime();
+        var filterUsedTime = await _purifier.GetFilterUsedTimeAsync();
 
         // Assert
         VerifyGetProperties(4, 3);
@@ -206,13 +207,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_FilterLeftTime_Should_Return_Correct_Value()
+    public async Task Get_FilterLeftTime_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((4, 4, (ushort)180));
 
         // Act
-        var filterLeftTime = _purifier.GetFilterLeftTime();
+        var filterLeftTime = await _purifier.GetFilterLeftTimeAsync();
 
         // Assert
         VerifyGetProperties(4, 4);
@@ -220,26 +221,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void ResetFilterLife_Should_Work_As_Expected()
+    public async Task ResetFilterLife_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _purifier.ResetFilterLife();
+        await _purifier.ResetFilterLifeAsync();
 
         // Assert
         VerifyCallAction(4, 1);
     }
 
     [Fact]
-    public void Get_BuzzerEnabled_Should_Return_Correct_Value()
+    public async Task Get_BuzzerEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((6, 1, true));
 
         // Act
-        var buzzerEnabled = _purifier.GetBuzzerEnabled();
+        var buzzerEnabled = await _purifier.GetBuzzerEnabledAsync();
 
         // Assert
         VerifyGetProperties(6, 1);
@@ -247,26 +248,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_BuzzerEnabled_Should_Work_As_Expected()
+    public async Task Set_BuzzerEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.SetBuzzerEnabled(false);
+        await _purifier.SetBuzzerEnabledAsync(false);
 
         // Assert
         VerifySetProperties(6, 1, false);
     }
 
     [Fact]
-    public void Get_ScreenBrightness_Should_Return_Correct_Value()
+    public async Task Get_ScreenBrightness_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((7, 2, (byte)1));
 
         // Act
-        var screenBrightness = _purifier.GetScreenBrightness();
+        var screenBrightness = await _purifier.GetScreenBrightnessAsync();
 
         // Assert
         VerifyGetProperties(7, 2);
@@ -274,26 +275,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_ScreenBrightness_Should_Work_As_Expected()
+    public async Task Set_ScreenBrightness_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.SetScreenBrightness(ScreenBrightness.Off);
+        await _purifier.SetScreenBrightnessAsync(ScreenBrightness.Off);
 
         // Assert
         VerifySetProperties(7, 2, ScreenBrightness.Off);
     }
 
     [Fact]
-    public void Get_ChildLockEnabled_Should_Return_Correct_Value()
+    public async Task Get_ChildLockEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((8, 1, false));
 
         // Act
-        var childLockEnabled = _purifier.GetChildLockEnabled();
+        var childLockEnabled = await _purifier.GetChildLockEnabledAsync();
 
         // Assert
         VerifyGetProperties(8, 1);
@@ -301,26 +302,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_ChildLockEnabled_Should_Work_As_Expected()
+    public async Task Set_ChildLockEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.SetChildLockEnabled(true);
+        await _purifier.SetChildLockEnabledAsync(true);
 
         // Assert
         VerifySetProperties(8, 1, true);
     }
 
     [Fact]
-    public void Get_MotorSpeedRpm_Should_Return_Correct_Value()
+    public async Task Get_MotorSpeedRpm_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((9, 1, (ushort)800));
 
         // Act
-        var motorSpeedRpm = _purifier.GetMotorSpeedRpm();
+        var motorSpeedRpm = await _purifier.GetMotorSpeedRpmAsync();
 
         // Assert
         VerifyGetProperties(9, 1);
@@ -328,26 +329,26 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void ToggleMode_Should_Work_As_Expected()
+    public async Task ToggleMode_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _purifier.ToggleMode();
+        await _purifier.ToggleModeAsync();
 
         // Assert
         VerifyCallAction(9, 1);
     }
 
     [Fact]
-    public void Get_FanLevel_Should_Return_Correct_Value()
+    public async Task Get_FanLevel_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((11, 1, (byte)5));
 
         // Act
-        var fanLevel = _purifier.GetFanLevel();
+        var fanLevel = await _purifier.GetFanLevelAsync();
 
         // Assert
         VerifyGetProperties(11, 1);
@@ -355,36 +356,34 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_FanLevel_Should_Work_As_Expected()
+    public async Task Set_FanLevel_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _purifier.SetFanLevel(10);
+        await _purifier.SetFanLevelAsync(10);
 
         // Assert
         VerifySetProperties(11, 1, (byte)10);
     }
 
     [Fact]
-    public void Set_FanLevel_Above_Range_Should_Throw_Exception()
+    public async Task Set_FanLevel_Above_Range_Should_Throw_Exception()
     {
         // Act & Assert
-        _purifier
-            .Invoking(x => x.SetFanLevel(15))
+        await _purifier
+            .Awaiting(x => x.SetFanLevelAsync(15))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Status_Reads_Power_Mode_Environment_And_Motor_In_One_Request(bool isAsync)
+    [Fact]
+    public async Task Status_Reads_Power_Mode_Environment_And_Motor_In_One_Request()
     {
         SetupStatus();
 
-        var result = await Call(isAsync, _purifier.GetStatus, _purifier.GetStatusAsync);
+        var result = await _purifier.GetStatusAsync();
 
         result.Should().Be(new XiaomiSmartAirPurifier4Lite.DeviceStatus(true, FaultState.NoFaults,
             OperationMode.Favorite, 55, 23, 22.5f, AirQuality.Good, 800));
@@ -440,14 +439,12 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
         VerifyGetProperties(3, (2, 1), (2, 2), (2, 4), (3, 1), (3, 4), (3, 7), (3, 8), (9, 1));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Settings_Read_All_Five_Properties_In_One_Request(bool isAsync)
+    [Fact]
+    public async Task Settings_Read_All_Five_Properties_In_One_Request()
     {
         SetupGetProperties((2, 4, 1), (6, 1, false), (7, 2, 2), (8, 1, true), (11, 1, 14));
 
-        var result = await Call(isAsync, _purifier.GetSettings, _purifier.GetSettingsAsync);
+        var result = await _purifier.GetSettingsAsync();
 
         result.Should().Be(new XiaomiSmartAirPurifier4Lite.DeviceSettings(OperationMode.Sleep, false,
             ScreenBrightness.Brightest, true, 14));
@@ -463,14 +460,12 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Air Purifier 4 Lite settings*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Filter_Info_Maps_Percent_Hours_And_Days(bool isAsync)
+    [Fact]
+    public async Task Filter_Info_Maps_Percent_Hours_And_Days()
     {
         SetupGetProperties((4, 1, 85), (4, 3, 1200), (4, 4, 180));
 
-        var result = await Call(isAsync, _purifier.GetFilterInfo, _purifier.GetFilterInfoAsync);
+        var result = await _purifier.GetFilterInfoAsync();
 
         result.Should().Be(new XiaomiSmartAirPurifier4Lite.FilterInfo(85, 1200, 180));
         VerifyGetProperties(2, (4, 1), (4, 3), (4, 4));
@@ -487,15 +482,13 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Air Purifier 4 Lite filter info*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Device_Information_Maps_All_Five_Properties(bool isAsync)
+    [Fact]
+    public async Task Device_Information_Maps_All_Five_Properties()
     {
         SetupGetProperties((1, 1, "zhimi"), (1, 2, XiaomiSmartAirPurifier4Lite.MODEL),
             (1, 3, "test-device-id"), (1, 4, "1.0.0"), (1, 5, "test-serial"));
 
-        var result = await Call(isAsync, _purifier.GetDeviceInformation, _purifier.GetDeviceInformationAsync);
+        var result = await _purifier.GetDeviceInformationAsync();
 
         result.Should().Be(new XiaomiSmartAirPurifier4Lite.DeviceInformation("zhimi",
             XiaomiSmartAirPurifier4Lite.MODEL, "test-device-id", "1.0.0", "test-serial"));
@@ -513,46 +506,41 @@ public class XiaomiSmartAirPurifier4LiteTests : MiioDeviceTestBase
     }
 
     [Theory]
-    [InlineData(false, 9, 2)]
-    [InlineData(true, 9, 2)]
-    [InlineData(false, 10, 1)]
-    [InlineData(true, 10, 1)]
-    public async Task Service_Property_Reads_Expected_Address(bool isAsync, int service, int property)
+    [InlineData(9, 2)]
+    [InlineData(10, 1)]
+    public async Task Service_Property_Reads_Expected_Address(int service, int property)
     {
         SetupGetProperties((service, property, ushort.MaxValue));
 
         var result = service == 9
-            ? await Call(isAsync, () => _purifier.GetFilterUsedTimeDebug(), _purifier.GetFilterUsedTimeDebugAsync)
-            : await Call(isAsync, () => _purifier.GetAqiUpdateHeartbeat(), _purifier.GetAqiUpdateHeartbeatAsync);
+            ? await _purifier.GetFilterUsedTimeDebugAsync()
+            : await _purifier.GetAqiUpdateHeartbeatAsync();
 
         result.Should().Be(ushort.MaxValue);
         VerifyGetProperties(service, property);
     }
 
     [Theory]
-    [InlineData(false, 9, 2, 0)]
-    [InlineData(true, 9, 2, 3500)]
-    [InlineData(false, 10, 1, 0)]
-    [InlineData(true, 10, 1, 65535)]
-    public async Task Service_Property_Writes_Expected_Address_And_Accepts_Bounds(bool isAsync, int service, int property, int value)
+    [InlineData(9, 2, 0)]
+    [InlineData(9, 2, 3500)]
+    [InlineData(10, 1, 0)]
+    [InlineData(10, 1, 65535)]
+    public async Task Service_Property_Writes_Expected_Address_And_Accepts_Bounds(int service, int property, int value)
     {
         SetupSetProperties();
 
         if (service == 9)
-            await Call(isAsync, () => _purifier.SetFilterUsedTimeDebug((ushort)value), () => _purifier.SetFilterUsedTimeDebugAsync((ushort)value));
+            await _purifier.SetFilterUsedTimeDebugAsync((ushort)value);
         else
-            await Call(isAsync, () => _purifier.SetAqiUpdateHeartbeat((ushort)value), () => _purifier.SetAqiUpdateHeartbeatAsync((ushort)value));
+            await _purifier.SetAqiUpdateHeartbeatAsync((ushort)value);
 
         VerifySetProperties(service, property, (ushort)value);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Debug_Counter_Rejects_Values_Above_Range_Before_Request(bool isAsync)
+    [Fact]
+    public async Task Debug_Counter_Rejects_Values_Above_Range_Before_Request()
     {
-        Func<Task> write = () => Call(isAsync, () => _purifier.SetFilterUsedTimeDebug(3501),
-            () => _purifier.SetFilterUsedTimeDebugAsync(3501));
+        Func<Task> write = () => _purifier.SetFilterUsedTimeDebugAsync(3501);
 
         var error = await write.Should().ThrowAsync<ArgumentOutOfRangeException>();
 

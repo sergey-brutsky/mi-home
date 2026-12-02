@@ -2,8 +2,10 @@ using MiHomeLib.Protocols;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
+using System;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.XiaomiGateway2;
 using Xunit;
 using UnifiedTemperatureHumiditySensor = MiHomeLib.Devices.XiaomiTemperatureHumiditySensor;
@@ -35,29 +37,36 @@ public class XiaomiTemperatureHumiditySensorTests: Gateway2DeviceTestBase
         // Arrange: the sensor already knows its previous values
         HandleHeartbeat(2995, "1550", "7000");
 
-        float? oldTemperature = null;
-        float? oldHumidity = null;
+        ValueChange<float>? temperatureChange = null;
+        ValueChange<float>? humidityChange = null;
 
-        _thSensor.OnTemperatureChangeAsync += (t) =>
+        _thSensor.OnTemperatureChangeAsync += (change) =>
         {
-            oldTemperature = t;
+            temperatureChange = change;
             _thSensor.Temperature.Should().Be(16.01f, "the property already holds the new value");
             return Task.CompletedTask;
         };
 
-        _thSensor.OnHumidityChangeAsync += (h) =>
+        _thSensor.OnHumidityChangeAsync += (change) =>
         {
-            oldHumidity = h;
+            humidityChange = change;
             _thSensor.Humidity.Should().Be(72.14f, "the property already holds the new value");
             return Task.CompletedTask;
         };
 
         // Act
-        HandleHeartbeat(2995, "1601", "7214");
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => HandleHeartbeat(2995, "1601", "7214"));
 
-        // Assert: change events pass the previous value
-        oldTemperature.Should().Be(15.5f);
-        oldHumidity.Should().Be(70f);
+        // Assert: change events pass the previous value, the new one and the reception time
+        temperatureChange.Should().NotBeNull();
+        temperatureChange.Value.Previous.Should().Be(15.5f);
+        temperatureChange.Value.Current.Should().Be(16.01f);
+        temperatureChange.Value.TimestampUtc.Should().Be(receivedAt);
+        humidityChange.Should().NotBeNull();
+        humidityChange.Value.Previous.Should().Be(70f);
+        humidityChange.Value.Current.Should().Be(72.14f);
+        humidityChange.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     private void HandleHeartbeat(int voltage, string temperature, string humidity)

@@ -54,7 +54,7 @@ internal partial class MiioTransport
         private const int CHECKSUM_OFFSET = 16;
 
         private readonly byte[] _header;
-        private readonly byte[] _data;
+        private readonly byte[]? _data;
 
         public MiioPacket(string hex) : this(ParseHex(hex)) { }
 

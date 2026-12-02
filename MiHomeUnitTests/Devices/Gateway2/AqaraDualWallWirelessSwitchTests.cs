@@ -1,9 +1,11 @@
 using MiHomeLib.Protocols;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 using static MiHomeLib.Devices.AqaraDualWallWirelessSwitch;
 
@@ -58,5 +60,22 @@ public class AqaraDualWallWirelessSwitchTests : Gateway2DeviceTestBase
 
         _switch.Voltage.Should().Be(3.045f);
         _switch.ToString().Should().Be($"Device: WXKG02LM remote.b286acn01 {Sid}, Voltage: {3.045f}V");
+    }
+
+    [Fact]
+    public void Voltage_Report_Raises_ValueChange_With_Reception_Time()
+    {
+        _switch.ParseData("{\"voltage\":3045}");
+        ValueChange<float>? change = null;
+        _switch.OnVoltageChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+
+        MessageReception.Run(receivedAt, () => _switch.ParseData("{\"voltage\":3015}"));
+
+        _switch.Voltage.Should().Be(3.015f);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(3.045f);
+        change.Value.Current.Should().Be(3.015f);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 }

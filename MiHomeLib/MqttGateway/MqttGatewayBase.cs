@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Text;
 using System.IO;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -27,13 +28,9 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <summary>
     /// Factory the gateway was created with, also used by all its devices
     /// </summary>
-    protected ILoggerFactory LoggerFactory { get; }
+    private protected ILoggerFactory LoggerFactory { get; }
 
-    /// <summary>
-    /// Logger of this gateway, its category is the concrete gateway type
-    /// </summary>
-    protected ILogger Logger { get; }
-    protected IDevicesDiscoverer _devicesDiscoverer;
+    private protected IDevicesDiscoverer _devicesDiscoverer;
     private readonly IMqttTransport _mqttTransport;
     private readonly Dictionary<string, IActionProcessor> _supportedActionProcessors;
     private readonly GatewayDevices _devices = new();
@@ -53,7 +50,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private readonly SemaphoreSlim _discoveryLock = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
-    private CancellationTokenSource _discoveryCancellation;
+    private CancellationTokenSource? _discoveryCancellation;
     private int _disposed;
     private Task _availabilityLoop = Task.CompletedTask;
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
@@ -68,10 +65,10 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     public event Func<Task> OnConnectionLostAsync = () => Task.CompletedTask;
     /// <summary>Raised when the MQTT connection to the gateway is restored after a loss</summary>
     public event Func<Task> OnConnectionRestoredAsync = () => Task.CompletedTask;
-    protected static readonly string _zigbeeCommandsTopic = "zigbee/recv";
-    protected static readonly string[] _zigbeeTopics = ["zigbee/send"];
-    protected static readonly string[] _bleTopics = ["central/report"];
-    protected MqttGatewayBase(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer)
+    private protected static readonly string _zigbeeCommandsTopic = "zigbee/recv";
+    private protected static readonly string[] _zigbeeTopics = ["zigbee/send"];
+    private protected static readonly string[] _bleTopics = ["central/report"];
+    private protected MqttGatewayBase(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer)
         : this(did, miioTransport, mqttTransport, devicesDiscoverer, null) { }
 
     /// <param name="loggerFactory">Used by the gateway and all its devices; null takes the factory set by SetLoggerFactory</param>
@@ -79,11 +76,10 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <param name="did">Gateway device identifier.</param>
     /// <param name="miioTransport">Transport for miIO commands.</param>
     /// <param name="mqttTransport">Transport for MQTT messages.</param>
-    protected MqttGatewayBase(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer, ILoggerFactory loggerFactory) : base(did, miioTransport, 0, () => ResourceCleanup.DisposeAll(mqttTransport.Dispose, miioTransport.Dispose))
+    private protected MqttGatewayBase(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory) : base(did, miioTransport, loggerFactory)
     {
         _lifetimeToken = _lifetime.Token;
         LoggerFactory = ResolveLoggerFactory(loggerFactory);
-        Logger = LoggerFactory.CreateLogger(GetType());
 
         _supportedActionProcessors = new()
         {
@@ -124,22 +120,25 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             events.ConnectionRestored -= OnMqttConnectionRestored;
         }
     }
-    /// <summary>
-    /// Same as <see cref="DiscoverDevicesAsync()"/>, blocks until the discovery has finished.
-    /// Exceptions are thrown as they are, not wrapped into an AggregateException
-    /// </summary>
-    [Obsolete("Use DiscoverDevicesAsync. Synchronous methods will be removed in 4.0; from synchronous code call DiscoverDevicesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void DiscoverDevices() => RunSync(DiscoverDevicesAsync);
 
-    public Task DiscoverDevicesAsync() => DiscoverDevicesAsync(CancellationToken.None);
+    /// <summary>
+    /// Connects to the gateway. The constructor makes no network requests; the connection is opened by this method
+    /// or by the first call that needs it.
+    /// </summary>
+    /// <param name="cancellationToken">Token used to cancel the connection attempt.</param>
+    public Task ConnectAsync(CancellationToken cancellationToken = default) => EnsureConnectedAsync(cancellationToken);
+
+    private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
+    {
+        if (_mqttTransport is MqttTransport transport)
+            await transport.EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Discovers sub-devices, or stops waiting when the supplied token is canceled.</summary>
-    public async Task DiscoverDevicesAsync(CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Token used to cancel the discovery.</param>
+    public async Task DiscoverDevicesAsync(CancellationToken cancellationToken = default)
     {
+        await EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
         using var discoveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
         var acquired = false;
         try
@@ -222,7 +221,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             {
                 if (_lifetimeToken.IsCancellationRequested) return;
                 var root = document.RootElement;
-                string did = null;
+                string? did = null;
                 if (root.TryGetProperty("did", out var id) && id.ValueKind == JsonValueKind.String)
                     did = id.GetString();
                 else if (action == ZigbeeHeartBeatCommandProcessor.ACTION &&
@@ -253,7 +252,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         }
     }
 
-    protected virtual async Task DiscoverZigbeeDevices()
+    private protected virtual async Task DiscoverZigbeeDevices()
     {
         var cancellationToken = GetDiscoveryToken();
         var zigbeeDeviceList = await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
@@ -375,7 +374,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
         if (TryGetMiioResultArray(response, out var results) && results.Count == properties.Length)
         {
-            for (var i = 0; i < properties.Length; i++) setProperty(properties[i], results[i]);
+            for (var i = 0; i < properties.Length; i++) setProperty(properties[i], results[i]!);
             return;
         }
 
@@ -390,7 +389,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             response = await SendPropertyRequestAsync(did, [did, properties[i]], cancellationToken).ConfigureAwait(false);
             if (response is not null && TryGetMiioResultArray(response, out results) && results.Count > 0)
             {
-                setProperty(properties[i], results[0]);
+                setProperty(properties[i], results[0]!);
             }
             else
             {
@@ -403,7 +402,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     // The transport repeats lost requests itself, one call is enough. A device whose properties cannot be read
     // is still added: its values arrive with its next report, one silent device must not stop the discovery
     // null when the gateway did not answer
-    private async Task<JsonNode> SendPropertyRequestAsync(string did, object[] parameters, CancellationToken cancellationToken)
+    private async Task<JsonNode?> SendPropertyRequestAsync(string did, object[] parameters, CancellationToken cancellationToken)
     {
         try
         {
@@ -426,7 +425,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         codeValue.TryGetValue<int>(out var code) &&
         code == 0;
 
-    private static bool TryGetMiioResultArray(JsonNode response, out JsonArray results)
+    private static bool TryGetMiioResultArray(JsonNode response, [NotNullWhen(true)] out JsonArray? results)
     {
         results = null;
         if (!IsSuccessfulMiioResponse(response) ||
@@ -440,7 +439,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         return true;
     }
 
-    protected virtual async Task DiscoverBleDevices()
+    private protected virtual async Task DiscoverBleDevices()
     {
         var cancellationToken = GetDiscoveryToken();
         foreach (var device in await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
@@ -468,7 +467,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             await NotifyDiscoveredAsync(protocolDevice, cancellationToken).ConfigureAwait(false);
         }
     }
-    protected virtual async Task DiscoverMeshDevices()
+    private protected virtual async Task DiscoverMeshDevices()
     {
         var cancellationToken = GetDiscoveryToken();
         foreach (var device in await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
@@ -498,8 +497,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             await NotifyDiscoveredAsync(protocolDevice, cancellationToken).ConfigureAwait(false);
         }
     }
-    [Obsolete("This helper is internal to BLE discovery and will not be public in 4.0")]
-    public string DecodeMacAddress(string mac) => DecodeBleMacAddress(mac);
+    internal string DecodeMacAddress(string mac) => DecodeBleMacAddress(mac);
 
     private static string DecodeBleMacAddress(string mac)
     {
@@ -514,44 +512,22 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         return string.Join(":", chunks);
     }
 
-    /// <summary>
-    /// Enable lock to prevent accidental gateway deletion from you smart home system
-    /// </summary>
-    [Obsolete("Use GetAccidentalDeletionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetAccidentalDeletionEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public bool GetAccidentalDeletionEnabled() => RunSync(GetAccidentalDeletionEnabledAsync);
 
-    /// <summary>Sets the gateway's accidental-deletion lock.</summary>
-    [Obsolete("Use SetAccidentalDeletionEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetAccidentalDeletionEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetAccidentalDeletionEnabled(bool value) => RunSync(() => SetAccidentalDeletionEnabledAsync(value));
 
-    /// <inheritdoc cref="GetAccidentalDeletionEnabled"/>
-    public async Task<bool> GetAccidentalDeletionEnabledAsync() =>
-        short.Parse(await GetMiotPropertyAsync(7, 1, _did).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+    /// <inheritdoc cref="SetAccidentalDeletionEnabledAsync"/>
+    public async Task<bool> GetAccidentalDeletionEnabledAsync(CancellationToken cancellationToken = default) =>
+        short.Parse(await GetMiotPropertyAsync(7, 1, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
 
-    /// <inheritdoc cref="SetAccidentalDeletionEnabled"/>
-    public Task SetAccidentalDeletionEnabledAsync(bool value) => SetMiotPropertyAsync(7, 1, _did, value ? 1 : 0);
+    /// <param name="value">Whether accidental deletion protection is enabled.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    public Task SetAccidentalDeletionEnabledAsync(bool value, CancellationToken cancellationToken = default) =>
+        SetMiotPropertyAsync(7, 1, _did!, value ? 1 : 0, cancellationToken);
 
-    /// <summary>
-    /// Sets the logger factory for gateways created afterwards without a factory of their own
-    /// </summary>
-    [Obsolete("Use MiHomeLogging.SetLoggerFactory or the LoggerFactory option. This method will be removed in 4.0")]
-    public static void SetLoggerFactory(ILoggerFactory value)
-    {
-        if (value is not null) MiHomeLogging.SetLoggerFactory(value);
-    }
-    private protected static ILoggerFactory ResolveLoggerFactory(ILoggerFactory loggerFactory) => MiHomeLogging.Resolve(loggerFactory);
+    private protected static ILoggerFactory ResolveLoggerFactory(ILoggerFactory? loggerFactory) => MiHomeLogging.Resolve(loggerFactory);
 
     private protected static (IMiioTransport, IMqttTransport) CreateTransports(string ip, string token, int mqttPort,
-        ILoggerFactory loggerFactory, bool includeBle, TimeSpan? miioTimeout = null,
-        IReadOnlyList<TimeSpan> reconnectDelays = null, int miioPort = 54321) =>
+        ILoggerFactory? loggerFactory, bool includeBle, TimeSpan? miioTimeout = null,
+        IReadOnlyList<TimeSpan>? reconnectDelays = null, int miioPort = 54321) =>
         ResourceFactory.CreatePair<IMiioTransport, IMqttTransport>(
             () => ConnectionOptions.CreateMiio(ip, token, miioTimeout, miioPort),
             () => new MqttTransport(ip, mqttPort, includeBle ? [.. _zigbeeTopics, .. _bleTopics] : [.. _zigbeeTopics],
@@ -593,18 +569,13 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <summary>
     /// Sub-devices found so far
     /// </summary>
-    public List<GatewaySubDeviceBase> GetDevices() => _devices.ToList();
+    public IReadOnlyList<GatewaySubDeviceBase> GetDevices() => _devices.ToList();
 
     /// <summary>
     /// The sub-device with this id if it has been found and is of type <typeparamref name="T"/>, otherwise null
     /// </summary>
-    public T GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _devices.Get<T>(deviceId);
+    public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _devices.Get<T>(deviceId);
 
-    /// <summary>
-    /// Same as <see cref="GetDeviceById{T}"/>
-    /// </summary>
-    [Obsolete("Use GetDeviceById. GetDeviceByDid will be removed in 4.0")]
-    public T GetDeviceByDid<T>(string did) where T : GatewaySubDeviceBase => GetDeviceById<T>(did);
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;

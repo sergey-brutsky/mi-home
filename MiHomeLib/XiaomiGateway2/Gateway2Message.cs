@@ -21,17 +21,17 @@ internal sealed class Gateway2Message
 {
     public string Command { get; }
     public Gateway2MessageType Type { get; }
-    public string Model { get; }
-    public string Sid { get; }
+    public string? Model { get; }
+    public string? Sid { get; }
     public int ShortId { get; }
-    public string Token { get; }
+    public string? Token { get; }
 
     /// <summary>
     /// The "data" field. The gateway sends it as a JSON document inside a string
     /// </summary>
-    public string Data { get; }
+    public string? Data { get; }
 
-    private Gateway2Message(string command, Gateway2MessageType type, string model, string sid, int shortId, string token, string data)
+    private Gateway2Message(string command, Gateway2MessageType type, string? model, string? sid, int shortId, string? token, string? data)
     {
         Command = command;
         Type = type;
@@ -84,10 +84,10 @@ internal sealed class Gateway2Message
         var value = root.GetProperty(name);
         if (value.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(value.GetString()))
             throw new JsonException($"Missing or invalid '{name}' field.");
-        return value.GetString();
+        return value.GetString()!;
     }
 
-    private static string GetString(JsonElement root, string name) =>
+    private static string? GetString(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null
             ? (value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText())
             : null;

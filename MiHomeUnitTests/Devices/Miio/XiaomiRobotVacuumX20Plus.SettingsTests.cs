@@ -12,48 +12,45 @@ public partial class XiaomiRobotVacuumX20PlusTests
 {
     public static IEnumerable<object[]> SettingCases()
     {
-        foreach (var isAsync in new[] { false, true })
-        {
-            yield return [isAsync, "suction", 2, 3, 3];
-            yield return [isAsync, "water", 4, 5, 2];
-            yield return [isAsync, "resume", 4, 11, 1];
-            yield return [isAsync, "carpet", 4, 12, 0];
-            yield return [isAsync, "lock", 4, 27, 1];
-            yield return [isAsync, "mop-reminder", 4, 16, 120];
-            yield return [isAsync, "volume", 7, 1, 0];
-            yield return [isAsync, "dnd", 5, 1, true];
-            yield return [isAsync, "dnd-start", 5, 2, "22:30"];
-            yield return [isAsync, "dnd-end", 5, 3, "08:00"];
-            yield return [isAsync, "voice", 7, 2, "20"];
-            yield return [isAsync, "schedule", 8, 2, "1-0-20:38-0000000-0-2-3-32-2"];
-            yield return [isAsync, "switch", 4, 50, "{\"k\":\"MeticulousTwist\",\"v\":-7}"];
-        }
+        yield return ["suction", 2, 3, 3];
+        yield return ["water", 4, 5, 2];
+        yield return ["resume", 4, 11, 1];
+        yield return ["carpet", 4, 12, 0];
+        yield return ["lock", 4, 27, 1];
+        yield return ["mop-reminder", 4, 16, 120];
+        yield return ["volume", 7, 1, 0];
+        yield return ["dnd", 5, 1, true];
+        yield return ["dnd-start", 5, 2, "22:30"];
+        yield return ["dnd-end", 5, 3, "08:00"];
+        yield return ["voice", 7, 2, "20"];
+        yield return ["schedule", 8, 2, "1-0-20:38-0000000-0-2-3-32-2"];
+        yield return ["switch", 4, 50, "{\"k\":\"MeticulousTwist\",\"v\":-7}"];
     }
 
     [Theory]
     [MemberData(nameof(SettingCases))]
-    public async Task Settings_Write_Expected_Property_And_Value(bool isAsync, string setting, int service, int property, object value)
+    public async Task Settings_Write_Expected_Property_And_Value(string setting, int service, int property, object value)
     {
         SetupSetProperties();
-        (Action Sync, Func<Task> Async) call = setting switch
+        Func<Task> call = setting switch
         {
-            "suction" => (() => _miRobot.SetSuctionMode(SuctionMode.Max), () => _miRobot.SetSuctionModeAsync(SuctionMode.Max)),
-            "water" => (() => _miRobot.SetWaterLevel(WaterLevel.Medium), () => _miRobot.SetWaterLevelAsync(WaterLevel.Medium)),
-            "resume" => (() => _miRobot.SetResumeAfterCharging(true), () => _miRobot.SetResumeAfterChargingAsync(true)),
-            "carpet" => (() => _miRobot.SetCarpetBoost(false), () => _miRobot.SetCarpetBoostAsync(false)),
-            "lock" => (() => _miRobot.SetChildLock(true), () => _miRobot.SetChildLockAsync(true)),
-            "mop-reminder" => (() => _miRobot.SetMopWashReminder(120), () => _miRobot.SetMopWashReminderAsync(120)),
-            "volume" => (() => _miRobot.SetVolume(0), () => _miRobot.SetVolumeAsync(0)),
-            "dnd" => (() => _miRobot.SetDndEnabled(true), () => _miRobot.SetDndEnabledAsync(true)),
-            "dnd-start" => (() => _miRobot.SetDndStartTime(new TimeSpan(22, 30, 0)), () => _miRobot.SetDndStartTimeAsync(new TimeSpan(22, 30, 0))),
-            "dnd-end" => (() => _miRobot.SetDndEndTime(new TimeSpan(8, 0, 0)), () => _miRobot.SetDndEndTimeAsync(new TimeSpan(8, 0, 0))),
-            "voice" => (() => _miRobot.SetVoicePacket("20"), () => _miRobot.SetVoicePacketAsync("20")),
-            "schedule" => (() => _miRobot.SetCleaningSchedule((string)value), () => _miRobot.SetCleaningScheduleAsync((string)value)),
-            "switch" => (() => _miRobot.SetExtendedSwitch("MeticulousTwist", -7), () => _miRobot.SetExtendedSwitchAsync("MeticulousTwist", -7)),
+            "suction" => () => _miRobot.SetSuctionModeAsync(SuctionMode.Max),
+            "water" => () => _miRobot.SetWaterLevelAsync(WaterLevel.Medium),
+            "resume" => () => _miRobot.SetResumeAfterChargingAsync(true),
+            "carpet" => () => _miRobot.SetCarpetBoostAsync(false),
+            "lock" => () => _miRobot.SetChildLockAsync(true),
+            "mop-reminder" => () => _miRobot.SetMopWashReminderAsync(120),
+            "volume" => () => _miRobot.SetVolumeAsync(0),
+            "dnd" => () => _miRobot.SetDndEnabledAsync(true),
+            "dnd-start" => () => _miRobot.SetDndStartTimeAsync(new TimeSpan(22, 30, 0)),
+            "dnd-end" => () => _miRobot.SetDndEndTimeAsync(new TimeSpan(8, 0, 0)),
+            "voice" => () => _miRobot.SetVoicePacketAsync("20"),
+            "schedule" => () => _miRobot.SetCleaningScheduleAsync((string)value),
+            "switch" => () => _miRobot.SetExtendedSwitchAsync("MeticulousTwist", -7),
             _ => throw new ArgumentOutOfRangeException(nameof(setting))
         };
 
-        await Call(isAsync, call.Sync, call.Async);
+        await call();
 
         VerifySetProperties(service, property, value);
     }
@@ -92,17 +89,14 @@ public partial class XiaomiRobotVacuumX20PlusTests
         _miioTransport.Invocations.Should().HaveCount(1);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Voice_Package_Installation_Sends_Metadata_As_JSON_String(bool isAsync)
+    [Fact]
+    public async Task Voice_Package_Installation_Sends_Metadata_As_JSON_String()
     {
         SetupSetProperties();
         const string url = "http://192.0.2.1/voice.pkg";
         const string md5 = "0123456789abcdef0123456789abcdef";
 
-        await Call(isAsync, () => _miRobot.InstallVoicePackage("20", url, md5, 1024),
-            () => _miRobot.InstallVoicePackageAsync("20", url, md5, 1024));
+        await _miRobot.InstallVoicePackageAsync("20", url, md5, 1024);
 
         VerifySetProperties(7, 4, (object)JsonSerializer.Serialize(new { id = "20", url, md5, size = 1024 }));
     }
@@ -186,15 +180,14 @@ public partial class XiaomiRobotVacuumX20PlusTests
     }
 
     [Theory]
-    [InlineData(false, "{\"id\":\"\",\"state\":\"idle\",\"progress\":0}")]
-    [InlineData(true, "{\"id\":\"\",\"state\":\"idle\",\"progress\":0}")]
-    [InlineData(true, "{\\\"id\\\":\\\"\\\",\\\"state\\\":\\\"idle\\\",\\\"progress\\\":0}")]
-    [InlineData(true, "\"{\\\"state\\\":\\\"idle\\\",\\\"progress\\\":0}\"")]
-    public async Task Voice_State_Handles_Firmware_JSON_Encodings(bool isAsync, string data)
+    [InlineData("{\"id\":\"\",\"state\":\"idle\",\"progress\":0}")]
+    [InlineData("{\\\"id\\\":\\\"\\\",\\\"state\\\":\\\"idle\\\",\\\"progress\\\":0}")]
+    [InlineData("\"{\\\"state\\\":\\\"idle\\\",\\\"progress\\\":0}\"")]
+    public async Task Voice_State_Handles_Firmware_JSON_Encodings(string data)
     {
         SetupGetProperties((7, 2, "20"), (7, 3, data));
 
-        var result = await Call(isAsync, _miRobot.GetVoiceSettings, _miRobot.GetVoiceSettingsAsync);
+        var result = await _miRobot.GetVoiceSettingsAsync();
 
         result.Should().Be(new VoiceSettings("20", "idle", 0));
         VerifyGetProperties(2, (7, 2), (7, 3));
@@ -214,14 +207,12 @@ public partial class XiaomiRobotVacuumX20PlusTests
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*voice state (7/3)*");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Extended_Switches_Preserve_Unknown_Keys_And_Value_Types_After_Disposal(bool isAsync)
+    [Fact]
+    public async Task Extended_Switches_Preserve_Unknown_Keys_And_Value_Types_After_Disposal()
     {
         SetupGetProperties((4, 50, "[{\"k\":\"MeticulousTwist\",\"v\":-7},{\"k\":\"Future\",\"v\":{\"enabled\":true}}]"));
 
-        var result = await Call(isAsync, _miRobot.GetExtendedSwitches, _miRobot.GetExtendedSwitchesAsync);
+        var result = await _miRobot.GetExtendedSwitchesAsync();
 
         result["MeticulousTwist"].GetInt32().Should().Be(-7);
         result["Future"].GetProperty("enabled").GetBoolean().Should().BeTrue();

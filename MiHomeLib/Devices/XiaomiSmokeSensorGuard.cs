@@ -24,7 +24,7 @@ public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocol
     }
 
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
     public SmokeState Smoke { get; private set; } = SmokeState.Unknown;
     public byte BatteryPercent { get; private set; }
     bool? ISmokeSensor.IsSmokeDetected => Smoke switch
@@ -34,11 +34,11 @@ public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocol
         _ => null,
     };
 
-    /// <summary>Raised only when the smoke state changes. Passes the previous state, the new state is in Smoke.</summary>
-    public event Func<SmokeState, Task> OnSmokeChangeAsync = _ => Task.CompletedTask;
+    /// <summary>Raised only when the smoke state changes.</summary>
+    public event Func<ValueChange<SmokeState>, Task> OnSmokeChangeAsync = _ => Task.CompletedTask;
 
-    /// <summary>Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.</summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every battery report, including unchanged values.</summary>
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiSmokeSensorGuard(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -55,17 +55,17 @@ public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocol
             var smoke = Enum.IsDefined(typeof(SmokeState), (int)code) ? (SmokeState)code : SmokeState.Unknown;
             if (Smoke == smoke) return;
 
-            var oldSmoke = Smoke;
-            Smoke = smoke;
-            RaiseEvent(nameof(OnSmokeChangeAsync), OnSmokeChangeAsync, oldSmoke);
+            SetAndRaise(nameof(OnSmokeChangeAsync), Smoke, () => Smoke = smoke, OnSmokeChangeAsync);
         });
         map.LumiBle(BATTERY_EID, value =>
         {
             var battery = BleValueDecoder.DecodeByte(value.ReadString(), "a battery value");
-            var oldBattery = BatteryPercent;
-            BatteryPercent = battery;
-            _hasBatteryReport = true;
-            RaiseEvent(nameof(OnBatteryPercentChangeAsync), OnBatteryPercentChangeAsync, oldBattery);
+            SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () =>
+            {
+                BatteryPercent = battery;
+                _hasBatteryReport = true;
+                return BatteryPercent;
+            }, OnBatteryPercentChangeAsync);
         });
     }
 

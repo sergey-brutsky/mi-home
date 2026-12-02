@@ -1,6 +1,6 @@
 namespace MiHomeLib.MqttGateway.Discovery;
 
-public class MeshDeviceInfo
+internal sealed class MeshDeviceInfo
 {
     public MeshDeviceInfo(string did, int pdid, string mac)
     {

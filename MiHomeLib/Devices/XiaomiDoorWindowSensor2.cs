@@ -31,7 +31,7 @@ public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtoco
     private const int LIGHT_EID = 4120;
     private bool _hasBatteryReport;
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
     public byte BatteryPercent { get; private set; }
     bool? IContactSensor.IsOpen => Contact switch
     {
@@ -40,8 +40,8 @@ public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtoco
         _ => null,
     };
 
-    /// <summary>Raised on every battery report, including unchanged values. Passes the previous value, the new value is in BatteryPercent.</summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every battery report, including unchanged values.</summary>
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiDoorWindowSensor2(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -57,35 +57,35 @@ public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtoco
             var code = BleValueDecoder.DecodeByte(value.ReadString(), "a sensor value");
             var contact = Enum.IsDefined(typeof(ContactState), (int)code) ? (ContactState)code : ContactState.Unknown;
             if (contact == Contact) return;
-            var oldContact = Contact;
-            Contact = contact;
-            RaiseEvent(nameof(OnContactChangeAsync), OnContactChangeAsync, oldContact);
+
+            SetAndRaise(nameof(OnContactChangeAsync), Contact, () => Contact = contact, OnContactChangeAsync);
         });
         map.LumiBle(LIGHT_EID, value =>
         {
             var code = BleValueDecoder.DecodeByte(value.ReadString(), "a sensor value");
             var light = Enum.IsDefined(typeof(LightState), (int)code) ? (LightState)code : LightState.Unknown;
             if (light == Light) return;
-            var oldLight = Light;
-            Light = light;
-            RaiseEvent(nameof(OnLightChangeAsync), OnLightChangeAsync, oldLight);
+
+            SetAndRaise(nameof(OnLightChangeAsync), Light, () => Light = light, OnLightChangeAsync);
         });
         map.LumiBle(4106, value =>
         {
             var battery = BleValueDecoder.DecodeByte(value.ReadString(), "a sensor value");
-            var oldBattery = BatteryPercent;
-            BatteryPercent = battery;
-            _hasBatteryReport = true;
-            RaiseEvent(nameof(OnBatteryPercentChangeAsync), OnBatteryPercentChangeAsync, oldBattery);
+            SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () =>
+            {
+                BatteryPercent = battery;
+                _hasBatteryReport = true;
+                return BatteryPercent;
+            }, OnBatteryPercentChangeAsync);
         });
     }
 
     public ContactState Contact { get; private set; } = ContactState.Unknown;
-    /// <summary>Raised only when contact changes. Passes the previous state, the new state is in Contact.</summary>
-    public event Func<ContactState, Task> OnContactChangeAsync = (_) => Task.CompletedTask;
+    /// <summary>Raised only when contact changes.</summary>
+    public event Func<ValueChange<ContactState>, Task> OnContactChangeAsync = (_) => Task.CompletedTask;
     public LightState Light { get; private set; } = LightState.Unknown;
-    /// <summary>Raised only when light changes. Passes the previous state, the new state is in Light.</summary>
-    public event Func<LightState, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
+    /// <summary>Raised only when light changes.</summary>
+    public event Func<ValueChange<LightState>, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
     public override string ToString()
     {
         var battery = _hasBatteryReport ? $"{BatteryPercent}%" : "Unknown";

@@ -76,16 +76,14 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
     public event Func<CubeStatus, Task> OnStatusChangedAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Voltage"/>
+    /// Raised on every report of the voltage, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="BatteryPercent"/>
+    /// Raised on every report of the battery percent, even if the value has not changed
     /// </summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     public AqaraCubeSensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {

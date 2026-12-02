@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.XiaomiGateway2;
 using Xunit;
 
@@ -69,19 +70,20 @@ public class XiaomiHoneywellSmokeDetectorTests: Gateway2DeviceTestBase
     public void Density_Is_Taken_As_Reported_And_Passes_Old_Value()
     {
         Parse("report", new() { { "density", "3" } });
-        int? oldValue = null;
-        _device.OnSmokeDensityChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        var changes = new List<ValueChange<int>>();
+        _device.OnSmokeDensityChangeAsync += x => { changes.Add(x); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        Parse("report", new() { { "density", "12" } });
+        MessageReception.Run(receivedAt, () => Parse("report", new() { { "density", "12" } }));
 
         _device.SmokeDensity.Should().Be(12);
-        oldValue.Should().Be(3);
+        changes.Should().Equal(new ValueChange<int>(3, 12, receivedAt));
     }
 
     [Fact]
-    public void Commands_Are_Not_Supported_On_Gateway2()
+    public async Task Commands_Are_Not_Supported_On_Gateway2()
     {
-        _device.Invoking(x => x.SetSensitivity(XiaomiHoneywellSmokeDetector.SensitivityMode.LowSmoke))
-            .Should().Throw<NotSupportedException>();
+        await _device.Awaiting(x => x.SetSensitivityAsync(XiaomiHoneywellSmokeDetector.SensitivityMode.LowSmoke))
+            .Should().ThrowAsync<NotSupportedException>();
     }
 }

@@ -1,6 +1,8 @@
 using MiHomeUnitTests.Infrastructure;
 using System;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.MiioDevices;
 using Xunit;
@@ -18,11 +20,13 @@ public class MiotFailureTests : MiioDeviceTestBase
     [InlineData(typeof(XiaomiSmartAirPurifier4Lite), XiaomiSmartAirPurifier4Lite.MARKET_MODEL, XiaomiSmartAirPurifier4Lite.MODEL)]
     [InlineData(typeof(XiaomiRobotVacuumMop3C), XiaomiRobotVacuumMop3C.MARKET_MODEL, XiaomiRobotVacuumMop3C.MODEL)]
     [InlineData(typeof(XiaomiRobotVacuumX20Plus), XiaomiRobotVacuumX20Plus.MARKET_MODEL, XiaomiRobotVacuumX20Plus.MODEL)]
-    public void Device_Descriptions_Use_Common_Fields_From_Initialization(Type deviceType, string marketModel, string model)
+    public async Task Device_Descriptions_Use_Common_Fields_From_Initialization(Type deviceType, string marketModel, string model)
     {
-        var constructor = deviceType.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
-            [typeof(IMiioTransport), typeof(int)], null);
-        using var device = (MiotGenericDevice)constructor.Invoke([_miioTransport.Object, 0]);
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var constructor = deviceType.GetConstructor(flags, null, [typeof(IMiioTransport)], null);
+        using var device = (MiotGenericDevice)constructor.Invoke([_miioTransport.Object]);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        await device.GetInfoAsync();
 
         device.ToString().Should().Be($"Model: {marketModel} {model}," +
             " Uptime: 502175 seconds, Miio Version: 0.0.9, Mac: 34:EF:44:49:BC:63," +
@@ -32,18 +36,24 @@ public class MiotFailureTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Failed_Info_Disposes_Transport_Of_Ordinary_Device()
+    public void Failed_Info_Is_Reported_By_GetInfoAsync_And_Transport_Is_Disposed_With_The_Device()
     {
         _miioTransport.Setup(x => x.SendMessageAsync(It.IsAny<string>())).Throws(new TimeoutException());
-        Action create = () => new Probe(_miioTransport.Object);
-        create.Should().Throw<TimeoutException>();
+        var device = new Probe(_miioTransport.Object);
+        _miioTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>()), Times.Never);
+
+        Action read = () => device.GetInfoAsync().GetAwaiter().GetResult();
+
+        read.Should().Throw<TimeoutException>();
+        _miioTransport.Verify(x => x.Dispose(), Times.Never);
+        device.Dispose();
         _miioTransport.Verify(x => x.Dispose(), Times.Once);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async System.Threading.Tasks.Task Info_Accepts_Objects_And_Encoded_Objects(bool encoded)
+    public async Task Info_Accepts_Objects_And_Encoded_Objects(bool encoded)
     {
         var info = System.Text.Json.Nodes.JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         if (encoded)
@@ -58,12 +68,6 @@ public class MiotFailureTests : MiioDeviceTestBase
         deviceInfo.Wifi.Rssi.Should().Be(-35);
         deviceInfo.Wifi.Frequency.Should().Be(2437);
         deviceInfo.UptimeSeconds.Should().Be(502175);
-
-        // The obsolete properties are still filled by the constructor in 3.x
-        device.Network.Ip.Should().Be("192.168.1.100");
-        device.Wifi.Rssi.Should().Be(-35);
-        device.Wifi.Freq.Should().Be(2437);
-        device.UptimeSeconds.Should().Be(502175);
     }
 
     [Theory]
@@ -72,12 +76,12 @@ public class MiotFailureTests : MiioDeviceTestBase
     [InlineData("{\"result\":[{}]}")]
     [InlineData("{\"result\":[{\"code\":\"bad\"}]}")]
     [InlineData("not-json")]
-    public void Invalid_Write_Response_Is_Contextual_And_Is_Not_Retried(string response)
+    public async Task Invalid_Write_Response_Is_Contextual_And_Is_Not_Retried(string response)
     {
         var device = new Probe(_miioTransport.Object);
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("set_properties")))).ReturnsAsync(response);
-        Action write = device.Write;
-        write.Should().Throw<InvalidOperationException>().WithMessage("*2/1*");
+        Func<Task> write = device.WriteAsync;
+        await write.Should().ThrowAsync<InvalidOperationException>().WithMessage("*2/1*");
         _miioTransport.Verify(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("set_properties"))), Times.Once);
     }
 
@@ -86,37 +90,37 @@ public class MiotFailureTests : MiioDeviceTestBase
     [InlineData("{\"result\":{}}")]
     [InlineData("{\"result\":{\"code\":\"bad\"}}")]
     [InlineData("{\"error\":{\"code\":-4003}}")]
-    public void Invalid_Action_Response_Is_Contextual_And_Is_Not_Retried(string response)
+    public async Task Invalid_Action_Response_Is_Contextual_And_Is_Not_Retried(string response)
     {
         var device = new Probe(_miioTransport.Object);
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("action")))).ReturnsAsync(response);
-        Action act = device.Act;
-        act.Should().Throw<InvalidOperationException>().WithMessage("*siid: 2, aiid: 3*");
+        Func<Task> act = device.ActAsync;
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*siid: 2, aiid: 3*");
         _miioTransport.Verify(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("action"))), Times.Once);
     }
 
     [Fact]
-    public void Failed_Property_Write_Reports_Operation_Failure()
+    public async Task Failed_Property_Write_Reports_Operation_Failure()
     {
         SetupSetProperties();
         SendResultMethod("set_properties", new { code = -4003 });
         var device = new Probe(_miioTransport.Object);
-        Action write = device.Write;
-        write.Should().Throw<InvalidOperationException>().WithMessage("*2/1*");
+        Func<Task> write = device.WriteAsync;
+        await write.Should().ThrowAsync<InvalidOperationException>().WithMessage("*2/1*");
     }
 
     [Fact]
-    public void Failed_Action_Reports_Address()
+    public async Task Failed_Action_Reports_Address()
     {
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("action")))).ReturnsAsync("{\"result\":{\"code\":-4003}}");
         var device = new Probe(_miioTransport.Object);
-        Action action = device.Act;
-        action.Should().Throw<InvalidOperationException>().WithMessage("*siid: 2, aiid: 3*");
+        Func<Task> action = device.ActAsync;
+        await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("*siid: 2, aiid: 3*");
     }
 
-    private sealed class Probe(IMiioTransport transport) : MiotGenericDevice("test", transport, 0)
+    private sealed class Probe(IMiioTransport transport) : MiotGenericDevice("test", transport)
     {
-        public void Write() => SetMiotProperty(2, 1, true);
-        public void Act() => CallMiotAction(2, 3);
+        public Task WriteAsync() => SetMiotPropertyAsync(2, 1, true);
+        public Task ActAsync() => CallMiotActionAsync(2, 3, CancellationToken.None);
     }
 }

@@ -42,7 +42,7 @@ internal static class ProtocolValueReader
 
     public static string ReadString(this JsonElement value)
     {
-        if (value.ValueKind == JsonValueKind.String) return value.GetString();
+        if (value.ValueKind == JsonValueKind.String) return value.GetString()!;
         throw new FormatException("Expected a JSON string.");
     }
 }

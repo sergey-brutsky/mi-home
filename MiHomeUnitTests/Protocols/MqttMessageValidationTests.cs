@@ -33,7 +33,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
             new MeshDeviceInfo("mesh", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
         _gateway = new Mock<MqttGatewayBase>("gateway", _miioTransport.Object, _mqttTransport.Object,
             _devicesDiscoverer.Object, _loggerFactory) { CallBase = true }.Object;
-        _gateway.DiscoverDevices();
+        _gateway.DiscoverDevicesAsync().GetAwaiter().GetResult();
     }
 
     public static TheoryData<string, string> MalformedMessages => new()
@@ -81,7 +81,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
         receive.Should().NotThrow();
         _loggerFactory.Entries.Count(x => x.Level == LogLevel.Warning).Should().BeGreaterThan(warningsBefore);
         Receive("central/report", ValidMeshReport);
-        _gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("mesh").IsTurnedOn.Should().BeTrue();
+        _gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh").IsTurnedOn.Should().BeTrue();
     }
 
     [Theory]
@@ -98,7 +98,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
         Action receive = () => Receive("central/report", report);
 
         receive.Should().NotThrow();
-        _gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("mesh").IsTurnedOn.Should().BeTrue();
+        _gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh").IsTurnedOn.Should().BeTrue();
         _loggerFactory.Entries.Should().Contain(x => x.Level == LogLevel.Warning);
     }
 
@@ -106,7 +106,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
     public void Invalid_Read_Result_Does_Not_Drop_Valid_Resources()
     {
         Receive("zigbee/send", """{"cmd":"read_rsp","did":"zigbee","results":[null,42,{"res_name":"bad","error_code":"bad"},{"res_name":"8.0.2001","value":75}]}""");
-        _gateway.GetDeviceByDid<XiaomiTemperatureHumiditySensor>("zigbee").BatteryPercent.Should().Be(75);
+        _gateway.GetDeviceById<XiaomiTemperatureHumiditySensor>("zigbee").BatteryPercent.Should().Be(75);
     }
 
     [Theory]
@@ -114,7 +114,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
     [InlineData("read_rsp", "results")]
     public void Cube_Combines_Resources_Once_Per_Message(string command, string field)
     {
-        var cube = _gateway.GetDeviceByDid<AqaraCubeSensor>("cube");
+        var cube = _gateway.GetDeviceById<AqaraCubeSensor>("cube");
         var rotations = new List<AqaraCubeSensor.CubeRotate>();
         cube.OnStatusChangedAsync += _ =>
         {
@@ -133,18 +133,18 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
     [Fact]
     public async Task Async_Handler_Can_Read_State_After_Message_Document_Is_Disposed()
     {
-        var mesh = _gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("mesh");
+        var mesh = _gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh");
         var resume = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         Task handler = null;
-        bool? previous = null;
+        var changes = new List<ValueChange<bool>>();
         bool? current = null;
-        async Task Handle(bool oldValue)
+        async Task Handle(ValueChange<bool> change)
         {
             await resume.Task;
-            previous = oldValue;
+            changes.Add(change);
             current = mesh.IsTurnedOn;
         }
-        mesh.OnStateChangeAsync += oldValue => handler = Handle(oldValue);
+        mesh.OnStateChangeAsync += change => handler = Handle(change);
 
         Receive("central/report", ValidMeshReport);
         handler.Should().NotBeNull();
@@ -152,7 +152,10 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
         resume.SetResult(true);
         await handler;
 
-        previous.Should().BeFalse();
+        changes.Should().ContainSingle();
+        changes[0].Previous.Should().BeFalse();
+        changes[0].Current.Should().BeTrue();
+        changes[0].TimestampUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         current.Should().BeTrue();
     }
 
@@ -167,7 +170,7 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
     public void Invalid_Ble_Event_Does_Not_Drop_Following_Battery_Report(string invalid)
     {
         Receive("central/report", "{\"method\":\"_async.ble_event\",\"params\":{\"dev\":{\"did\":\"ble\"},\"gwts\":1700000000,\"evt\":[" + invalid + ",{\"eid\":4106,\"edata\":\"4b\"}]}}");
-        _gateway.GetDeviceByDid<XiaomiBluetoothHygrothermograph2>("ble").BatteryPercent.Should().Be(75);
+        _gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>("ble").BatteryPercent.Should().Be(75);
         _loggerFactory.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("LumiBle"));
     }
 }

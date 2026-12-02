@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway;
@@ -48,8 +49,8 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     private const string CHARGE_PROTECTION_RES_NAME = "8.0.2031";
     private const string LED_STATE_RES_NAME = "8.0.2032";
 
-    private ZigBeeTransport _zigBeeTransport;
-    private IGateway2Writer _gateway2;
+    private ZigBeeTransport? _zigBeeTransport;
+    private IGateway2Writer? _gateway2;
     private const PlugState UnknownState = (PlugState)(-1);
     private volatile PlugState _state = UnknownState;
 
@@ -58,9 +59,9 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     public PlugState State => _state == PlugState.On ? PlugState.On : PlugState.Off;
     bool? ISwitchable.IsOn => HasKnownState ? State == PlugState.On : null;
 
-    Task ISwitchable.TurnOnAsync() => PowerOnAsync();
-    Task ISwitchable.TurnOffAsync() => PowerOffAsync();
-    Task ISwitchable.ToggleAsync() => ToggleStateAsync();
+    Task ISwitchable.TurnOnAsync(CancellationToken cancellationToken) => PowerOnAsync(cancellationToken);
+    Task ISwitchable.TurnOffAsync(CancellationToken cancellationToken) => PowerOffAsync(cancellationToken);
+    Task ISwitchable.ToggleAsync(CancellationToken cancellationToken) => ToggleStateAsync(cancellationToken);
 
     /// <summary>True after the gateway returns or reports a valid on/off state.</summary>
     public bool HasKnownState => _state != UnknownState;
@@ -101,27 +102,24 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     public byte ChipTemperature { get; private set; }
 
     /// <summary>
-    /// Raised when the plug is turned on or off, only when the state really changes. The new state is in <see cref="State"/>
+    /// Raised when the plug is turned on or off, only when the state really changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<Task> OnStateChangeAsync = () => Task.CompletedTask;
+    public event Func<ValueChange<PlugState>, Task> OnStateChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the load power, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="LoadPower"/>
+    /// Raised on every report of the load power, even if the value has not changed. The previous and the new values are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<float, Task> OnLoadPowerChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnLoadPowerChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="LinkQuality"/>
+    /// Raised on every report of the link quality, even if the value has not changed. The previous and the new values are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<byte, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="ChipTemperature"/>
+    /// Raised on every report of the chip temperature, even if the value has not changed. The previous and the new values are passed in <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<byte, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiMiSmartPowerPlugCN(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -179,130 +177,86 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
             value => ChipTemperature = checked((byte)value.GetValue<int>()));
     }
 
-    [Obsolete("Use PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOnAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void PowerOn() => RunSync(() => PowerOnAsync());
 
-    /// <inheritdoc cref="PowerOn"/>
-    public Task PowerOnAsync() => SetStateAsync(PlugState.On);
+    /// <inheritdoc cref="PowerOnAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task PowerOnAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.On, cancellationToken);
 
     /// <summary>Sets power through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown.</summary>
-    public Task SetStateConfirmedAsync(PlugState state)
+    public Task SetStateConfirmedAsync(PlugState state, CancellationToken cancellationToken = default)
     {
         if (state is not (PlugState.On or PlugState.Off))
             throw new ArgumentOutOfRangeException(nameof(state));
         if (_zigBeeTransport is null)
             throw new NotSupportedException("Confirmed power commands require a Lumi MQTT gateway.");
-        return _zigBeeTransport.SendConfirmedWriteCommandAsync(DeviceId, STATE_RES_NAME, (int)state);
+        return _zigBeeTransport.SendConfirmedWriteCommandAsync(DeviceId, STATE_RES_NAME, (int)state, cancellationToken);
     }
 
-    /// <inheritdoc cref="SetStateConfirmedAsync"/>
-    [Obsolete("Use SetStateConfirmedAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetStateConfirmedAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetStateConfirmed(PlugState state) => RunSync(() => SetStateConfirmedAsync(state));
 
-    [Obsolete("Use PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOffAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void PowerOff() => RunSync(() => PowerOffAsync());
 
-    /// <inheritdoc cref="PowerOff"/>
-    public Task PowerOffAsync() => SetStateAsync(PlugState.Off);
+    /// <inheritdoc cref="PowerOffAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task PowerOffAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.Off, cancellationToken);
 
-    [Obsolete("Use ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ToggleState() => RunSync(() => ToggleStateAsync());
 
-    /// <inheritdoc cref="ToggleState"/>
-    public Task ToggleStateAsync() => SetStateAsync(State == PlugState.On ? PlugState.Off : PlugState.On);
+    /// <inheritdoc cref="ToggleStateAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ToggleStateAsync(CancellationToken cancellationToken = default) => SetStateAsync(State == PlugState.On ? PlugState.Off : PlugState.On, cancellationToken);
 
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetPowerMemoryStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerMemoryStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerMemoryState(PowerMemoryState state) => RunSync(() => SetPowerMemoryStateAsync(state));
 
-    /// <inheritdoc cref="SetPowerMemoryState"/>
-    public Task SetPowerMemoryStateAsync(PowerMemoryState state)
+    /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendMqttWriteCommand(POWER_ON_STATE_RES_NAME, (int)state);
+            SendMqttWriteCommand(POWER_ON_STATE_RES_NAME, (int)state, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetChargeProtectionAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChargeProtectionAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetChargeProtection(ChargeProtect state) => RunSync(() => SetChargeProtectionAsync(state));
 
-    /// <inheritdoc cref="SetChargeProtection"/>
-    public Task SetChargeProtectionAsync(ChargeProtect state)
+    /// <inheritdoc cref="SetChargeProtectionAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetChargeProtectionAsync(ChargeProtect state, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendMqttWriteCommand(CHARGE_PROTECTION_RES_NAME, (int)state);
+            SendMqttWriteCommand(CHARGE_PROTECTION_RES_NAME, (int)state, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetLedStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetLedStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetLedState(LedState state) => RunSync(() => SetLedStateAsync(state));
 
-    /// <inheritdoc cref="SetLedState"/>
-    public Task SetLedStateAsync(LedState state)
+    /// <inheritdoc cref="SetLedStateAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetLedStateAsync(LedState state, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendMqttWriteCommand(LED_STATE_RES_NAME, (int)state);
+            SendMqttWriteCommand(LED_STATE_RES_NAME, (int)state, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    private async Task SetStateAsync(PlugState state)
+    private async Task SetStateAsync(PlugState state, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_gateway2 is not null)
         {
             await _gateway2.WriteAsync(DeviceId, XIAOMI_GATEWAY2_MODEL, ("status", state == PlugState.On ? "on" : "off")).ConfigureAwait(false);
             return;
         }
 
-        SendMqttWriteCommand(STATE_RES_NAME, (int)state);
+        SendMqttWriteCommand(STATE_RES_NAME, (int)state, cancellationToken);
     }
 
-    private void SendMqttWriteCommand(string resource, int value)
+    private void SendMqttWriteCommand(string resource, int value, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
             throw new NotSupportedException(_gateway2 is null
                 ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
@@ -315,8 +269,13 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     private void UpdateState(PlugState state)
     {
         var previous = State;
-        _state = state;
-        if (state != previous) RaiseEvent(nameof(OnStateChangeAsync), OnStateChangeAsync);
+        if (state == previous)
+        {
+            _state = state;
+            return;
+        }
+
+        SetAndRaise(nameof(OnStateChangeAsync), previous, () => _state = state, OnStateChangeAsync);
     }
 
     private void UpdateLoadPower(float value) => SetAndRaise(nameof(OnLoadPowerChangeAsync), LoadPower, () => LoadPower = value, OnLoadPowerChangeAsync);

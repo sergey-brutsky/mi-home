@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +21,7 @@ public class MqttHandlerFailureTests : MqttGatewayTestBase
 
     [Theory]
     [MemberData(nameof(Messages))]
-    public void Handler_Failure_Is_Not_Reported_As_Invalid_Mqtt_Data(string action, string json, string kind)
+    public async Task Handler_Failure_Is_Not_Reported_As_Invalid_Mqtt_Data(string action, string json, string kind)
     {
         Exception failure = kind switch
         {
@@ -34,7 +35,7 @@ public class MqttHandlerFailureTests : MqttGatewayTestBase
         var devices = (GatewayDevices)typeof(MqttGatewayBase).GetField("_devices",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(Gateway);
         devices.Add(device.DeviceId, device);
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
         var topic = action is "report" or "read_rsp" or "heartbeat" ? "zigbee/send" : "central/report";
         var field = topic == "zigbee/send" ? "cmd" : "method";
         var payload = "{\"" + field + "\":\"" + action + "\"," + json[1..];

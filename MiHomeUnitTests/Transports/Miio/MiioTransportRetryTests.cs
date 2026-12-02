@@ -53,14 +53,15 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Repeated_Send_Count_Limits_Datagram_Attempts()
+    public async Task Nonrepeatable_Send_Limits_Datagram_Attempts()
     {
         // Complete the hello first, then lose the command's only permitted attempt.
         await _transport.SendMessageAsync("{\"id\":60,\"method\":\"warmup\",\"params\":[]}");
         var before = _requestIds.Count;
         _answer = (_, _) => [];
-        Action send = () => _transport.SendMessageRepeated("{\"id\":61,\"method\":\"get_prop\",\"params\":[]}", 1);
-        send.Should().Throw<TimeoutException>();
+        // SendMessageRepeated was removed in 4.0: a non-repeatable method is sent exactly once by SendMessageAsync.
+        Func<Task> send = () => _transport.SendMessageAsync("{\"id\":61,\"method\":\"action\",\"params\":[]}");
+        await send.Should().ThrowAsync<TimeoutException>();
         _requestIds.Count.Should().Be(before + 1);
     }
 
@@ -122,11 +123,11 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Synchronous_Repeated_Send_Uses_Real_Transport()
+    public async Task Async_Send_Uses_Real_Transport()
     {
         _transport.Ip.Should().Be("127.0.0.1");
         _transport.Token.Should().Be(TOKEN);
-        var response = _transport.SendMessageRepeated("{\"id\":15,\"method\":\"get_prop\",\"params\":[]}", 2);
+        var response = await _transport.SendMessageAsync("{\"id\":15,\"method\":\"get_prop\",\"params\":[]}");
         JsonNode.Parse(response)["result"][0].GetValue<string>().Should().Be("ok");
     }
 
@@ -187,12 +188,12 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Answer_To_Another_Request_Is_Skipped()
+    public async Task Answer_To_Another_Request_Is_Skipped()
     {
         // A late answer to an earlier request arrives before the right one
         _answer = (attempt, id) => [id - 1, id];
 
-        var response = _transport.SendMessage("{\"id\":42,\"method\":\"get_prop\",\"params\":[]}");
+        var response = await _transport.SendMessageAsync("{\"id\":42,\"method\":\"get_prop\",\"params\":[]}");
 
         JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(42);
         _requestIds.Should().ContainSingle();

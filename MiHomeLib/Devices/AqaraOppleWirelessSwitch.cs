@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace MiHomeLib.Devices;
 
 /// <summary>Common state and protocol mapping for Aqara Opple wireless switches.</summary>
-public abstract class AqaraOppleWirelesSwitch : LumiBatteryDeviceBase
+public abstract class AqaraOppleWirelessSwitch : LumiBatteryDeviceBase
 {
     public enum ClickArg
     {
@@ -21,7 +21,7 @@ public abstract class AqaraOppleWirelesSwitch : LumiBatteryDeviceBase
     public int ShortId { get; }
 
 
-    protected AqaraOppleWirelesSwitch(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
+    private protected AqaraOppleWirelessSwitch(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
         ShortId = shortId;

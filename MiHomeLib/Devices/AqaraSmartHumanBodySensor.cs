@@ -21,10 +21,9 @@ public sealed class AqaraSmartHumanBodySensor : MotionSensorBase
     public int Lux { get; private set; }
 
     /// <summary>
-    /// Raised on every report of the illuminance, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Lux"/>
+    /// Raised on every report of the illuminance, even if the value has not changed
     /// </summary>
-    public event Func<int, Task> OnLuxChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<int>, Task> OnLuxChangeAsync = _ => Task.CompletedTask;
 
     public AqaraSmartHumanBodySensor(string deviceId, int shortId, ILoggerFactory loggerFactory)
         : this(deviceId, shortId, loggerFactory, period => new SimpleTimer(period)) { }

@@ -1,6 +1,8 @@
+using System;
 using AutoFixture;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using System.Threading.Tasks;
 using Xunit;
 using static MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2;
@@ -34,21 +36,23 @@ public class AqaraWirelessMiniSwitchCN2Tests : ProtocolDeviceTestBase
     public void Check_BatteryVoltage_Event(string data, float expected)
     {
         var sw = CreateLumiProtocolDevice<AqaraWirelessMiniSwitchCN2>(AqaraWirelessMiniSwitchCN2.LUMI_MQTT_MODEL);
-        var eventRaised = false;
-        float voltage = 0;
+        ValueChange<float>? change = null;
 
         sw.OnVoltageChangeAsync += arg =>
         {
-            arg.Should().Be(0);
-            voltage = sw.Voltage;
-            eventRaised = true;
+            change = arg;
+            sw.Voltage.Should().Be(expected);
             return Task.CompletedTask;
         };
 
-        sw.ParseData(data);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => sw.ParseData(data));
 
-        voltage.Should().Be(expected);
-        eventRaised.Should().BeTrue();
+        sw.Voltage.Should().Be(expected);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(0);
+        change.Value.Current.Should().Be(expected);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Theory]
@@ -57,28 +61,30 @@ public class AqaraWirelessMiniSwitchCN2Tests : ProtocolDeviceTestBase
     public void Check_BatteryStatus_Event(string data, BatteryStatusType expected)
     {
         var sw = CreateLumiProtocolDevice<AqaraWirelessMiniSwitchCN2>(AqaraWirelessMiniSwitchCN2.LUMI_MQTT_MODEL);
-        var eventRaised = false;
-        BatteryStatusType? status = null;
+        ValueChange<BatteryStatusType>? change = null;
 
         sw.OnBatteryStatusAsync += arg =>
         {
-            sw.BatteryStatus.Should().Be(arg);
-            status = arg;
-            eventRaised = true;
+            change = arg;
+            sw.BatteryStatus.Should().Be(arg.Current);
             return Task.CompletedTask;
         };
 
-        sw.ParseData(data);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => sw.ParseData(data));
 
-        status.Value.Should().Be(expected);
-        eventRaised.Should().BeTrue();
+        sw.BatteryStatus.Should().Be(expected);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(BatteryStatusType.Unknown);
+        change.Value.Current.Should().Be(expected);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
     [Fact]
     public void Voltage_Reports_Pass_Previous_Value_And_Keep_Repeated_Reports()
     {
         var sw = CreateLumiProtocolDevice<AqaraWirelessMiniSwitchCN2>(AqaraWirelessMiniSwitchCN2.LUMI_MQTT_MODEL);
         var previous = new System.Collections.Generic.List<float>();
-        sw.OnVoltageChangeAsync += old => { previous.Add(old); return Task.CompletedTask; };
+        sw.OnVoltageChangeAsync += change => { previous.Add(change.Previous); return Task.CompletedTask; };
         foreach (var value in new[] { 3000, 2850, 2850 })
             sw.ParseData(System.Text.Json.JsonSerializer.Serialize(new { siid = 3, piid = 2, value }));
         previous.Should().Equal(0, 3, 2.85f);

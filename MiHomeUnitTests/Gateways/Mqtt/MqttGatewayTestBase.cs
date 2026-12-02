@@ -42,6 +42,10 @@ public abstract class MqttGatewayTestBase : MqttDeviceTestBase
         _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices()).Returns([]);
         _gw = new Mock<MqttGatewayBase>(_gwDid, _miioTransport.Object, _mqttTransport.Object,
             _devicesDiscoverer.Object, _loggerFactory) { CallBase = true };
+
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The tests were written for 3.x, where that request took id 1, so ask for the information explicitly.
+        _gw.Object.GetInfoAsync().GetAwaiter().GetResult();
     }
 
     public override void Dispose()

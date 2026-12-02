@@ -11,9 +11,9 @@ namespace MiHomeLib.Devices;
 public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
 {
     private DeviceProtocol _protocol;
-    private ProtocolDeviceMap _map;
+    private ProtocolDeviceMap? _map;
 
-    protected ProtocolMappedDeviceBase(ILoggerFactory loggerFactory) : base(loggerFactory) { }
+    private protected ProtocolMappedDeviceBase(ILoggerFactory loggerFactory) : base(loggerFactory) { }
 
     private protected abstract void ConfigureProtocolMap(ProtocolDeviceMap map);
 
@@ -21,9 +21,9 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     /// Model the device reported itself with on its gateway, e.g. "lumi.sensor_magnet";
     /// null until the device is created by a gateway
     /// </summary>
-    public string Model { get; private set; }
+    public string? Model { get; private set; }
 
-    internal void InitializeProtocol(DeviceProtocol protocol, string model = null)
+    internal void InitializeProtocol(DeviceProtocol protocol, string? model = null)
     {
         _protocol = protocol;
         Model = model;
@@ -34,15 +34,15 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
         ConfigureProtocolMap(_map);
     }
 
-    internal string[] GetInitialPropertyNames() => _map.GetInitialPropertyNames();
+    internal string[] GetInitialPropertyNames() => _map!.GetInitialPropertyNames();
 
     internal string[] GetMappedKeys() => _map?.GetMappedKeys(_protocol) ?? [];
 
     internal bool UsesMiSpecBle => _map?.UsesMiSpecBle ?? false;
 
-    internal void SetInitialProperties(JsonNode[] values) => _map.SetInitialProperties(values);
+    internal void SetInitialProperties(JsonNode[] values) => _map!.SetInitialProperties(values);
 
-    internal void SetInitialProperty(string name, JsonNode value) => _map.SetInitialProperty(name, value);
+    internal void SetInitialProperty(string name, JsonNode value) => _map!.SetInitialProperty(name, value);
 
     internal bool IsInitializedFor(DeviceProtocol protocol) => _map is not null && _protocol == protocol;
 

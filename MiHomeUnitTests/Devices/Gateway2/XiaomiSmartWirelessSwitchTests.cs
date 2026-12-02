@@ -36,7 +36,6 @@ public class XiaomiSmartWirelessSwitchTests : Gateway2DeviceTestBase
 
         sensor.ParseData($"{{\"status\":\"{status}\"}}");
 
-        sensor.Status.Should().Be(status);
         actual.Should().Be(expected);
         sensor.LastClick.Should().Be(expected);
     }

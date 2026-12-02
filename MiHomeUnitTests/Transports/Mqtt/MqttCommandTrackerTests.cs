@@ -69,6 +69,33 @@ public class MqttCommandTrackerTests
     }
 
     [Fact]
+    public async Task Canceled_Token_Stops_The_Command_Before_It_Is_Sent()
+    {
+        var tracker = new MqttCommandTracker();
+        var sent = false;
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Func<Task> command = () => tracker.SendAsync(Request, _ => sent = true, TimeSpan.FromSeconds(2), cancellation.Token);
+
+        await command.Should().ThrowAsync<OperationCanceledException>();
+        sent.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Cancellation_While_Waiting_For_Acknowledgement_Stops_The_Command()
+    {
+        var tracker = new MqttCommandTracker();
+        using var cancellation = new CancellationTokenSource();
+        var command = tracker.SendAsync(Request, _ => { }, TimeSpan.FromSeconds(30), cancellation.Token);
+        cancellation.Cancel();
+
+        Func<Task> finish = () => command;
+
+        await finish.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
     public async Task Timeout_Does_Not_Repeat_Command_Or_Complete_Next_Command_With_Late_Ack()
     {
         var tracker = new MqttCommandTracker();

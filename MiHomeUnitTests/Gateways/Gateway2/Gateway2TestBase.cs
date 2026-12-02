@@ -69,7 +69,7 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
         _miioTransport = new Mock<IMiioTransport>();
         SendResultMethod(string.Empty, ["f40e1b285fes68cd"]);
 
-        _gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, _gatewaySid, 0, _loggerFactory)
+        _gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, _gatewaySid, _loggerFactory)
         {
             // keep tests fast: unanswered reads are repeated after a short wait
             ReadDeviceInterval = TimeSpan.FromMilliseconds(10),
@@ -121,18 +121,19 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
     protected void VerifyReads(string sid, int times) =>
         _messageTransport.Verify(x => x.SendRead(sid), Times.Exactly(times));
 
-    public static TheoryData<bool, string, int, Func<XiaomiGateway2, bool, Task<int>>, object[]> IntGetters => new()
+    // 4.0 has no synchronous getters, so every case calls the only (async) implementation.
+    public static TheoryData<string, int, Func<XiaomiGateway2, Task<int>>, object[]> IntGetters => new()
     {
-        { false, "wait time", 15, (gw, a) => Call(a, gw.GetArmingWaitTime, gw.GetArmingWaitTimeAsync), ["get_arm_wait_time", Array.Empty<object>()] },
-        { true, "wait time", 30, (gw, a) => Call(a, gw.GetArmingWaitTime, gw.GetArmingWaitTimeAsync), ["get_arm_wait_time", Array.Empty<object>()] },
-        { false, "off time", 15, (gw, a) => Call(a, gw.GetArmingOffTime, gw.GetArmingOffTimeAsync), ["get_device_prop", new object[] { "lumi.0", "alarm_time_len" }] },
-        { true, "off time", 30, (gw, a) => Call(a, gw.GetArmingOffTime, gw.GetArmingOffTimeAsync), ["get_device_prop", new object[] { "lumi.0", "alarm_time_len" }] },
-        { false, "blinking time", 15, (gw, a) => Call(a, gw.GetArmingBlinkingTime, gw.GetArmingBlinkingTimeAsync), ["get_device_prop", new object[] { "lumi.0", "en_alarm_light" }] },
-        { true, "blinking time", 30, (gw, a) => Call(a, gw.GetArmingBlinkingTime, gw.GetArmingBlinkingTimeAsync), ["get_device_prop", new object[] { "lumi.0", "en_alarm_light" }] },
-        { false, "volume", 10, (gw, a) => Call(a, gw.GetArmingVolume, gw.GetArmingVolumeAsync), ["get_alarming_volume", Array.Empty<object>()] },
-        { true, "volume", 20, (gw, a) => Call(a, gw.GetArmingVolume, gw.GetArmingVolumeAsync), ["get_alarming_volume", Array.Empty<object>()] },
-        { false, "last triggered", 1609150074, (gw, a) => Call(a, gw.GetArmingLastTimeTriggeredTimestamp, gw.GetArmingLastTimeTriggeredTimestampAsync), ["get_arming_time", Array.Empty<object>()] },
-        { true, "last triggered", 1609150074, (gw, a) => Call(a, gw.GetArmingLastTimeTriggeredTimestamp, gw.GetArmingLastTimeTriggeredTimestampAsync), ["get_arming_time", Array.Empty<object>()] },
+        { "wait time", 15, gw => gw.GetArmingWaitTimeAsync(), ["get_arm_wait_time", Array.Empty<object>()] },
+        { "wait time", 30, gw => gw.GetArmingWaitTimeAsync(), ["get_arm_wait_time", Array.Empty<object>()] },
+        { "off time", 15, gw => gw.GetArmingOffTimeAsync(), ["get_device_prop", new object[] { "lumi.0", "alarm_time_len" }] },
+        { "off time", 30, gw => gw.GetArmingOffTimeAsync(), ["get_device_prop", new object[] { "lumi.0", "alarm_time_len" }] },
+        { "blinking time", 15, gw => gw.GetArmingBlinkingTimeAsync(), ["get_device_prop", new object[] { "lumi.0", "en_alarm_light" }] },
+        { "blinking time", 30, gw => gw.GetArmingBlinkingTimeAsync(), ["get_device_prop", new object[] { "lumi.0", "en_alarm_light" }] },
+        { "volume", 10, gw => gw.GetArmingVolumeAsync(), ["get_alarming_volume", Array.Empty<object>()] },
+        { "volume", 20, gw => gw.GetArmingVolumeAsync(), ["get_alarming_volume", Array.Empty<object>()] },
+        { "last triggered", 1609150074, gw => gw.GetArmingLastTimeTriggeredTimestampAsync(), ["get_arming_time", Array.Empty<object>()] },
+        { "last triggered", 1609150074, gw => gw.GetArmingLastTimeTriggeredTimestampAsync(), ["get_arming_time", Array.Empty<object>()] },
     };
 
     protected void VerifySetDeviceProp(object @params) =>

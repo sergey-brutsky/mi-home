@@ -27,7 +27,7 @@ internal static class MiioResponseReader
         {
             try
             {
-                using var nested = JsonDocument.Parse(value.GetString());
+                using var nested = JsonDocument.Parse(value.GetString()!);
                 if (nested.RootElement.ValueKind == JsonValueKind.Object) return nested.RootElement.Clone();
             }
             catch (JsonException exception)
@@ -50,7 +50,7 @@ internal static class MiioResponseReader
         var value = Property(parent, name, operation);
         if (value.ValueKind != JsonValueKind.String)
             throw new InvalidOperationException($"{operation}: expected a string.");
-        return value.GetString();
+        return value.GetString()!;
     }
 
     public static bool OnOff(string value) => value switch

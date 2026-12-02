@@ -6,6 +6,7 @@ using MiHomeLib.Protocols;
 using MiHomeLib.MqttGateway;
 using System;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -34,14 +35,14 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     private const int CLICK_SIID = 8;
     private const int CLICK_EIID = 1;
 
-    private IMqttTransport _mqttTransport;
+    private IMqttTransport? _mqttTransport;
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
     bool? ISwitchable.IsOn => IsTurnedOn;
 
-    Task ISwitchable.TurnOnAsync() => TurnOnAsync();
-    Task ISwitchable.TurnOffAsync() => TurnOffAsync();
-    Task ISwitchable.ToggleAsync() => ToggleAsync();
+    Task ISwitchable.TurnOnAsync(CancellationToken cancellationToken) => TurnOnAsync(cancellationToken);
+    Task ISwitchable.TurnOffAsync(CancellationToken cancellationToken) => TurnOffAsync(cancellationToken);
+    Task ISwitchable.ToggleAsync(CancellationToken cancellationToken) => ToggleAsync(cancellationToken);
 
     public XiaomiMeshWallSwitchSingleOpen(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -59,8 +60,9 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
         map.LumiMeshMiSpecEvent(CLICK_SIID, CLICK_EIID, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync));
     }
 
-    private void SetProperty(int siid, int piid, object value)
+    private void SetProperty(int siid, int piid, object value, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_mqttTransport is null)
             throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
         _mqttTransport.Publish("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
@@ -89,9 +91,9 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     public bool IsTurnedOn { get; private set; }
 
     /// <summary>
-    /// Raised on every state report, including unchanged values. Passes the previous state; the new state is in IsTurnedOn.
+    /// Raised on every state report, including unchanged values; the previous and the new states are passed in <see cref="ValueChange{T}"/>.
     /// </summary>
-    public event Func<bool, Task> OnStateChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<bool>, Task> OnStateChangeAsync = (_) => Task.CompletedTask;
 
     /// <summary>
     /// Physical click on the switch button
@@ -104,131 +106,83 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     public bool IsIndicatorLightEnabled { get; private set; }
 
     /// <summary>
-    /// Raised on every indicator report, including unchanged values. Passes the previous state; the new state is in IsIndicatorLightEnabled.
+    /// Raised on every indicator report, including unchanged values; the previous and the new states are passed in <see cref="ValueChange{T}"/>.
     /// </summary>
-    public event Func<bool, Task> OnIndicatorLightChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<bool>, Task> OnIndicatorLightChangeAsync = (_) => Task.CompletedTask;
 
-    /// <summary>
-    /// Turn the switch on
-    /// </summary>
-    [Obsolete("Use TurnOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOn() => RunSync(() => TurnOnAsync());
 
-    /// <inheritdoc cref="TurnOn"/>
-    public Task TurnOnAsync()
+    /// <inheritdoc cref="TurnOnAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOnAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(SWITCH_SIID, ON_PIID, true);
+            SetProperty(SWITCH_SIID, ON_PIID, true, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Turn the switch off
-    /// </summary>
-    [Obsolete("Use TurnOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOff() => RunSync(() => TurnOffAsync());
 
-    /// <inheritdoc cref="TurnOff"/>
-    public Task TurnOffAsync()
+    /// <inheritdoc cref="TurnOffAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOffAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(SWITCH_SIID, ON_PIID, false);
+            SetProperty(SWITCH_SIID, ON_PIID, false, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Toggle the switch state through the toggle service (write-only property, value 1)
-    /// </summary>
-    [Obsolete("Use ToggleAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void Toggle() => RunSync(() => ToggleAsync());
 
-    /// <inheritdoc cref="Toggle"/>
-    public Task ToggleAsync()
+    /// <inheritdoc cref="ToggleAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ToggleAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE);
+            SetProperty(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Wired and wireless mode: wireless only disables the physical wall switch
-    /// </summary>
-    [Obsolete("Use SetModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetMode(WirelessMode mode) => RunSync(() => SetModeAsync(mode));
 
-    /// <inheritdoc cref="SetMode"/>
-    public Task SetModeAsync(WirelessMode mode)
+    /// <inheritdoc cref="SetModeAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetModeAsync(WirelessMode mode, CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(SWITCH_SIID, MODE_PIID, (int)mode);
+            SetProperty(SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Turn the indicator light on or off
-    /// </summary>
-    [Obsolete("Use SetIndicatorLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetIndicatorLightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetIndicatorLight(bool enabled) => RunSync(() => SetIndicatorLightAsync(enabled));
 
-    /// <inheritdoc cref="SetIndicatorLight"/>
-    public Task SetIndicatorLightAsync(bool enabled)
+    /// <inheritdoc cref="SetIndicatorLightAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(INDICATOR_SIID, INDICATOR_PIID, enabled);
+            SetProperty(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Set the value of the power-change service (write-only)
-    /// </summary>
-    [Obsolete("Use SetPowerChangeValueAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerChangeValueAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerChangeValue(PowerChangeValue value) => RunSync(() => SetPowerChangeValueAsync(value));
 
-    /// <inheritdoc cref="SetPowerChangeValue"/>
-    public Task SetPowerChangeValueAsync(PowerChangeValue value)
+    /// <inheritdoc cref="SetPowerChangeValueAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default)
     {
         try
         {
-            SetProperty(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value);
+            SetProperty(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }

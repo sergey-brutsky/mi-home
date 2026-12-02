@@ -17,16 +17,16 @@ internal sealed class UdpTransport : IGateway2Transport
     private readonly Microsoft.Extensions.Logging.ILogger _logger;
     private readonly Task _receiveTask;
     private int _disposed;
-    public string Token { get; set; }
+    public string? Token { get; set; }
     internal Task Completion => _receiveTask;
     internal TimeSpan ReceiveErrorDelay { get; set; } = TimeSpan.FromSeconds(1);
     internal Func<Task<UdpReceiveResult>> Receive { get; set; }
 
     public UdpTransport(string multicastAddress = "224.0.0.50", int serverPort = 9898,
-        Microsoft.Extensions.Logging.ILoggerFactory loggerFactory = null)
+        Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null)
         : this(CreateSocket(multicastAddress, serverPort), new IPEndPoint(IPAddress.Parse(multicastAddress), serverPort), loggerFactory) { }
 
-    internal UdpTransport(UdpClient socket, IPEndPoint destination, Microsoft.Extensions.Logging.ILoggerFactory loggerFactory)
+    internal UdpTransport(UdpClient socket, IPEndPoint destination, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory)
     {
         _udpClient = socket;
         _destination = destination;
@@ -92,7 +92,7 @@ internal sealed class UdpTransport : IGateway2Transport
     public void SendRead(string sid) => Send(ReadMessage(sid));
 
     public void SendWrite(string sid, string model, string gatewayPassword, params (string Key, string Value)[] data) =>
-        Send(WriteMessage(sid, model, Gateway2KeyBuilder.BuildKey(Token, gatewayPassword).ToHex(), data));
+        Send(WriteMessage(sid, model, Gateway2KeyBuilder.BuildKey(Token!, gatewayPassword).ToHex(), data));
 
     internal static JsonObject DiscoverMessage() => new() { ["cmd"] = "get_id_list" };
 
@@ -113,7 +113,7 @@ internal sealed class UdpTransport : IGateway2Transport
         _udpClient.Send(buffer, buffer.Length, _destination);
     }
 
-    public event Action<string> OnMessageReceived;
+    public event Action<string> OnMessageReceived = _ => { };
 
     public void Dispose()
     {

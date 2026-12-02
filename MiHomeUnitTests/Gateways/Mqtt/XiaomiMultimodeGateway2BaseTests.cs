@@ -5,6 +5,7 @@ using Moq;
 using FluentAssertions;
 using MiHomeLib.MqttGateway;
 using System;
+using System.Threading.Tasks;
 
 namespace MiHomeUnitTests.Gateways.Mqtt;
 
@@ -17,11 +18,19 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
 
     public XiaomiMultimodeGateway2BaseTests()
     {
-        _gw = new Mock<MultimodeGateway2Base>(GW_DID, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object);        
+        _gw = new Mock<MultimodeGateway2Base>(GW_DID, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object)
+        {
+            // GetInfoAsync is virtual, so the base implementation has to run for the explicit initialization below.
+            CallBase = true
+        };
+
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The tests were written for 3.x, where that request took id 1, so ask for the information explicitly.
+        _gw.Object.GetInfoAsync().GetAwaiter().GetResult();
     }
 
     [Fact]
-    public void Get_AccessMode_Returns_Correct_Network_Mode()
+    public async Task Get_AccessMode_Returns_Correct_Network_Mode()
     {
         // Arrange
         var expected = MultimodeGateway2Base.AccessModeValue.Wireless2G;
@@ -29,7 +38,7 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
         SetupGetProperties((2, 1, GW_DID, expected));
 
         // Act
-        var accessMode = _gw.Object.GetAccessMode();
+        var accessMode = await _gw.Object.GetAccessModeAsync();
 
         // Assert
         VerifyGetProperties(2, 1, GW_DID);
@@ -37,27 +46,27 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_AccessMode_Should_Setup_Correct_Access_Mode()
+    public async Task Set_AccessMode_Should_Setup_Correct_Access_Mode()
     {
         // Arrange
         var expected = MultimodeGateway2Base.AccessModeValue.Wireless5G;
         SetupSetProperties();
 
         // Act
-        _gw.Object.SetAccessMode(expected);
+        await _gw.Object.SetAccessModeAsync(expected);
 
         // Assert
         VerifySetProperties(2, 1, GW_DID, (int)expected, 2);
     }
 
     [Fact]
-    public void Get_DoNotDisturbModeEnabled_Returns_Correct_DoNotDisturbMode_Mode()
+    public async Task Get_DoNotDisturbModeEnabled_Returns_Correct_DoNotDisturbMode_Mode()
     {
         // Arrange
         SetupGetProperties((6, 1, GW_DID, 0));
 
         // Act
-        var enabled = _gw.Object.GetDoNotDisturbModeEnabled();
+        var enabled = await _gw.Object.GetDoNotDisturbModeEnabledAsync();
 
         // Assert
         VerifyGetProperties(6, 1, GW_DID);
@@ -65,21 +74,21 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_DoNotDisturbModeEnabled_Should_Setup_Correct_DoNotDisturb_Mode()
+    public async Task Set_DoNotDisturbModeEnabled_Should_Setup_Correct_DoNotDisturb_Mode()
     {
         // Arrange
         var expected = 1;
         SetupSetProperties();
 
         // Act
-        _gw.Object.SetDoNotDisturbModeEnabled(true);
+        await _gw.Object.SetDoNotDisturbModeEnabledAsync(true);
 
         // Assert
         VerifySetProperties(6, 1, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Get_DoNotDisturbEffectiveTime_Returns_Correct_DoNotDisturbEffectiveTime()
+    public async Task Get_DoNotDisturbEffectiveTime_Returns_Correct_DoNotDisturbEffectiveTime()
     {
         // Arrange
         var (expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute) = ((ushort)23, (ushort)05, (ushort)08, (ushort)10);
@@ -88,7 +97,7 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
         SetupGetProperties((6, 2, GW_DID, str));
 
         // Act
-        var (startHour, startMinute, endHour, endMinute) = _gw.Object.GetDoNotDisturbEffectiveTime();
+        var (startHour, startMinute, endHour, endMinute) = await _gw.Object.GetDoNotDisturbEffectiveTimeAsync();
 
         // Assert
         VerifyGetProperties(6, 2, GW_DID);
@@ -99,7 +108,7 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_DoNotDisturb_EffectiveTime_Should_Work_As_Expected()
+    public async Task Set_Correct_DoNotDisturb_EffectiveTime_Should_Work_As_Expected()
     {
         // Arrange
         var (expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute) = ((ushort)23, (ushort)05, (ushort)08, (ushort)10);
@@ -107,7 +116,7 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
         SetupSetProperties();
 
         // Act
-        _gw.Object.SetDoNotDisturbEffectiveTime((expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute));
+        await _gw.Object.SetDoNotDisturbEffectiveTimeAsync((expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute));
 
         // Assert
         VerifySetProperties(6, 2, GW_DID, expected, 2);
@@ -118,17 +127,17 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     [InlineData(23, 60, 08, 10)]
     [InlineData(23, 05, 30, 10)]
     [InlineData(23, 05, 08, 65)]
-    public void Set_InCorrect_EffectiveTime_Should_Throw_Exception(ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)
+    public async Task Set_InCorrect_EffectiveTime_Should_Throw_Exception(ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)
     {
         // Act
-        _gw
+        await _gw
             .Object
-            .Invoking(x => x.SetDoNotDisturbEffectiveTime((startHour, startMinute, endHour, endMinute)))
-            .Should().Throw<ArgumentOutOfRangeException>();
+            .Awaiting(x => x.SetDoNotDisturbEffectiveTimeAsync((startHour, startMinute, endHour, endMinute)))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_Led_Brightness_Should_Return_Correct_Brightness_Value()
+    public async Task Get_Led_Brightness_Should_Return_Correct_Brightness_Value()
     {
         // Arrange
         ushort expected = 55;
@@ -136,7 +145,7 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
         SetupGetProperties((6, 3, GW_DID, expected));
 
         // Act
-        var ledBrightness = _gw.Object.GetLedIndicatorBrightness();
+        var ledBrightness = await _gw.Object.GetLedIndicatorBrightnessAsync();
 
         // Assert
         VerifyGetProperties(6, 3, GW_DID);
@@ -144,37 +153,37 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_Led_Brightness_Should_Work_As_Expected()
+    public async Task Set_Correct_Led_Brightness_Should_Work_As_Expected()
     {
         // Arrange
         ushort expected = 60;
         SetupSetProperties();
 
         // Act
-        _gw.Object.SetLedIndicatorBrightness(expected);
+        await _gw.Object.SetLedIndicatorBrightnessAsync(expected);
 
         // Assert
         VerifySetProperties(6, 3, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Set_Incorrect_Led_Brightness_Should_Throw_Exceptions()
+    public async Task Set_Incorrect_Led_Brightness_Should_Throw_Exceptions()
     {
         // Act
-        _gw
+        await _gw
             .Object
-            .Invoking(x => x.SetLedIndicatorBrightness(150))
-            .Should().Throw<ArgumentOutOfRangeException>();
+            .Awaiting(x => x.SetLedIndicatorBrightnessAsync(150))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>();
     }
     
     [Fact]
-    public void Get_AccidentalDeletionEnabled_Should_Return_Correct_Value()
+    public async Task Get_AccidentalDeletionEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((7, 1, GW_DID, 1));
 
         // Act
-        var accidentalDeletion = _gw.Object.GetAccidentalDeletionEnabled();
+        var accidentalDeletion = await _gw.Object.GetAccidentalDeletionEnabledAsync();
 
         // Assert
         VerifyGetProperties(7, 1, GW_DID);
@@ -182,14 +191,14 @@ public class XiaomiMultimodeGateway2BaseTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Accidental_Deletion_Should_Work_As_Expected()
+    public async Task Set_Accidental_Deletion_Should_Work_As_Expected()
     {
         // Arrange
         var expected = 0;
         SetupSetProperties();
 
         // Act
-        _gw.Object.SetAccidentalDeletionEnabled(false);
+        await _gw.Object.SetAccidentalDeletionEnabledAsync(false);
 
         // Assert
         VerifySetProperties(7, 1, GW_DID, expected, 2);

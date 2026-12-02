@@ -29,7 +29,7 @@ namespace MiHomeUnitTests.Gateways.Mqtt;
 public class MqttGatewayCommandTests : MqttGatewayTestBase
 {
     [Fact]
-    public void PropertiesChanged_Reaches_Miot_Ble_Device()
+    public async Task PropertiesChanged_Reaches_Miot_Ble_Device()
     {
         // Arrange: MJWSD05MMC is discovered as a BLE device and reports in miot format
         var did = _fixture.Create<string>();
@@ -53,7 +53,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
         };
 
         // Act: same envelope as central/report properties_changed in the gateway logs
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
             $"{{\"id\":1,\"_to\":128,\"type\":16,\"method\":\"properties_changed\",\"params\":[{{\"did\":\"{did}\",\"siid\":3,\"piid\":1001,\"value\":21.5}}]}}");
@@ -65,7 +65,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void PropertiesChanged_Unknown_Did_Does_Not_Drop_Rest_Of_Batch()
+    public async Task PropertiesChanged_Unknown_Did_Does_Not_Drop_Rest_Of_Batch()
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -81,7 +81,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
             return Task.CompletedTask;
         };
 
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Act: one message carries a device the library doesn't know first, then a known one
         _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
@@ -95,16 +95,16 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void UnifiedTemperatureHumiditySensor_UsesLumiMqttAdapter()
+    public async Task UnifiedTemperatureHumiditySensor_UsesLumiMqttAdapter()
     {
         var did = _fixture.Create<string>();
         SetupZigBeeDevices([
             (did, UnifiedTemperatureHumiditySensor.LUMI_MQTT_MODEL, [2363, 2902, 95]),
         ]);
 
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
-        var sensor = Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(did);
+        var sensor = Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(did);
         sensor.Should().NotBeNull();
         sensor.Temperature.Should().Be(23.63f);
         sensor.Humidity.Should().Be(29.02f);
@@ -131,7 +131,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
         float reportedTemperature = 0;
         sensor.OnTemperatureChangeAsync += value =>
         {
-            reportedTemperature = value;
+            reportedTemperature = value.Previous;
             return Task.CompletedTask;
         };
 
@@ -142,16 +142,16 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void ZigbeeReadResponse_Updates_Device_And_Skips_Errors()
+    public async Task ZigbeeReadResponse_Updates_Device_And_Skips_Errors()
     {
         var did = _fixture.Create<string>();
         SetupZigBeeDevices([
             (did, UnifiedTemperatureHumiditySensor.LUMI_MQTT_MODEL, [2363, 2902, 95]),
         ]);
-        Gateway.DiscoverDevices();
-        var sensor = Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(did);
+        await Gateway.DiscoverDevicesAsync();
+        var sensor = Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(did);
         float? oldTemperature = null;
-        sensor.OnTemperatureChangeAsync += x => { oldTemperature = x; return Task.CompletedTask; };
+        sensor.OnTemperatureChangeAsync += x => { oldTemperature = x.Previous; return Task.CompletedTask; };
 
         // Same shape as the gateway sends it: one result with a value, one the device does not support
         _mqttTransport.Raise(x => x.OnMessageReceived += null, "zigbee/send",
@@ -166,10 +166,10 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void ZigbeeReadResponse_About_The_Gateway_Itself_Is_Not_A_Warning()
+    public async Task ZigbeeReadResponse_About_The_Gateway_Itself_Is_Not_A_Warning()
     {
         SetupZigBeeDevices([]);
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         _mqttTransport.Raise(x => x.OnMessageReceived += null, "zigbee/send",
             "{\"cmd\":\"read_rsp\",\"id\":350,\"did\":\"lumi.0\",\"time\":1794564562637," +
@@ -179,16 +179,16 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void UnifiedAqaraTemperatureHumiditySensor_UsesLumiMqttAdapter()
+    public async Task UnifiedAqaraTemperatureHumiditySensor_UsesLumiMqttAdapter()
     {
         var did = _fixture.Create<string>();
         SetupZigBeeDevices([
             (did, UnifiedAqaraTemperatureHumiditySensor.LUMI_MQTT_MODEL, [99120, 2363, 2902, 3025, 95, 180, 34]),
         ]);
 
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
-        var sensor = Gateway.GetDeviceByDid<UnifiedAqaraTemperatureHumiditySensor>(did);
+        var sensor = Gateway.GetDeviceById<UnifiedAqaraTemperatureHumiditySensor>(did);
         sensor.Should().NotBeNull();
         sensor.Temperature.Should().Be(23.63f);
         sensor.Humidity.Should().Be(29.02f);
@@ -197,7 +197,7 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
         float reportedPressure = 0;
         sensor.OnPressureChangeAsync += value =>
         {
-            reportedPressure = value;
+            reportedPressure = value.Previous;
             return Task.CompletedTask;
         };
 
@@ -208,19 +208,15 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Theory]
-    [InlineData(false, 1, true)]
-    [InlineData(false, 0, false)]
-    [InlineData(true, 1, true)]
-    [InlineData(true, 0, false)]
-    public async Task Get_AccidentalDeletionEnabled_Should_Return_Correct_Value(bool isAsync, int value, bool expected)
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public async Task Get_AccidentalDeletionEnabled_Should_Return_Correct_Value(int value, bool expected)
     {
         // Arrange
         SetupGetProperties((7, 1, _gwDid, value));
 
         // Act
-        var accidentalDeletion = isAsync
-            ? await Gateway.GetAccidentalDeletionEnabledAsync()
-            : Gateway.GetAccidentalDeletionEnabled();
+        var accidentalDeletion = await Gateway.GetAccidentalDeletionEnabledAsync();
 
         // Assert
         VerifyGetProperties(7, 1, _gwDid);
@@ -228,18 +224,15 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
     }
 
     [Theory]
-    [InlineData(false, false, 0)]
-    [InlineData(false, true, 1)]
-    [InlineData(true, false, 0)]
-    [InlineData(true, true, 1)]
-    public async Task Set_Accidental_Deletion_Should_Work_As_Expected(bool isAsync, bool value, int expected)
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task Set_Accidental_Deletion_Should_Work_As_Expected(bool value, int expected)
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        if (isAsync) await Gateway.SetAccidentalDeletionEnabledAsync(value);
-        else Gateway.SetAccidentalDeletionEnabled(value);
+        await Gateway.SetAccidentalDeletionEnabledAsync(value);
 
         // Assert
         VerifySetProperties(7, 1, _gwDid, expected, 2);
@@ -303,17 +296,6 @@ public class MqttGatewayCommandTests : MqttGatewayTestBase
         info.Network.Mask.Should().Be(expectedMask);
         info.Network.Gateway.Should().Be(expectedGw);
 
-        // The obsolete properties are still filled by the constructor in 3.x
-        Gateway.UptimeSeconds.Should().Be(expectedUptime);
-        Gateway.MiioVersion.Should().Be(expectedMiioVersion);
-        Gateway.Mac.Should().Be(expectedMac);
-        Gateway.FirmwareVersion.Should().Be(expectedFirmwareVersion);
-        Gateway.Hardware.Should().Be(expectedHardwareVersion);
-        Gateway.Wifi.Ssid.Should().Be(expectedSsid);
-        Gateway.Wifi.Bssid.Should().Be(expectedBssid);
-        Gateway.Wifi.Rssi.Should().Be(expectedRssi);
-        Gateway.Network.Ip.Should().Be(expectedLocalIp);
-        Gateway.Network.Mask.Should().Be(expectedMask);
-        Gateway.Network.Gateway.Should().Be(expectedGw);
+        // 4.0 removed the constructor-filled gateway properties: GetInfoAsync is the only source.
     }
 }

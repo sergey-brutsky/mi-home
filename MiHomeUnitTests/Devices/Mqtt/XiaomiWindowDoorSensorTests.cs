@@ -7,6 +7,7 @@ using AutoFixture;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 using ContactState = MiHomeLib.Devices.WindowDoorSensorBase.DoorWindowContactState;
@@ -49,7 +50,7 @@ public class XiaomiWindowDoorSensorTests : ProtocolDeviceTestBase
     {
         var sensor = CreateLumiProtocolDevice<WindowDoorSensorBase>(model);
         var raised = new List<string>();
-        sensor.OnContactChangedAsync += () => { raised.Add("contact"); return Task.CompletedTask; };
+        sensor.OnContactChangedAsync += _ => { raised.Add("contact"); return Task.CompletedTask; };
         sensor.OnOpenAsync += () => { raised.Add("open"); return Task.CompletedTask; };
         sensor.OnCloseAsync += () => { raised.Add("close"); return Task.CompletedTask; };
 
@@ -57,7 +58,24 @@ public class XiaomiWindowDoorSensorTests : ProtocolDeviceTestBase
 
         raised.Should().Equal(expectedStatus, "contact");
         sensor.Contact.Should().Be(expected);
-        sensor.Status.Should().Be(expectedStatus);
+    }
+
+    [Fact]
+    public void Contact_Change_Passes_ValueChange_With_Reception_Time()
+    {
+        var sensor = CreateLumiProtocolDevice<XiaomiWindowDoorSensor>(XiaomiWindowDoorSensor.LUMI_MQTT_MODEL);
+        sensor.ParseData(CLOSED);
+        ValueChange<ContactState>? change = null;
+        sensor.OnContactChangedAsync += value => { change = value; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+
+        MessageReception.Run(receivedAt, () => sensor.ParseData(OPENED));
+
+        sensor.Contact.Should().Be(ContactState.Opened);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(ContactState.Closed);
+        change.Value.Current.Should().Be(ContactState.Opened);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]

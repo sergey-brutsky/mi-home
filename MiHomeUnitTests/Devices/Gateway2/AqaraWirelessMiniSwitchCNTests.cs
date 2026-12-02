@@ -40,7 +40,6 @@ public class AqaraWirelessMiniSwitchCNTests : Gateway2DeviceTestBase
         Parse(new() { { "status", status } });
 
         raised.Should().Equal(expected);
-        _switch.Status.Should().Be(status);
         _switch.LastClick.Should().Be(expected);
     }
 

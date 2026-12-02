@@ -6,6 +6,7 @@ using FluentAssertions;
 using AutoFixture;
 using MiHomeLib;
 using System;
+using System.Threading.Tasks;
 
 namespace MiHomeUnitTests.Devices.Miio;
 
@@ -20,7 +21,8 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
 
         SetupMiioInfo();
 
-        _plug = new XiaomiSmartPlug2Euro(_miioTransport.Object);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        _plug = Initialize(new XiaomiSmartPlug2Euro(_miioTransport.Object));
     }
 
     [Fact]
@@ -34,13 +36,13 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetPowerState_Should_Return_Correct_Value()
+    public async Task GetPowerState_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((2, 1, true));
 
         // Act
-        var turnedOn = _plug.GetPowerState();
+        var turnedOn = await _plug.GetPowerStateAsync();
 
         // Assert
         VerifyGetProperties(2, 1, "2-1");
@@ -48,20 +50,20 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void TurnOn_Should_Work_As_Expected()
+    public async Task TurnOn_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.TurnOn();
+        await _plug.TurnOnAsync();
 
         // Assert
         VerifySetProperties(2, 1, true);
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task Async_Pairs_Send_The_Same_Requests_As_Sync_Members()
+    public async System.Threading.Tasks.Task Async_Members_Send_Expected_Requests()
     {
         SetupGetProperties((2, 1, true));
         SetupSetProperties();
@@ -74,50 +76,48 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task Async_Setter_Validates_Like_The_Property()
+    public async System.Threading.Tasks.Task Async_Setter_Validates_Threshold()
     {
         var setAsync = () => _plug.SetChargingProtectionPowerThresholdAsync(1);
-        var set = () => _plug.SetChargingProtectionPowerThreshold(1);
 
         await setAsync.Should().ThrowAsync<ArgumentOutOfRangeException>();
-        set.Should().Throw<ArgumentOutOfRangeException>("the property wraps the asynchronous setter and keeps its exception");
     }
 
     [Fact]
-    public void TurnOff_Should_Work_As_Expected()
+    public async Task TurnOff_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.TurnOff();
+        await _plug.TurnOffAsync();
 
         // Assert
         VerifySetProperties(2, 1, false);
     }
 
     [Fact]
-    public void TogglePower_Should_Work_As_Expected()
+    public async Task TogglePower_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _plug.TogglePower();
+        await _plug.TogglePowerAsync();
 
         // Assert
         VerifyCallAction(2, 1);
     }
 
     [Fact]
-    public void Get_DefaultPowerOnState_Should_Return_Correct_State()
+    public async Task Get_DefaultPowerOnState_Should_Return_Correct_State()
     {
         // Arrange
         var expected = (byte)(_fixture.Create<byte>() % 3);
         SetupGetProperties((2, 2, expected));
 
         // Act
-        var defaultPowerOnState = _plug.GetDefaultPowerOnState();
+        var defaultPowerOnState = await _plug.GetDefaultPowerOnStateAsync();
 
         // Assert
         VerifyGetProperties(2, 2);
@@ -125,28 +125,28 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_DefaultPowerOnState_Should_Work_As_Expected()
+    public async Task Set_DefaultPowerOnState_Should_Work_As_Expected()
     {
         // Arrange
         var expected = XiaomiSmartPlug2Euro.PowerOnState.TurnOffPower;
         SetupSetProperties();
 
         // Act
-        _plug.SetDefaultPowerOnState(expected);
+        await _plug.SetDefaultPowerOnStateAsync(expected);
 
         // Assert
         VerifySetProperties(2, 2, (byte)expected);
     }
 
     [Fact]
-    public void Get_DeviceFaultState_Should_Return_Correct_State()
+    public async Task Get_DeviceFaultState_Should_Return_Correct_State()
     {
         // Arrange
         var expected = (byte)(_fixture.Create<byte>() % 3);
         SetupGetProperties((2, 3, expected));
 
         // Act
-        var deviceFaultState = _plug.GetDeviceFaultState();
+        var deviceFaultState = await _plug.GetDeviceFaultStateAsync();
 
         // Assert
         VerifyGetProperties(2, 3);
@@ -154,13 +154,13 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_ChargingProtectionEnabled_Should_Return_Correct_State()
+    public async Task Get_ChargingProtectionEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((4, 1, false));
 
         // Act
-        var state = _plug.GetChargingProtectionEnabled();
+        var state = await _plug.GetChargingProtectionEnabledAsync();
 
         // Assert
         VerifyGetProperties(4, 1);
@@ -168,27 +168,27 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_ChargingProtectionEnabled_Should_Work_As_Expected()
+    public async Task Set_ChargingProtectionEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetChargingProtectionEnabled(true);
+        await _plug.SetChargingProtectionEnabledAsync(true);
 
         // Assert
         VerifySetProperties(4, 1, true);
     }
 
     [Fact]
-    public void Get_ChargingProtectionPowerThreshold_Should_Return_Correct_State()
+    public async Task Get_ChargingProtectionPowerThreshold_Should_Return_Correct_State()
     {
         // Arrange
         ushort expected = 10;
         SetupGetProperties((4, 2, expected));
 
         // Act
-        var threshold = _plug.GetChargingProtectionPowerThreshold();
+        var threshold = await _plug.GetChargingProtectionPowerThresholdAsync();
 
         // Assert
         VerifyGetProperties(4, 2);
@@ -196,42 +196,42 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_ChargingProtectionPowerThreshold_Should_Work_As_Expected()
+    public async Task Set_ChargingProtectionPowerThreshold_Should_Work_As_Expected()
     {
         // Arrange
         ushort expected = 20;
         SetupSetProperties();
 
         // Act
-        _plug.SetChargingProtectionPowerThreshold(expected);
+        await _plug.SetChargingProtectionPowerThresholdAsync(expected);
 
         // Assert
         VerifySetProperties(4, 2, expected);
     }
 
     [Fact]
-    public void Set_Incorrect_ChargingProtectionPowerThreshold_Should_Throw_Exception()
+    public async Task Set_Incorrect_ChargingProtectionPowerThreshold_Should_Throw_Exception()
     {
         // Arrange
         ushort expected = 1500;
         SetupSetProperties();
 
         // Act & Assert
-        _plug
-            .Invoking(x => x.SetChargingProtectionPowerThreshold(expected))
+        await _plug
+            .Awaiting(x => x.SetChargingProtectionPowerThresholdAsync(expected))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_ChargingProtectionTime_Should_Return_Correct_State()
+    public async Task Get_ChargingProtectionTime_Should_Return_Correct_State()
     {
         // Arrange
         ushort expected = 10;
         SetupGetProperties((4, 3, expected));
 
         // Act
-        var time = _plug.GetChargingProtectionTime();
+        var time = await _plug.GetChargingProtectionTimeAsync();
 
         // Assert
         VerifyGetProperties(4, 3);
@@ -239,41 +239,41 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_ChargingProtectionTime_Should_Work_As_Expected()
+    public async Task Set_ChargingProtectionTime_Should_Work_As_Expected()
     {
         // Arrange
         ushort expected = 20;
         SetupSetProperties();
 
         // Act
-        _plug.SetChargingProtectionTime(expected);
+        await _plug.SetChargingProtectionTimeAsync(expected);
 
         // Assert
         VerifySetProperties(4, 3, expected);
     }
 
     [Fact]
-    public void Set_Incorrect_ChargingProtectionTime_Should_Throw_Exception()
+    public async Task Set_Incorrect_ChargingProtectionTime_Should_Throw_Exception()
     {
         // Arrange
         ushort expected = 0;
         SetupSetProperties();
 
         // Act & Assert
-        _plug
-            .Invoking(x => x.SetChargingProtectionTime(expected))
+        await _plug
+            .Awaiting(x => x.SetChargingProtectionTimeAsync(expected))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_CyclingEnabled_Should_Return_Correct_State()
+    public async Task Get_CyclingEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((5, 1, false));
 
         // Act
-        var cycling = _plug.GetCyclingEnabled();
+        var cycling = await _plug.GetCyclingEnabledAsync();
 
         // Assert
         VerifyGetProperties(5, 1);
@@ -281,26 +281,26 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_CyclingEnabled_Should_Work_As_Expected()
+    public async Task Set_CyclingEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetCyclingEnabled(true);
+        await _plug.SetCyclingEnabledAsync(true);
 
         // Assert
         VerifySetProperties(5, 1, true);
     }
 
     [Fact]
-    public void Get_CyclingData_Should_Return_Correct_Data()
+    public async Task Get_CyclingData_Should_Return_Correct_Data()
     {
         // Arrange
         SetupGetProperties((5, 2, "2;3;0;5"));
 
         // Act
-        var (minutesOn, minutesOff, cycleState, cyclesCount) = _plug.GetCycleData();
+        var (minutesOn, minutesOff, cycleState, cyclesCount) = await _plug.GetCycleDataAsync();
 
         // Assert
         VerifyGetProperties(5, 2);
@@ -311,49 +311,49 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_CyclingData_Should_Return_Work_As_Expected()
+    public async Task Set_CyclingData_Should_Return_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetCycleData((10, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10));
+        await _plug.SetCycleDataAsync((10, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10));
 
         // Assert
         VerifySetProperties(5, 2, string.Empty, "10;20;2;10");
     }
 
     [Fact]
-    public void Set_Incorrect_CyclingData_Should_Throw_Exception()
+    public async Task Set_Incorrect_CyclingData_Should_Throw_Exception()
     {
         // Arrange
         SetupSetProperties();
 
         // Act & Assert
-        _plug
-            .Invoking(x => x.SetCycleData((0, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10)))
+        await _plug
+            .Awaiting(x => x.SetCycleDataAsync((0, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10)))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
 
-        _plug
-            .Invoking(x => x.SetCycleData((10, 0, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10)))
+        await _plug
+            .Awaiting(x => x.SetCycleDataAsync((10, 0, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 10)))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
 
-        _plug
-            .Invoking(x => x.SetCycleData((10, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 11)))
+        await _plug
+            .Awaiting(x => x.SetCycleDataAsync((10, 20, XiaomiSmartPlug2Euro.CycleState.RestoreLast, 11)))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_PhysicalControlBlocked_Should_Return_Correct_State()
+    public async Task Get_PhysicalControlBlocked_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((7, 1, false));
 
         // Act
-        var lockState = _plug.GetPhysicalControlBlocked();
+        var lockState = await _plug.GetPhysicalControlBlockedAsync();
 
         // Assert
         VerifyGetProperties(7, 1);
@@ -361,26 +361,26 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_PhysicalControlBlocked_Should_Work_As_Expected()
+    public async Task Set_PhysicalControlBlocked_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetPhysicalControlBlocked(true);
+        await _plug.SetPhysicalControlBlockedAsync(true);
 
         // Assert
         VerifySetProperties(7, 1, true);
     }
 
     [Fact]
-    public void Get_MaxPowerLimitEnabled_Should_Return_Correct_State()
+    public async Task Get_MaxPowerLimitEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((9, 1, false));
 
         // Act
-        var expected = _plug.GetMaxPowerLimitEnabled();
+        var expected = await _plug.GetMaxPowerLimitEnabledAsync();
 
         // Assert
         VerifyGetProperties(9, 1);
@@ -388,26 +388,26 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_MaxPowerLimitEnabled_Should_Work_As_Expected()
+    public async Task Set_MaxPowerLimitEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetMaxPowerLimitEnabled(true);
+        await _plug.SetMaxPowerLimitEnabledAsync(true);
 
         // Assert
         VerifySetProperties(9, 1, true);
     }
 
     [Fact]
-    public void Get_MaxPowerThreshold_Should_Return_Correct_Data()
+    public async Task Get_MaxPowerThreshold_Should_Return_Correct_Data()
     {
         // Arrange
         SetupGetProperties((9, 2, 2000));
 
         // Act
-        var threshold = _plug.GetMaxPowerThreshold();
+        var threshold = await _plug.GetMaxPowerThresholdAsync();
 
         // Assert
         VerifyGetProperties(9, 2);
@@ -415,49 +415,49 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_MaxPowerThreshold_Should_Return_Work_As_Expected()
+    public async Task Set_MaxPowerThreshold_Should_Return_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetMaxPowerThreshold(3500);
+        await _plug.SetMaxPowerThresholdAsync(3500);
 
         // Assert
         VerifySetProperties(9, 2, 3500);
     }
 
     [Fact]
-    public void Set_Incorrect_MaxPowerThreshold_Should_Throw_Exception()
+    public async Task Set_Incorrect_MaxPowerThreshold_Should_Throw_Exception()
     {
         // Arrange
         SetupSetProperties();
 
         // Act & Assert
-        _plug
-            .Invoking(x => x.SetMaxPowerThreshold(200))
+        await _plug
+            .Awaiting(x => x.SetMaxPowerThresholdAsync(200))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
 
-        _plug
-            .Invoking(x => x.SetMaxPowerThreshold(4000))
+        await _plug
+            .Awaiting(x => x.SetMaxPowerThresholdAsync(4000))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
 
-        _plug
-            .Invoking(x => x.SetMaxPowerThreshold(350))
+        await _plug
+            .Awaiting(x => x.SetMaxPowerThresholdAsync(350))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_CurrentElectricPower_Should_Return_Correct_Data()
+    public async Task Get_CurrentElectricPower_Should_Return_Correct_Data()
     {
         // Arrange
         SetupGetProperties((11, 2, 300));
 
         // Act
-        var watts = _plug.GetCurrentElectricPower();
+        var watts = await _plug.GetCurrentElectricPowerAsync();
 
         // Assert
         VerifyGetProperties(11, 2);
@@ -465,13 +465,13 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_LedEnabled_Should_Return_Correct_State()
+    public async Task Get_LedEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((13, 1, false));
 
         // Act
-        var expected = _plug.GetLedEnabled();
+        var expected = await _plug.GetLedEnabledAsync();
 
         // Assert
         VerifyGetProperties(13, 1);
@@ -479,13 +479,13 @@ public class XiaomiSmartPlug2EuroTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_LedEnabled_Should_Work_As_Expected()
+    public async Task Set_LedEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _plug.SetLedEnabled(true);
+        await _plug.SetLedEnabledAsync(true);
 
         // Assert
         VerifySetProperties(13, 1, true);

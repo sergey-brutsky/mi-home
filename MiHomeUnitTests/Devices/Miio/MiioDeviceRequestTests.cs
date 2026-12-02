@@ -14,24 +14,31 @@ namespace MiHomeUnitTests.Devices.Miio;
 public sealed class MiioDeviceRequestTests
 {
     [Fact]
-    public void Legacy_Request_Builders_Use_Incrementing_Ids_And_Expected_Parameter_Shapes()
+    public async Task Requests_Use_Incrementing_Ids_And_Expected_Parameter_Shapes()
     {
-        using var device = new ProbeMiioDevice(new Mock<IMiioTransport>().Object, initialId: 40);
+        var transport = new Mock<IMiioTransport>();
+        transport.Setup(value => value.SendMessageAsync(It.IsAny<string>())).ReturnsAsync("{\"result\":[\"ok\"]}");
+        using var device = new ProbeMiioDevice(transport.Object);
 
-        using var array = JsonDocument.Parse(device.BuildArray("get_prop", "power"));
-        Assert.Equal(41, array.RootElement.GetProperty("id").GetInt32());
-        Assert.Equal("get_prop", array.RootElement.GetProperty("method").GetString());
-        Assert.Equal("power", array.RootElement.GetProperty("params")[0].GetString());
+        await device.SendRequestAsync("get_prop", new object[] { "power" }, MiioRetryPolicy.DoNotRepeat, CancellationToken.None);
+        await device.SendRequestAsync("set_prop", new Dictionary<string, object> { ["someValue"] = 1 },
+            MiioRetryPolicy.DoNotRepeat, CancellationToken.None);
+        await device.SendSidPropAsync("set_lumi", "device-sid", "mode", 2);
 
-        using var objectParameters = JsonDocument.Parse(device.BuildObject("set_prop",
-            new Dictionary<string, object> { ["someValue"] = 1 }));
-        Assert.Equal(42, objectParameters.RootElement.GetProperty("id").GetInt32());
-        Assert.Equal(1, objectParameters.RootElement.GetProperty("params").GetProperty("someValue").GetInt32());
+        var requests = transport.Invocations.Select(invocation => JsonDocument.Parse(invocation.Arguments[0]!.ToString()!)).ToList();
 
-        using var sidProperty = JsonDocument.Parse(device.BuildSidProperty("set_lumi", "device-sid", "mode", 2));
-        Assert.Equal(43, sidProperty.RootElement.GetProperty("id").GetInt32());
-        Assert.Equal("device-sid", sidProperty.RootElement.GetProperty("params").GetProperty("sid").GetString());
-        Assert.Equal(2, sidProperty.RootElement.GetProperty("params").GetProperty("mode").GetInt32());
+        Assert.Equal(1, requests[0].RootElement.GetProperty("id").GetInt32());
+        Assert.Equal("get_prop", requests[0].RootElement.GetProperty("method").GetString());
+        Assert.Equal("power", requests[0].RootElement.GetProperty("params")[0].GetString());
+
+        Assert.Equal(2, requests[1].RootElement.GetProperty("id").GetInt32());
+        Assert.Equal(1, requests[1].RootElement.GetProperty("params").GetProperty("someValue").GetInt32());
+
+        Assert.Equal(3, requests[2].RootElement.GetProperty("id").GetInt32());
+        Assert.Equal("device-sid", requests[2].RootElement.GetProperty("params").GetProperty("sid").GetString());
+        Assert.Equal(2, requests[2].RootElement.GetProperty("params").GetProperty("mode").GetInt32());
+
+        foreach (var request in requests) request.Dispose();
     }
 
     [Fact]
@@ -95,12 +102,10 @@ public sealed class MiioDeviceRequestTests
         Assert.Throws<InvalidOperationException>(() => device.ReadInteger("{\"result\":[\"not-a-number\"]}"));
     }
 
-    private sealed class ProbeMiioDevice(IMiioTransport transport, int initialId = 0) : MiioDevice(transport, initialId)
+    private sealed class ProbeMiioDevice(IMiioTransport transport) : MiioDevice(transport)
     {
-        public string BuildArray(string method, params object[] parameters) => BuildParamsArray(method, parameters);
-        public string BuildObject(string method, object parameters) => BuildParamsObject(method, parameters);
-        public string BuildSidProperty(string method, string sid, string property, int value) =>
-            BuildSidProp(method, sid, property, value);
+        public Task<string> SendSidPropAsync(string method, string sid, string property, int value) =>
+            RequestSidPropAsync(method, sid, property, value);
         public Task<string> SendRequestAsync(
             string method, object parameters, MiioRetryPolicy retryPolicy, CancellationToken cancellationToken) =>
             RequestObjectAsync(method, parameters, retryPolicy, cancellationToken);

@@ -79,6 +79,9 @@ public sealed class Gateway2IntegrationTests
         var reportedEvent = await events.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal("OnLoadPowerChangeAsync", reportedEvent.EventName);
+        var change = Assert.IsType<ValueChange<float>>(Assert.Single(reportedEvent.Arguments));
+        Assert.Equal(0f, change.Previous);
+        Assert.Equal(15.5f, change.Current);
         Assert.Equal(15.5f, gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>("plug")!.LoadPower);
     }
 
@@ -145,7 +148,7 @@ public sealed class Gateway2IntegrationTests
         var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var transport = new UdpTransport(socket, emulator.EndPoint, NullLoggerFactory.Instance);
         var miio = new MiioTransport("127.0.0.1", emulator.MiioToken, emulator.MiioPort);
-        return new XiaomiGateway2(miio, transport, emulator.Sid, 0, NullLoggerFactory.Instance);
+        return new XiaomiGateway2(miio, transport, emulator.Sid, NullLoggerFactory.Instance);
     }
 
     internal static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)

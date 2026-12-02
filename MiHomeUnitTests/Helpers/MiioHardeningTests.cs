@@ -57,8 +57,8 @@ public class MiioHardeningTests : MiioDeviceTestBase
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"][fieldName] = JsonNode.Parse(raw);
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        Action create = () => new MiotGenericDevice("test", _miioTransport.Object, 0);
-        create.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*{fieldName}*");
+        Action request = () => RequestInfo();
+        request.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*{fieldName}*");
         _miioTransport.Verify(t => t.Dispose(), Times.Once);
     }
 
@@ -74,8 +74,8 @@ public class MiioHardeningTests : MiioDeviceTestBase
         var parent = parts.Length == 1 ? response["result"] : response["result"][parts[0]];
         parent.AsObject().Remove(parts.Last());
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        Action create = () => new MiotGenericDevice("test", _miioTransport.Object, 0);
-        create.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*{path}*");
+        Action request = () => RequestInfo();
+        request.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*{path}*");
         _miioTransport.Verify(t => t.Dispose(), Times.Once);
     }
 
@@ -87,14 +87,12 @@ public class MiioHardeningTests : MiioDeviceTestBase
     [InlineData("1;70000;0;3")]
     [InlineData("1;2;bad;3")]
     [InlineData("1;2;0;256")]
-    public async Task Malformed_Cycle_Data_Is_Contextual_In_Both_Apis(string raw)
+    public async Task Malformed_Cycle_Data_Is_Contextual(string raw)
     {
         using var plug = new XiaomiSmartPlug2Euro(_miioTransport.Object);
         SetupGetProperties((5, 2, raw));
         Func<Task> read = () => plug.GetCycleDataAsync();
         await read.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("*cycle*5/2*");
-        Action readSync = () => _ = plug.GetCycleData();
-        readSync.Should().ThrowExactly<InvalidOperationException>().WithMessage("*cycle*5/2*");
     }
 
     [Theory]
@@ -104,14 +102,12 @@ public class MiioHardeningTests : MiioDeviceTestBase
     [InlineData("[1,22,0,8,0,7]")]
     [InlineData("[1,bad,0,8,0]")]
     [InlineData("[1,40000,0,8,0]")]
-    public async Task Malformed_Dnd_Data_Is_Contextual_In_Both_Apis(string raw)
+    public async Task Malformed_Dnd_Data_Is_Contextual(string raw)
     {
         using var vacuum = new XiaomiRobotVacuumMop3C(_miioTransport.Object);
         SetupGetProperties((12, 7, raw));
         Func<Task> read = () => vacuum.GetDndSettingsAsync();
         await read.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("*DND*12/7*");
-        Action readSync = () => vacuum.GetDndSettings();
-        readSync.Should().ThrowExactly<InvalidOperationException>().WithMessage("*DND*12/7*");
     }
 
     [Theory]
@@ -141,20 +137,20 @@ public class MiioHardeningTests : MiioDeviceTestBase
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"]["ap"][fieldName] = "bad";
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        Action create = () => new MiotGenericDevice("test", _miioTransport.Object, 0);
-        var error = create.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*ap.{fieldName}*");
+        Action request = () => RequestInfo();
+        var error = request.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*ap.{fieldName}*");
         error.Which.InnerException.Should().BeOfType<FormatException>();
         _miioTransport.Verify(t => t.Dispose(), Times.Once);
     }
 
     [Fact]
-    public async Task Missing_Optional_Wifi_Frequency_Still_Defaults_To_Zero_In_Obsolete_Property()
+    public async Task Missing_Optional_Wifi_Frequency_Still_Defaults_To_Zero()
     {
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"]["ap"].AsObject().Remove("freq");
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        using var device = new MiotGenericDevice("test", _miioTransport.Object, 0);
-        device.Wifi.Freq.Should().Be(0);
+        using var device = new Probe(_miioTransport.Object);
+        (await device.GetInfoAsync()).Wifi.Frequency.Should().Be(0);
     }
 
     [Fact]
@@ -163,8 +159,8 @@ public class MiioHardeningTests : MiioDeviceTestBase
         var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
         response["result"]["ap"] = "not-json";
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        Action create = () => new MiotGenericDevice("test", _miioTransport.Object, 0);
-        var error = create.Should().ThrowExactly<InvalidOperationException>().WithMessage("*miIO.info ap*");
+        Action request = () => RequestInfo();
+        var error = request.Should().ThrowExactly<InvalidOperationException>().WithMessage("*miIO.info ap*");
         error.Which.InnerException.Should().BeAssignableTo<System.Text.Json.JsonException>();
     }
 
@@ -172,10 +168,19 @@ public class MiioHardeningTests : MiioDeviceTestBase
     public void Null_Info_Response_Reports_The_Operation_And_Disposes_Transport()
     {
         _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync((string)null);
-        Action create = () => new MiotGenericDevice("test", _miioTransport.Object, 0);
-        create.Should().ThrowExactly<InvalidOperationException>().WithMessage("*miIO.info*null*");
+        Action request = () => RequestInfo();
+        request.Should().ThrowExactly<InvalidOperationException>().WithMessage("*miIO.info*null*");
         _miioTransport.Verify(t => t.Dispose(), Times.Once);
     }
+
+    // 4.0 defers the miIO.info request: the constructor no longer performs it.
+    private MiioDeviceInfo RequestInfo()
+    {
+        using var device = new Probe(_miioTransport.Object);
+        return device.GetInfoAsync().GetAwaiter().GetResult();
+    }
+
+    private sealed class Probe(IMiioTransport transport) : MiotGenericDevice("test", transport) { }
 
     [Fact]
     public void Changing_Checksum_Without_Changing_Identity_Does_Not_Make_Id_Ambiguous()

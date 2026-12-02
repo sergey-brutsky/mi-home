@@ -25,10 +25,8 @@ public sealed class MiotPropertyGeneratorTests
                 public enum Mode { Off, On }
                 public abstract class MiotGenericDevice
                 {
-                    protected T RunSync<T>(Func<Task<T>> action) => default;
-                    protected void RunSync(Func<Task> action) { }
-                    protected Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse) => Task.FromResult(default(T));
-                    protected Task SetMiotPropertyAsync(int siid, int piid, object value) => Task.CompletedTask;
+                    protected Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse, System.Threading.CancellationToken cancellationToken) => Task.FromResult(default(T));
+                    protected Task SetMiotPropertyAsync(int siid, int piid, object value, System.Threading.CancellationToken cancellationToken) => Task.CompletedTask;
                 }
 
                 [MiotProperty("Enabled", 2, 1, typeof(bool), Summary = "Power state")]
@@ -63,30 +61,20 @@ public sealed class MiotPropertyGeneratorTests
             partial class Device
             {
                 /// <summary>Power state</summary>
-                public bool GetEnabled() => RunSync(GetEnabledAsync);
-                /// <inheritdoc cref="GetEnabled"/>
-                public async global::System.Threading.Tasks.Task<bool> GetEnabledAsync() => await ReadMiotValueAsync(2, 1, value => bool.Parse(value)).ConfigureAwait(false);
+                public async global::System.Threading.Tasks.Task<bool> GetEnabledAsync(global::System.Threading.CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 1, value => bool.Parse(value), cancellationToken).ConfigureAwait(false);
                 /// <summary>Sets Enabled on the device.</summary>
-                public void SetEnabled(bool value) => RunSync(() => SetEnabledAsync(value));
-                /// <inheritdoc cref="SetEnabled"/>
-                public async global::System.Threading.Tasks.Task SetEnabledAsync(bool value)
+                public async global::System.Threading.Tasks.Task SetEnabledAsync(bool value, global::System.Threading.CancellationToken cancellationToken = default)
                 {
-                    await SetMiotPropertyAsync(2, 1, value).ConfigureAwait(false);
+                    await SetMiotPropertyAsync(2, 1, (object)value, cancellationToken).ConfigureAwait(false);
                 }
                 /// <summary>Current level</summary>
-                public ushort GetLevel() => RunSync(GetLevelAsync);
-                /// <inheritdoc cref="GetLevel"/>
-                public async global::System.Threading.Tasks.Task<ushort> GetLevelAsync() => await ReadMiotValueAsync(2, 2, value => ushort.Parse(value, global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                public async global::System.Threading.Tasks.Task<ushort> GetLevelAsync(global::System.Threading.CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 2, value => ushort.Parse(value, global::System.Globalization.CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
                 /// <summary>Operating mode</summary>
-                public global::Sample.Mode GetMode() => RunSync(GetModeAsync);
-                /// <inheritdoc cref="GetMode"/>
-                public async global::System.Threading.Tasks.Task<global::Sample.Mode> GetModeAsync() => (global::Sample.Mode)await ReadMiotValueAsync(2, 3, value => byte.Parse(value, global::System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+                public async global::System.Threading.Tasks.Task<global::Sample.Mode> GetModeAsync(global::System.Threading.CancellationToken cancellationToken = default) => (global::Sample.Mode)await ReadMiotValueAsync(2, 3, value => byte.Parse(value, global::System.Globalization.CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
                 /// <summary>Sets Mode on the device.</summary>
-                public void SetMode(global::Sample.Mode value) => RunSync(() => SetModeAsync(value));
-                /// <inheritdoc cref="SetMode"/>
-                public async global::System.Threading.Tasks.Task SetModeAsync(global::Sample.Mode value)
+                public async global::System.Threading.Tasks.Task SetModeAsync(global::Sample.Mode value, global::System.Threading.CancellationToken cancellationToken = default)
                 {
-                    await SetMiotPropertyAsync(2, 3, value).ConfigureAwait(false);
+                    await SetMiotPropertyAsync(2, 3, (object)value, cancellationToken).ConfigureAwait(false);
                 }
             }
             """);
@@ -105,10 +93,8 @@ public sealed class MiotPropertyGeneratorTests
             {
                 public abstract class MiotGenericDevice
                 {
-                    protected T RunSync<T>(Func<Task<T>> action) => default;
-                    protected void RunSync(Func<Task> action) { }
-                    protected Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse) => Task.FromResult(default(T));
-                    protected Task SetMiotPropertyAsync(int siid, int piid, object value) => Task.CompletedTask;
+                    protected Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse, System.Threading.CancellationToken cancellationToken) => Task.FromResult(default(T));
+                    protected Task SetMiotPropertyAsync(int siid, int piid, object value, System.Threading.CancellationToken cancellationToken) => Task.CompletedTask;
                 }
 
                 [MiotProperty("Unsupported", 1, 1, typeof(DateTime))]
@@ -135,14 +121,50 @@ public sealed class MiotPropertyGeneratorTests
         result.Generator.Diagnostics.Single().GetMessage().Should().Contain("Unsupported");
     }
 
-    private static (GeneratorRunResult Generator, ImmutableArray<Diagnostic> CompilationDiagnostics) RunGenerator(string source)
+    [Fact]
+    public void Generated_Code_Compiles_Against_The_Real_MiotGenericDevice()
+    {
+        // The compilation takes the name of a friend assembly to see the internal attribute and the
+        // private protected helpers, as a device inside MiHomeLib would. A string property covers the
+        // SetMiotPropertyAsync overload that also takes a string did.
+        var result = RunGenerator("""
+            using MiHomeLib;
+            using MiHomeLib.MiioDevices;
+            using MiHomeLib.MiioDevices.Internal;
+
+            namespace Sample
+            {
+                public enum Mode { Off, On }
+
+                [MiotProperty("Enabled", 2, 1, typeof(bool))]
+                [MiotProperty("Name", 2, 2, typeof(string))]
+                [MiotProperty("Mode", 2, 3, typeof(Mode), WireType = typeof(byte))]
+                public sealed partial class Device(MiioDeviceOptions options) : MiotGenericDevice(options)
+                {
+                }
+            }
+            """, "MiHomeUnitTests", includeMiHomeLib: true);
+
+        result.Generator.Diagnostics.Should().BeEmpty();
+        result.Generator.GeneratedSources.Single().SourceText.ToString()
+            .Should().Contain("GetEnabledAsync").And.Contain("SetNameAsync").And.Contain("GetModeAsync");
+        result.CompilationDiagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+            .Should().BeEmpty();
+    }
+
+    private static (GeneratorRunResult Generator, ImmutableArray<Diagnostic> CompilationDiagnostics) RunGenerator(
+        string source, string assemblyName = "GeneratorTests", bool includeMiHomeLib = false)
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(source);
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path));
+            .Where(path => Path.GetFileNameWithoutExtension(path) is not ("MiHomeUnitTests" or "MiHomeLib"))
+            .Select(path => MetadataReference.CreateFromFile(path))
+            .ToList();
+        if (includeMiHomeLib)
+            references.Add(MetadataReference.CreateFromFile(typeof(MiHomeLib.MiioDevices.MiotGenericDevice).Assembly.Location));
         var compilation = CSharpCompilation.Create(
-            "GeneratorTests",
+            assemblyName,
             [syntaxTree],
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

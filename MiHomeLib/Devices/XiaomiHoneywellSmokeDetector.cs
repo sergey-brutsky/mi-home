@@ -2,6 +2,7 @@ using MiHomeLib.Protocols;
 using System;
 using System.Globalization;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway;
@@ -26,17 +27,8 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
         MiddleSmoke = 67305472,
     }
 
-    [Obsolete("Use SensitivityMode. SensivityMode will be removed in the next major version")]
-    public enum SensivityMode
-    {
-        // I don't know why exactly these numbers have been selected by vendor
-        NoSmoke = 67174400,
-        LowSmoke = 67239936,
-        MiddleSmoke = 67305472,
-    }
-
     private const string SMOKE_MODE_RES_NAME = "14.1.85";
-    private ZigBeeTransport _zigBeeTransport;
+    private ZigBeeTransport? _zigBeeTransport;
 
     public override string DeviceId { get; }
     public int ShortId { get; }
@@ -78,39 +70,31 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     public event Func<Task> OnAlarmStoppedAsync = () => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the smoke density, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="SmokeDensity"/>
+    /// Raised on every report of the smoke density, even if the value has not changed; the previous and the new values are passed in
+    /// <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<int, Task> OnSmokeDensityChangeAsync = _ => Task.CompletedTask;
-
-    /// <summary>
-    /// Raised when Lumi MQTT gateways report the sensitivity mode, the new mode is passed as an argument
-    /// </summary>
-    [Obsolete("Use OnSmokeSensitivityModeChangedAsync. OnSmokeSensivityModeChanged will be removed in the next major version")]
-#pragma warning disable CS0618
-    public event Func<SensivityMode, Task> OnSmokeSensivityModeChanged = _ => Task.CompletedTask;
-#pragma warning restore CS0618
+    public event Func<ValueChange<int>, Task> OnSmokeDensityChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>Raised when Lumi MQTT gateways report the sensitivity mode; the new mode is passed as an argument.</summary>
     public event Func<SensitivityMode, Task> OnSmokeSensitivityModeChangedAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Voltage"/>
+    /// Raised on every report of the voltage, even if the value has not changed; the previous and the new values are passed in
+    /// <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<float, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="LinkQuality"/>
+    /// Raised on every report of the link quality, even if the value has not changed; the previous and the new values are passed in
+    /// <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<byte, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="ChipTemperature"/>
+    /// Raised on every report of the chip temperature, even if the value has not changed; the previous and the new values are passed in
+    /// <see cref="ValueChange{T}"/>
     /// </summary>
-    public event Func<byte, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiHoneywellSmokeDetector(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -140,56 +124,27 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
             value => SetAndRaise(nameof(OnChipTemperatureChangeAsync), ChipTemperature, () => ChipTemperature = value.ReadByte(), OnChipTemperatureChangeAsync),
             value => ChipTemperature = checked((byte)value.GetValue<int>()));
     }
-
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-#pragma warning disable CS0618
-    public void SetSensivity(SensivityMode mode) => RunSync(() => SetSensitivityAsync((SensitivityMode)(int)mode));
-
-    [Obsolete("Use SetSensitivityAsync. SetSensivityAsync will be removed in the next major version")]
-    public Task SetSensivityAsync(SensivityMode mode) => SetSensitivityAsync((SensitivityMode)(int)mode);
-#pragma warning restore CS0618
-
-    /// <summary>Sets sensitivity on Lumi MQTT gateways.</summary>
-    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetSensitivity(SensitivityMode mode) => RunSync(() => SetSensitivityAsync(mode));
-
-    /// <inheritdoc cref="SetSensitivity"/>
-    public Task SetSensitivityAsync(SensitivityMode mode)
+    /// <summary>Sets the detector sensitivity mode.</summary>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetSensitivityAsync(SensitivityMode mode, CancellationToken cancellationToken = default)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             SendWriteCommand((int)mode);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
 
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use RunSelfTestAsync. Synchronous methods will be removed in 4.0; from synchronous code call RunSelfTestAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void RunSelfTest() => RunSync(() => RunSelfTestAsync());
 
-    /// <inheritdoc cref="RunSelfTest"/>
-    public Task RunSelfTestAsync()
+    /// <inheritdoc cref="RunSelfTestAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task RunSelfTestAsync(CancellationToken cancellationToken = default)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             SendWriteCommand(SELF_TEST_MAGIC_NUMBER);
             return Task.CompletedTask;
         }
@@ -201,9 +156,6 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     private async Task ReportSensitivityAsync(int value)
     {
         await RaiseEventAsync(nameof(OnSmokeSensitivityModeChangedAsync), OnSmokeSensitivityModeChangedAsync, (SensitivityMode)value).ConfigureAwait(false);
-#pragma warning disable CS0618
-        await RaiseEventAsync(OnSmokeSensivityModeChanged, (SensivityMode)value).ConfigureAwait(false); // device-event: obsolete duplicate, not published
-#pragma warning restore CS0618
     }
 
     private void SendWriteCommand(int value)

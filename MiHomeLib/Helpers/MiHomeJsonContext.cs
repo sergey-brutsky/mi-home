@@ -27,12 +27,12 @@ internal partial class MiHomeJsonContext : JsonSerializerContext { }
 
 internal sealed record RemoteControlPayload(int Spdv, int Spdw, string Audio, int Random);
 internal sealed record RoomCleaningPayload(List<int[]> Selects);
-internal sealed record SettingPayload(string K, JsonNode V);
+internal sealed record SettingPayload(string K, JsonNode? V);
 internal sealed record UploadPayload(string Id, string Url, string Md5, int Size);
 internal sealed record MiotReadProperty(string Did, int Siid, int Piid);
-internal sealed record MiotWriteProperty(string Did, int Siid, int Piid, JsonNode Value);
-internal sealed record MiotAction(string Did, int Siid, int Aiid, [property: JsonPropertyName("in")] JsonNode In);
-internal sealed record MiotActionInput(int Piid, JsonNode Value);
+internal sealed record MiotWriteProperty(string Did, int Siid, int Piid, JsonNode? Value);
+internal sealed record MiotAction(string Did, int Siid, int Aiid, [property: JsonPropertyName("in")] JsonNode? In);
+internal sealed record MiotActionInput(int Piid, JsonNode? Value);
 internal sealed record MeshCommand(string Method, MiotWriteProperty[] Params);
 internal sealed record RadioStart(int Start);
 internal sealed record RadioChannels(List<MiHomeLib.XiaomiGateway2.XiaomiGateway2.RadioChannel> Chs);

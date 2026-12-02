@@ -16,38 +16,35 @@ public partial class XiaomiRobotVacuumX20PlusTests
 {
     public static IEnumerable<object[]> ActionCases()
     {
-        foreach (var isAsync in new[] { false, true })
-        {
-            yield return [isAsync, "dust", 2, 4];
-            yield return [isAsync, "wash", 2, 6];
-            yield return [isAsync, "dry", 2, 8];
-            yield return [isAsync, "stop-dry", 2, 9];
-            yield return [isAsync, "eject", 2, 10];
-            yield return [isAsync, "sound", 7, 2];
-            yield return [isAsync, "main-brush", 9, 1];
-            yield return [isAsync, "side-brush", 10, 1];
-            yield return [isAsync, "filter", 11, 1];
-            yield return [isAsync, "mop", 18, 1];
-        }
+        yield return ["dust", 2, 4];
+        yield return ["wash", 2, 6];
+        yield return ["dry", 2, 8];
+        yield return ["stop-dry", 2, 9];
+        yield return ["eject", 2, 10];
+        yield return ["sound", 7, 2];
+        yield return ["main-brush", 9, 1];
+        yield return ["side-brush", 10, 1];
+        yield return ["filter", 11, 1];
+        yield return ["mop", 18, 1];
     }
 
     [Theory]
     [MemberData(nameof(ActionCases))]
-    public async Task Dock_Audio_And_Consumable_Actions_Use_Expected_Identifiers(bool isAsync, string action, int service, int actionId)
+    public async Task Dock_Audio_And_Consumable_Actions_Use_Expected_Identifiers(string action, int service, int actionId)
     {
         SetupCallAction();
-        (Action Sync, Func<Task> Async) call = action switch
+        Func<Task> call = action switch
         {
-            "dust" => (_miRobot.StartDustCollection, _miRobot.StartDustCollectionAsync),
-            "wash" => (_miRobot.StartMopWashing, _miRobot.StartMopWashingAsync),
-            "dry" => (_miRobot.StartDrying, _miRobot.StartDryingAsync),
-            "stop-dry" => (_miRobot.StopDrying, _miRobot.StopDryingAsync),
-            "eject" => (_miRobot.EjectFromDock, _miRobot.EjectFromDockAsync),
-            "sound" => (_miRobot.PlaySound, _miRobot.PlaySoundAsync),
-            _ => (() => _miRobot.ResetConsumable((ConsumableType)service), () => _miRobot.ResetConsumableAsync((ConsumableType)service))
+            "dust" => () => _miRobot.StartDustCollectionAsync(),
+            "wash" => () => _miRobot.StartMopWashingAsync(),
+            "dry" => () => _miRobot.StartDryingAsync(),
+            "stop-dry" => () => _miRobot.StopDryingAsync(),
+            "eject" => () => _miRobot.EjectFromDockAsync(),
+            "sound" => () => _miRobot.PlaySoundAsync(),
+            _ => () => _miRobot.ResetConsumableAsync((ConsumableType)service)
         };
 
-        await Call(isAsync, call.Sync, call.Async);
+        await call();
 
         VerifyCallAction(service, actionId);
     }
@@ -62,14 +59,13 @@ public partial class XiaomiRobotVacuumX20PlusTests
     }
 
     [Theory]
-    [InlineData(false, 0, 0, false)]
-    [InlineData(true, 100, -50, true)]
-    public async Task Remote_Control_Uses_Firmware_Payload_And_Random_Nonce(bool isAsync, int velocity, int rotation, bool sound)
+    [InlineData(0, 0, false)]
+    [InlineData(100, -50, true)]
+    public async Task Remote_Control_Uses_Firmware_Payload_And_Random_Nonce(int velocity, int rotation, bool sound)
     {
         SetupSetProperties();
 
-        await Call(isAsync, () => _miRobot.RemoteControlMoveStep(velocity, rotation, sound),
-            () => _miRobot.RemoteControlMoveStepAsync(velocity, rotation, sound));
+        await _miRobot.RemoteControlMoveStepAsync(velocity, rotation, sound);
 
         var message = JsonSerializer.Deserialize<JsonElement>((string)_miioTransport.Invocations.Last().Arguments[0]);
         var property = message.GetProperty("params")[0];
@@ -111,15 +107,13 @@ public partial class XiaomiRobotVacuumX20PlusTests
         requests.Verify(transport => transport.RequestAsync(method, It.IsAny<object>(), policy), Times.Once);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Room_Cleaning_Sends_Work_Mode_And_Ordered_Selections(bool isAsync)
+    [Fact]
+    public async Task Room_Cleaning_Sends_Work_Mode_And_Ordered_Selections()
     {
         SetupCallAction();
         RoomSelection[] rooms = [new(7, 2, SuctionMode.Max, WaterLevel.High), new(3)];
 
-        await Call(isAsync, () => _miRobot.StartRoomCleaning(rooms), () => _miRobot.StartRoomCleaningAsync(rooms));
+        await _miRobot.StartRoomCleaningAsync(rooms);
 
         var parameters = GetActionParameters();
         parameters.GetProperty("siid").GetInt32().Should().Be(4);
@@ -159,15 +153,13 @@ public partial class XiaomiRobotVacuumX20PlusTests
         _miioTransport.Invocations.Should().HaveCount(1);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Custom_Cleaning_Preserves_Firmware_Payload(bool isAsync)
+    [Fact]
+    public async Task Custom_Cleaning_Preserves_Firmware_Payload()
     {
         SetupCallAction();
         const string data = "{ \"areas\": [[1,2,3,4]], \"future\": true }";
 
-        await Call(isAsync, () => _miRobot.StartCustomCleaning(19, data), () => _miRobot.StartCustomCleaningAsync(19, data));
+        await _miRobot.StartCustomCleaningAsync(19, data);
 
         var inputs = GetActionParameters().GetProperty("in");
         inputs[0].GetProperty("value").GetInt32().Should().Be(19);
@@ -206,14 +198,12 @@ public partial class XiaomiRobotVacuumX20PlusTests
         _miioTransport.Invocations.Should().HaveCount(1);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Delete_Schedule_Uses_Timer_Id_Input(bool isAsync)
+    [Fact]
+    public async Task Delete_Schedule_Uses_Timer_Id_Input()
     {
         SetupCallAction();
 
-        await Call(isAsync, () => _miRobot.DeleteCleaningSchedule("2"), () => _miRobot.DeleteCleaningScheduleAsync("2"));
+        await _miRobot.DeleteCleaningScheduleAsync("2");
 
         var parameters = GetActionParameters();
         parameters.GetProperty("siid").GetInt32().Should().Be(8);

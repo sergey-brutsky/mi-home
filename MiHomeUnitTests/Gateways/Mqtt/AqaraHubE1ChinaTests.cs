@@ -17,13 +17,17 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     public AqaraHubE1ChinaTests()
     {
         _gw = new AqaraHubE1China(GW_DID, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory);
+
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The tests were written for 3.x, where that request took id 1, so ask for the information explicitly.
+        _gw.GetInfoAsync().GetAwaiter().GetResult();
     }
 
     [Fact]
-    public void Dispose_Unsubscribes_And_Disposes_Both_Transports()
+    public async Task Dispose_Unsubscribes_And_Disposes_Both_Transports()
     {
         _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([]);
-        _gw.DiscoverDevices();
+        await _gw.DiscoverDevicesAsync();
         _gw.Dispose();
         _mqttTransport.VerifyRemove(x => x.OnMessageReceived -= It.IsAny<Action<string, string>>(), Times.Once);
         _mqttTransport.Verify(x => x.Dispose(), Times.Once);
@@ -31,13 +35,13 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Get_LedEnabled_Should_Return_Correct_Value()
+    public async Task Get_LedEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((6, 1, GW_DID, 1));
 
         // Act
-        var ledEnabled = _gw.GetNightModeEnabled();
+        var ledEnabled = await _gw.GetNightModeEnabledAsync();
 
         // Assert
         VerifyGetProperties(6, 1, GW_DID);
@@ -45,21 +49,21 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_LedEnabled_Should_Work_As_Expected()
+    public async Task Set_LedEnabled_Should_Work_As_Expected()
     {
         // Arrange
         var expected = 0;
         SetupSetProperties();
 
         // Act
-        _gw.SetNightModeEnabled(false);
+        await _gw.SetNightModeEnabledAsync(false);
 
         // Assert
         VerifySetProperties(6, 1, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Get_NightModeEffectiveTime_Returns_Correct_DoNotDisturbEffectiveTime()
+    public async Task Get_NightModeEffectiveTime_Returns_Correct_DoNotDisturbEffectiveTime()
     {
         // Arrange
         var (expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute) = ((byte)23, (byte)05, (byte)08, (byte)10);
@@ -68,7 +72,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupGetProperties((6, 2, GW_DID, str));
 
         // Act
-        var (startHour, startMinute, endHour, endMinute) = _gw.GetNightModeEffectiveHours();
+        var (startHour, startMinute, endHour, endMinute) = await _gw.GetNightModeEffectiveHoursAsync();
 
         // Assert
         VerifyGetProperties(6, 2, GW_DID);
@@ -79,7 +83,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_NightMode_EffectiveTime_Should_Work_As_Expected()
+    public async Task Set_Correct_NightMode_EffectiveTime_Should_Work_As_Expected()
     {
         // Arrange
         var (expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute) = ((byte)23, (byte)05, (byte)08, (byte)10);
@@ -87,7 +91,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupSetProperties();
 
         // Act
-        _gw.SetNightModeEffectiveHours((expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute));
+        await _gw.SetNightModeEffectiveHoursAsync((expectedStartHour, exectedStartMinute, expectedEndHour, expectedEndMinute));
 
         // Assert
         VerifySetProperties(6, 2, GW_DID, expected, 2);
@@ -98,22 +102,22 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [InlineData(23, 60, 08, 10)]
     [InlineData(23, 05, 30, 10)]
     [InlineData(23, 05, 08, 65)]
-    public void Set_InCorrect_EffectiveTime_Should_Throw_Exception(byte startHour, byte startMinute, byte endHour, byte endMinute)
+    public async Task Set_InCorrect_EffectiveTime_Should_Throw_Exception(byte startHour, byte startMinute, byte endHour, byte endMinute)
     {
         // Act
-        _gw
-            .Invoking(x => x.SetNightModeEffectiveHours((startHour, startMinute, endHour, endMinute)))
-            .Should().Throw<ArgumentOutOfRangeException>();
+        await _gw
+            .Awaiting(x => x.SetNightModeEffectiveHoursAsync((startHour, startMinute, endHour, endMinute)))
+            .Should().ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_HotspotModeEnabled_Should_Return_Correct_Value()
+    public async Task Get_HotspotModeEnabled_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((19, 1, GW_DID, true));
 
         // Act
-        var hotspotEnabled = _gw.GetHotspotModeEnabled();
+        var hotspotEnabled = await _gw.GetHotspotModeEnabledAsync();
 
         // Assert
         VerifyGetProperties(19, 1, GW_DID);
@@ -121,21 +125,21 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_HotspotModeEnabled_Should_Work_As_Expected()
+    public async Task Set_HotspotModeEnabled_Should_Work_As_Expected()
     {
         // Arrange
         var expected = false;
         SetupSetProperties();
 
         // Act
-        _gw.SetHotspotModeEnabled(false);
+        await _gw.SetHotspotModeEnabledAsync(false);
 
         // Assert
         VerifySetProperties(19, 1, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Get_HotspotName_Should_Return_Correct_Value()
+    public async Task Get_HotspotName_Should_Return_Correct_Value()
     {
         // Arrange
         string expected = "hotspotname";
@@ -143,7 +147,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupGetProperties((19, 2, GW_DID, expected));
 
         // Act
-        var hotspotName = _gw.GetHotspotName();
+        var hotspotName = await _gw.GetHotspotNameAsync();
 
         // Assert
         VerifyGetProperties(19, 2, GW_DID);
@@ -151,35 +155,35 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_HotspotName_Should_Work_As_Expected()
+    public async Task Set_Correct_HotspotName_Should_Work_As_Expected()
     {
         // Arrange
         var expected = _fixture.Create<string>()[..10];
         SetupSetProperties();
 
         // Act
-        _gw.SetHotspotName(expected);
+        await _gw.SetHotspotNameAsync(expected);
 
         // Assert
         VerifySetProperties(19, 2, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Set_Incorrect_HotspotName_Should_Throw_Exception()
+    public async Task Set_Incorrect_HotspotName_Should_Throw_Exception()
     {
         // Arrange
         var expected = _fixture.Create<string>()[..36]; // not valid length
         SetupSetProperties();
 
         // Act & Assert
-        _gw
-            .Invoking(x => x.SetHotspotName(expected))
+        await _gw
+            .Awaiting(x => x.SetHotspotNameAsync(expected))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_HotspotPassword_Should_Return_Correct_Value()
+    public async Task Get_HotspotPassword_Should_Return_Correct_Value()
     {
         // Arrange
         string expected = _fixture.Create<string>();
@@ -187,7 +191,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupGetProperties((19, 3, GW_DID, expected));
 
         // Act
-        var hotspotPassword = _gw.GetHotspotPassword();
+        var hotspotPassword = await _gw.GetHotspotPasswordAsync();
 
         // Assert
         VerifyGetProperties(19, 3, GW_DID);
@@ -195,21 +199,21 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_HotspotPassword_Should_Work_As_Expected()
+    public async Task Set_Correct_HotspotPassword_Should_Work_As_Expected()
     {
         // Arrange
         var expected = _fixture.Create<string>();
         SetupSetProperties();
 
         // Act
-        _gw.SetHotspotPassword(expected);
+        await _gw.SetHotspotPasswordAsync(expected);
 
         // Assert
         VerifySetProperties(19, 3, GW_DID, expected, 2);
     }
 
     [Fact]
-    public void Set_Incorrect_HotspotPassword_Should_Throw_Exception()
+    public async Task Set_Incorrect_HotspotPassword_Should_Throw_Exception()
     {
         // Arrange
         var expected = string.Join(string.Empty, _fixture.Create<string>(), _fixture.Create<string>());
@@ -217,14 +221,14 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupSetProperties();
 
         // Act & Assert
-        _gw
-            .Invoking(x => x.SetHotspotPassword(expected))
+        await _gw
+            .Awaiting(x => x.SetHotspotPasswordAsync(expected))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void Get_HotspotClients_Should_Return_Correct_Value()
+    public async Task Get_HotspotClients_Should_Return_Correct_Value()
     {
         // Arrange
         var expected = "[{'ip':'192.168.189.8','mac':'58:85:a2:00:e4:9b','name':'client1'},{'ip':'192.168.189.7','mac':'58:85:a2:00:e4:9a','name':'client2'}]";
@@ -232,7 +236,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
         SetupGetProperties((19, 4, GW_DID, expected));
 
         // Act
-        var hotspotClients = _gw.GetHotspotClients();
+        var hotspotClients = await _gw.GetHotspotClientsAsync();
 
         // Assert
         VerifyGetProperties(19, 4, GW_DID);
@@ -244,10 +248,10 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [InlineData("[{\"ip\":\"1\",\"mac\":\"m\",\"name\":\"Sergey's phone\"}]", "Sergey's phone")]
     [InlineData("[{'ip':'1','mac':'m','name':'Sergey\\'s phone'}]", "Sergey's phone")]
     [InlineData("[{'ip':'1','mac':'m','name':'Телефон \"дом\"'}]", "Телефон \"дом\"")]
-    public void Client_Names_Preserve_Quotes_And_Unicode(string json, string expected)
+    public async Task Client_Names_Preserve_Quotes_And_Unicode(string json, string expected)
     {
         SetupGetProperties((19, 4, GW_DID, json));
-        _gw.GetHotspotClients().Should().ContainSingle().Which.name.Should().Be(expected);
+        (await _gw.GetHotspotClientsAsync()).Should().ContainSingle().Which.name.Should().Be(expected);
     }
 
     [Theory]
@@ -255,22 +259,22 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [InlineData(false, 32)]
     [InlineData(true, 0)]
     [InlineData(true, 50)]
-    public void String_Boundaries_Are_Sent_Unmodified(bool password, int length)
+    public async Task String_Boundaries_Are_Sent_Unmodified(bool password, int length)
     {
         var value = new string('я', length);
         SetupSetProperties();
-        if (password) _gw.SetHotspotPassword(value);
-        else _gw.SetHotspotName(value);
+        if (password) await _gw.SetHotspotPasswordAsync(value);
+        else await _gw.SetHotspotNameAsync(value);
         VerifySetProperties(19, password ? 3 : 2, GW_DID, value);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Null_String_Is_Rejected_Without_Request(bool password)
+    public async Task Null_String_Is_Rejected_Without_Request(bool password)
     {
-        Action set = () => { if (password) _gw.SetHotspotPassword(null); else _gw.SetHotspotName(null); };
-        set.Should().Throw<ArgumentNullException>();
+        Func<Task> set = () => password ? _gw.SetHotspotPasswordAsync(null) : _gw.SetHotspotNameAsync(null);
+        await set.Should().ThrowAsync<ArgumentNullException>();
         _miioTransport.Verify(x => x.SendMessageAsync(It.Is<string>(v => v.Contains("set_properties"))), Times.Never);
     }
 
@@ -282,11 +286,11 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [InlineData("{\"result\":[{\"did\":\"1111111111\",\"code\":0,\"value\":null}]}")]
     [InlineData("{\"result\":[{\"did\":\"1111111111\",\"code\":0,\"value\":1},{\"did\":\"1111111111\",\"code\":0,\"value\":2}]}")]
     [InlineData("{\"error\":{\"code\":-1,\"message\":\"failed\"}}")]
-    public void Invalid_Miot_Response_Gives_Operation_Error(string response)
+    public async Task Invalid_Miot_Response_Gives_Operation_Error(string response)
     {
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(v => v.Contains("get_properties")))).ReturnsAsync(response);
-        Action read = () => _ = _gw.GetHotspotName();
-        read.Should().Throw<InvalidOperationException>().WithMessage("*19/2*");
+        Func<Task> read = () => _gw.GetHotspotNameAsync();
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*19/2*");
     }
 
     [Fact]

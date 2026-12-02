@@ -9,7 +9,7 @@ internal static class SqliteTableReader
 {
     private static readonly byte[] FileHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
 
-    public static bool TryReadTable(byte[] database, string tableName, string[] columns, out List<object[]> rows)
+    public static bool TryReadTable(byte[] database, string tableName, string[] columns, out List<object?[]> rows)
     {
         var reader = new DatabaseReader(database);
         return reader.TryReadTable(tableName, columns, out rows);
@@ -55,7 +55,7 @@ internal static class SqliteTableReader
                 throw new InvalidDataException("The SQLite database uses an unsupported text encoding.");
         }
 
-        public bool TryReadTable(string tableName, string[] requestedColumns, out List<object[]> rows)
+        public bool TryReadTable(string tableName, string[] requestedColumns, out List<object?[]> rows)
         {
             var table = FindTable(tableName);
             if (table is null)
@@ -68,7 +68,7 @@ internal static class SqliteTableReader
             rows = ReadBtree(table.RootPage, new HashSet<uint>())
                 .ConvertAll(record =>
                 {
-                    var selected = new object[columnOrdinals.Length];
+                    var selected = new object?[columnOrdinals.Length];
                     for (var i = 0; i < columnOrdinals.Length; i++)
                     {
                         if (columnOrdinals[i] >= record.Length)
@@ -80,7 +80,7 @@ internal static class SqliteTableReader
             return true;
         }
 
-        private TableInfo FindTable(string tableName)
+        private TableInfo? FindTable(string tableName)
         {
             foreach (var row in ReadBtree(1, new HashSet<uint>()))
             {
@@ -98,7 +98,7 @@ internal static class SqliteTableReader
             return null;
         }
 
-        private List<object[]> ReadBtree(uint pageNumber, HashSet<uint> visitedPages)
+        private List<object?[]> ReadBtree(uint pageNumber, HashSet<uint> visitedPages)
         {
             if (!visitedPages.Add(pageNumber))
                 throw new InvalidDataException("The SQLite database contains a cyclic or shared table b-tree page.");
@@ -111,7 +111,7 @@ internal static class SqliteTableReader
             var cellCount = ReadUInt16(_database, headerOffset + 3);
             var pointerArray = headerOffset + (pageType == 0x05 ? 12 : 8);
             EnsureRange(pointerArray, checked(cellCount * 2));
-            var rows = new List<object[]>();
+            var rows = new List<object?[]>();
 
             if (pageType == 0x0D)
             {
@@ -139,7 +139,7 @@ internal static class SqliteTableReader
             return rows;
         }
 
-        private object[] ReadLeafCell(int cellOffset)
+        private object?[] ReadLeafCell(int cellOffset)
         {
             var (payloadSizeValue, payloadSizeBytes) = ReadVarint(cellOffset);
             if (payloadSizeValue > int.MaxValue || payloadSizeValue > (ulong)_database.Length)
@@ -190,7 +190,7 @@ internal static class SqliteTableReader
             return DecodeRecord(payload);
         }
 
-        private object[] DecodeRecord(byte[] payload)
+        private object?[] DecodeRecord(byte[] payload)
         {
             var (headerSizeValue, headerSizeBytes) = ReadVarint(payload, 0);
             if (headerSizeValue < (ulong)headerSizeBytes || headerSizeValue > (ulong)payload.Length)
@@ -208,7 +208,7 @@ internal static class SqliteTableReader
             if (headerPosition != headerSize)
                 throw new InvalidDataException("The SQLite record header is malformed.");
 
-            var record = new object[serialTypes.Count];
+            var record = new object?[serialTypes.Count];
             var dataOffset = headerSize;
             for (var i = 0; i < serialTypes.Count; i++)
             {
@@ -224,7 +224,7 @@ internal static class SqliteTableReader
             return record;
         }
 
-        private object DecodeValue(byte[] bytes, int offset, ulong serialType, int size)
+        private object? DecodeValue(byte[] bytes, int offset, ulong serialType, int size)
         {
             switch (serialType)
             {

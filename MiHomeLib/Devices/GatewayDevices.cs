@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using MiHomeLib.Helpers;
 
@@ -19,7 +20,7 @@ internal sealed class GatewayDevices
         lock (_lock) return _devices.ContainsKey(deviceId);
     }
 
-    public bool TryGet(string deviceId, out GatewaySubDeviceBase device)
+    public bool TryGet(string deviceId, [NotNullWhen(true)] out GatewaySubDeviceBase? device)
     {
         lock (_lock) return _devices.TryGetValue(deviceId, out device);
     }
@@ -51,7 +52,7 @@ internal sealed class GatewayDevices
         lock (_lock) return [.. _devices.Values];
     }
 
-    public T Get<T>(string deviceId) where T : GatewaySubDeviceBase =>
+    public T? Get<T>(string deviceId) where T : GatewaySubDeviceBase =>
         TryGet(deviceId, out var device) ? device as T : null;
 
     public void DisposeAll()

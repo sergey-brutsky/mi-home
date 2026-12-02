@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.XiaomiGateway2;
 using Xunit;
 
@@ -47,7 +48,6 @@ public class XiaomiWindowDoorSensorTests : Gateway2DeviceTestBase
         Assert.Equal(opened
             ? XiaomiWindowDoorSensor.DoorWindowContactState.Opened
             : XiaomiWindowDoorSensor.DoorWindowContactState.Closed, _device.Contact);
-        Assert.Equal(status, _device.Status);
     }
 
     [Fact]
@@ -84,14 +84,18 @@ public class XiaomiWindowDoorSensorTests : Gateway2DeviceTestBase
     [InlineData("close", XiaomiWindowDoorSensor.DoorWindowContactState.Closed)]
     public void Gateway2_Status_Raises_OnContactChanged_As_Well(string status, XiaomiWindowDoorSensor.DoorWindowContactState expected)
     {
-        XiaomiWindowDoorSensor.DoorWindowContactState? contactInHandler = null;
-        _device.OnContactChangedAsync += () => { contactInHandler = _device.Contact; return Task.CompletedTask; };
+        ValueChange<XiaomiWindowDoorSensor.DoorWindowContactState>? change = null;
+        _device.OnContactChangedAsync += value => { change = value; return Task.CompletedTask; };
 
         var command = CreateCommand("report", XiaomiWindowDoorSensor.XIAOMI_GATEWAY2_MODEL, Sid, ShortId,
             new Dictionary<string, object> { ["status"] = status });
-        _device.ParseData(Gateway2Message.Parse(command).Data);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => _device.ParseData(Gateway2Message.Parse(command).Data));
 
-        Assert.Equal(expected, contactInHandler);
+        Assert.NotNull(change);
+        Assert.Equal(XiaomiWindowDoorSensor.DoorWindowContactState.Closed, change.Value.Previous);
+        Assert.Equal(expected, change.Value.Current);
+        Assert.Equal(receivedAt, change.Value.TimestampUtc);
     }
 
     [Fact]

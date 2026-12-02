@@ -4,151 +4,142 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using MiHomeLib.Helpers;
+using Microsoft.Extensions.Logging;
 
 namespace MiHomeLib.MiioDevices;
 
-public class MiotGenericDevice: MiioDevice
-{   
-    protected readonly string _did;
+/// <summary>
+/// Base class for MIoT devices and the only supported extension point: custom devices derive from it and use the
+/// protected members below. Everything else in the library is closed for inheritance.
+/// </summary>
+public abstract class MiotGenericDevice : MiioDevice
+{
+    private protected readonly string? _did;
     private uint _uptimeSeconds;
-    private string _miioVersion;
-    private string _mac;
-    private string _firmwareVersion;
-    private string _hardware;
-#pragma warning disable CS0618
-    private WifiSettings _wifi;
-    private NetifSettings _network;
-#pragma warning restore CS0618
+    private string? _miioVersion;
+    private string? _mac;
+    private string? _firmwareVersion;
+    private string? _hardware;
+    private MiioWifiInfo? _wifi;
+    private MiioNetworkInfo? _network;
 
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public uint UptimeSeconds { get => _uptimeSeconds; private set => _uptimeSeconds = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public string MiioVersion { get => _miioVersion; private set => _miioVersion = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public string Mac { get => _mac; private set => _mac = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public string FirmwareVersion { get => _firmwareVersion; private set => _firmwareVersion = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public string Hardware { get => _hardware; private set => _hardware = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public WifiSettings Wifi { get => _wifi; private set => _wifi = value; }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public NetifSettings Network { get => _network; private set => _network = value; }
+    /// <summary>Logger that logs under the concrete device type.</summary>
+    protected ILogger Logger { get; }
 
-    [Obsolete("Custom MIoT devices will derive from MiotGenericDevice through MiioDeviceOptions in 4.0")]
-    public MiotGenericDevice(string did, IMiioTransport miioTransport, int initialIdExternal)
-        : this(did, miioTransport, initialIdExternal, null) { }
-
-    private protected MiotGenericDevice(string did, IMiioTransport miioTransport, int initialIdExternal, Action initializationFailed)
-        : base(miioTransport, initialIdExternal)
+    /// <summary>
+    /// Creates a custom MIoT device for the given connection options.
+    /// The constructor makes no network requests; the connection is made by the first call that needs it.
+    /// </summary>
+    /// <param name="options">Connection options of the device.</param>
+    // RS0022: MiioDevice exposes no protected members, so this constructor exposes nothing; deriving from
+    // MiotGenericDevice is the documented 4.0 extension point.
+#pragma warning disable RS0022
+    protected MiotGenericDevice(MiioDeviceOptions options)
+        : this(null, ConnectionOptions.CreateMiio(options), options!.LoggerFactory)
     {
-        try
-        {
-            _did = did;
+    }
+#pragma warning restore RS0022
 
-            var response = RunSync(() => RequestArrayAsync("miIO.info", string.Empty));
-
-            var info = MiioDeviceInfo.Parse(response);
-            _uptimeSeconds = info.UptimeSeconds;
-            _miioVersion = info.MiioVersion;
-            _mac = info.Mac;
-            _firmwareVersion = info.FirmwareVersion;
-            _hardware = info.Hardware;
-#pragma warning disable CS0618
-            _wifi = new WifiSettings
-            {
-                Ssid = info.Wifi.Ssid,
-                Bssid = info.Wifi.Bssid,
-                Rssi = info.Wifi.Rssi,
-                Freq = info.Wifi.Frequency
-            };
-            _network = new NetifSettings
-            {
-                Ip = info.Network.Ip,
-                Mask = info.Network.Mask,
-                Gateway = info.Network.Gateway
-            };
-#pragma warning restore CS0618
-        }
-        catch (Exception failure)
-        {
-            ResourceCleanup.PreserveFailure(failure, initializationFailed ?? miioTransport.Dispose);
-            throw;
-        }
+    private protected MiotGenericDevice(string? did, IMiioTransport miioTransport, ILoggerFactory? loggerFactory = null)
+        : base(miioTransport)
+    {
+        _did = did;
+        Logger = MiHomeLogging.Resolve(loggerFactory).CreateLogger(GetType());
     }
 
-    protected string GetDeviceInfo(string marketModel, string model)
+    /// <summary>Requests miIO.info from the device and remembers the answer for the description text.</summary>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    public override async Task<MiioDeviceInfo> GetInfoAsync(CancellationToken cancellationToken = default)
     {
-        return $"Model: {marketModel} {model}," +
-                $" Uptime: {_uptimeSeconds} seconds," +
+        var info = await base.GetInfoAsync(cancellationToken).ConfigureAwait(false);
+        _uptimeSeconds = info.UptimeSeconds;
+        _miioVersion = info.MiioVersion;
+        _mac = info.Mac;
+        _firmwareVersion = info.FirmwareVersion;
+        _hardware = info.Hardware;
+        _wifi = info.Wifi;
+        _network = info.Network;
+        return info;
+    }
+
+    /// <summary>Reads a MIoT property and returns its raw value.</summary>
+    /// <param name="siid">Service identifier.</param>
+    /// <param name="piid">Property identifier.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    // RS0026: the 4.0 contract keeps the cancellation token optional on both overloads on purpose.
+#pragma warning disable RS0026
+    protected Task<string> GetPropertyAsync(int siid, int piid, CancellationToken cancellationToken = default) =>
+        GetMiotPropertyAsync(siid, piid, null, cancellationToken);
+
+    /// <summary>Reads a MIoT property and converts its raw value.</summary>
+    /// <param name="siid">Service identifier.</param>
+    /// <param name="piid">Property identifier.</param>
+    /// <param name="parse">Converts the raw value reported by the device.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    protected Task<T> GetPropertyAsync<T>(int siid, int piid, Func<string, T> parse, CancellationToken cancellationToken = default) =>
+        ReadMiotValueAsync(siid, piid, parse, cancellationToken);
+#pragma warning restore RS0026
+
+    /// <summary>Writes a MIoT property.</summary>
+    /// <param name="siid">Service identifier.</param>
+    /// <param name="piid">Property identifier.</param>
+    /// <param name="value">Value to write: primitives, strings, enums, <see cref="JsonNode"/>, and arrays or dictionaries of those.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <exception cref="NotSupportedException">The value cannot be represented as a MIoT parameter.</exception>
+    protected Task SetPropertyAsync<T>(int siid, int piid, T value, CancellationToken cancellationToken = default) =>
+        SetMiotPropertyCoreAsync(siid, piid, $"set-{siid}-{piid}", value, MiioRetryPolicy.SafeToRepeat, cancellationToken);
+
+    /// <summary>Calls a MIoT action.</summary>
+    /// <param name="siid">Service identifier.</param>
+    /// <param name="aiid">Action identifier.</param>
+    /// <param name="arguments">Arguments: primitives, strings, enums, <see cref="JsonNode"/>, and arrays or dictionaries of those.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <exception cref="NotSupportedException">An argument cannot be represented as a MIoT parameter.</exception>
+    protected Task CallActionAsync(int siid, int aiid, IReadOnlyList<object> arguments, CancellationToken cancellationToken = default) =>
+        CallMiotActionCoreAsync(siid, aiid, arguments, cancellationToken);
+
+    private protected string GetDeviceInfo(string marketModel, string model)
+    {
+        var description = $"Model: {marketModel} {model}";
+        if (_firmwareVersion is null) return description;
+
+        return description +
+                $", Uptime: {_uptimeSeconds} seconds," +
                 $" Miio Version: {_miioVersion}," +
                 $" Mac: {_mac}," +
                 $" Firmware Version: {_firmwareVersion}," +
                 $" Hardware: {_hardware}," +
-                $" SSID: {_wifi.Ssid}," +
-                $" BSSID: {_wifi.Bssid}," +
-                $" RSSI: {_wifi.Rssi}," +
-                $" Freq: {_wifi.Freq}," +
-                $" Ip: {_network.Ip}," +
-                $" Mask: {_network.Mask}," +
-                $" Gateway: {_network.Gateway}";
+                $" SSID: {_wifi?.Ssid}," +
+                $" BSSID: {_wifi?.Bssid}," +
+                $" RSSI: {_wifi?.Rssi}," +
+                $" Freq: {_wifi?.Frequency}," +
+                $" Ip: {_network?.Ip}," +
+                $" Mask: {_network?.Mask}," +
+                $" Gateway: {_network?.Gateway}";
     }
 
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public class WifiSettings
-    {
-        public string Ssid { get; internal set; }
-        public string Bssid { get; internal set; }
-        public int Rssi { get; internal set; }
-        public int Freq { get; internal set; }
-    }
-    [Obsolete("Use GetInfoAsync(). This property is filled by a network request in the constructor and will be removed in 4.0")]
-    public class NetifSettings
-    {
-        public string Ip { get; internal set; }
-        public string Mask { get; internal set; }
-        public string Gateway { get; internal set; }
-    }
-    [Obsolete("Use GetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertyAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected string GetMiotProperty(int siid, int piid, string did = null) => RunSync(() => GetMiotPropertyAsync(siid, piid, did));
+    private protected Task<string> GetMiotPropertyAsync(int siid, int piid, string? did = null, CancellationToken cancellationToken = default) =>
+        GetMiotPropertiesAsync([(siid, piid, did ?? $"{siid}-{piid}")], cancellationToken).ContinueWith(
+            task => task.GetAwaiter().GetResult()[0], cancellationToken, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
-    [Obsolete("Use GetMiotPropertiesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertiesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected string[] GetMiotProperties((int siid, int piid)[] arr) => RunSync(() => GetMiotPropertiesAsync(arr));
-    [Obsolete("Use GetMiotPropertiesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetMiotPropertiesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected string[] GetMiotProperties((int siid, int piid, string did)[] arr) => RunSync(() => GetMiotPropertiesAsync(arr));
-
-    private protected async Task<string> GetMiotPropertyAsync(int siid, int piid, string did = null) =>
-        (await GetMiotPropertiesAsync([(siid, piid, did ?? $"{siid}-{piid}")]).ConfigureAwait(false))[0];
-
-    private protected async Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse)
+    private protected async Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse, CancellationToken cancellationToken = default)
     {
-        var value = await GetMiotPropertyAsync(siid, piid).ConfigureAwait(false);
+        var value = await GetMiotPropertyAsync(siid, piid, null, cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => parse(value), $"Unable to read MI-spec property {siid}/{piid}");
     }
 
-    private protected Task<string[]> GetMiotPropertiesAsync((int siid, int piid)[] arr) =>
-        GetMiotPropertiesAsync(arr.Select(x => (x.siid, x.piid, $"{x.siid}-{x.piid}")).ToArray());
+    private protected Task<string[]> GetMiotPropertiesAsync((int siid, int piid)[] arr, CancellationToken cancellationToken = default) =>
+        GetMiotPropertiesAsync(arr.Select(x => (x.siid, x.piid, $"{x.siid}-{x.piid}")).ToArray(), cancellationToken);
 
-    private protected async Task<string[]> GetMiotPropertiesAsync((int siid, int piid, string did)[] arr)
+    private protected async Task<string[]> GetMiotPropertiesAsync((int siid, int piid, string did)[] arr, CancellationToken cancellationToken = default)
     {
         object[] properties = [.. arr.Select(x => new MiotReadProperty(x.did, x.siid, x.piid))];
 
         var requested = string.Join(", ", arr.Select(x => $"{x.siid}/{x.piid} ({x.did})"));
-        var response = await RequestArrayAsync("get_properties", properties).ConfigureAwait(false);
+        var response = await RequestArrayAsync("get_properties", cancellationToken, properties).ConfigureAwait(false);
         using var document = MiioResponseReader.Parse(response, $"Cannot read MI-spec properties {requested}");
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
@@ -176,73 +167,33 @@ public class MiotGenericDevice: MiioDevice
         }).ToArray();
     }
 
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-#endif
-    [Obsolete("Use SetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMiotPropertyAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected void SetMiotProperty(int siid, int piid, object value = null) =>
-        RunSync(() => SetMiotPropertyAsync(siid, piid, $"set-{siid}-{piid}", SerializeExternalParameter(value, validateEnum: true)));
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-#endif
-    [Obsolete("Use SetMiotPropertyAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMiotPropertyAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected void SetMiotProperty(int siid, int piid, string did, object value = null) =>
-        RunSync(() => SetMiotPropertyAsync(siid, piid, did, SerializeExternalParameter(value, validateEnum: true)));
+    private protected Task SetMiotPropertyAsync(int siid, int piid, object? value = null, CancellationToken cancellationToken = default) =>
+        SetMiotPropertyAsync(siid, piid, $"set-{siid}-{piid}", value, cancellationToken);
 
-    private protected Task SetMiotPropertyAsync(int siid, int piid, object value = null) =>
-        SetMiotPropertyAsync(siid, piid, $"set-{siid}-{piid}", value);
+    private protected Task SetMiotPropertyAsync(int siid, int piid, string did, object? value = null, CancellationToken cancellationToken = default) =>
+        SetMiotPropertyCoreAsync(siid, piid, did, value, MiioRetryPolicy.SafeToRepeat, cancellationToken);
 
-    private protected Task SetMiotPropertyAsync(int siid, int piid, string did, object value = null) =>
-        SetMiotPropertyCoreAsync(siid, piid, did, value, MiioRetryPolicy.SafeToRepeat);
+    private protected Task SetMiotPropertyOnceAsync(int siid, int piid, object? value = null, CancellationToken cancellationToken = default) =>
+        SetMiotPropertyCoreAsync(siid, piid, $"set-{siid}-{piid}", value, MiioRetryPolicy.DoNotRepeat, cancellationToken);
 
-    private protected Task SetMiotPropertyOnceAsync(int siid, int piid, object value = null) =>
-        SetMiotPropertyCoreAsync(siid, piid, $"set-{siid}-{piid}", value, MiioRetryPolicy.DoNotRepeat);
-
-    private async Task SetMiotPropertyCoreAsync(int siid, int piid, string did, object value, MiioRetryPolicy retryPolicy)
+    private async Task SetMiotPropertyCoreAsync(int siid, int piid, string did, object? value, MiioRetryPolicy retryPolicy, CancellationToken cancellationToken)
     {
         if (value is Enum enumeration && !Enum.IsDefined(enumeration.GetType(), enumeration))
             throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown enum value.");
-        var response = await RequestObjectAsync("set_properties", new object[] { new MiotWriteProperty(did, siid, piid, MiioParameters.ToNode(value)) }, retryPolicy).ConfigureAwait(false);
+        var response = await RequestObjectAsync("set_properties", new object[] { new MiotWriteProperty(did, siid, piid, MiioParameters.ToNode(value)) }, retryPolicy, cancellationToken).ConfigureAwait(false);
 
         var operation = $"Unable to set property {siid}/{piid} for {did}";
         using var document = MiioResponseReader.Parse(response, operation);
         MiioResponseReader.CheckStatus(MiioResponseReader.First(document.RootElement.GetProperty("result"), operation), operation);
     }
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-#endif
-    [Obsolete("Use CallMiotActionAsync. Synchronous methods will be removed in 4.0; from synchronous code call CallMiotActionAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    protected void CallMiotAction(int siid, int aiid, params object[] args) => RunSync(() => CallMiotActionAsync(siid, aiid, args is null ? null : args.Select(value => (object)SerializeExternalParameter(value)).ToArray()));
 
-#if NET
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Uses reflection-based JSON serialization for arbitrary external parameters.")]
-#endif
-    private static JsonNode SerializeExternalParameter(object value, bool validateEnum = false)
-    {
-        if (validateEnum && value is Enum enumeration && !Enum.IsDefined(enumeration.GetType(), enumeration))
-            throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown enum value.");
-        return JsonSerializer.SerializeToNode(value, MiioJson.Options);
-    }
+    private protected Task CallMiotActionAsync(
+        int siid, int aiid, CancellationToken cancellationToken, params object[] args) =>
+        CallMiotActionCoreAsync(siid, aiid, args, cancellationToken);
 
-    private protected async Task CallMiotActionAsync(int siid, int aiid, params object[] args)
+    private async Task CallMiotActionCoreAsync(int siid, int aiid, IReadOnlyList<object> args, CancellationToken cancellationToken)
     {
-        var response = await RequestObjectAsync("action", new MiotAction($"call-{siid}-{aiid}", siid, aiid, MiioParameters.ToNode(args))).ConfigureAwait(false);
+        var response = await RequestObjectAsync("action", new MiotAction($"call-{siid}-{aiid}", siid, aiid, MiioParameters.ToNode(args)), MiioRetry.ForMethod("action"), cancellationToken).ConfigureAwait(false);
 
         var operation = $"Unable to call action siid: {siid}, aiid: {aiid} for {_did}";
         using var document = MiioResponseReader.Parse(response, operation);

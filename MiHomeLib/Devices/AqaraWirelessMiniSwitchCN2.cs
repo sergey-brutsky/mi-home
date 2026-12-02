@@ -52,12 +52,7 @@ public sealed class AqaraWirelessMiniSwitchCN2 : ProtocolMappedDeviceBase
         map.LumiMqttMiSpecEvent(CLICK_SIID, 3, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync, ClickArg.LongPressClick));
         map.LumiMqttMiSpec(BATTERY_SIID, BATTERY_VOLTAGE_PIID,
             value => SetAndRaise(nameof(OnVoltageChangeAsync), Voltage, () => Voltage = value.ReadInt32() / 1000f, OnVoltageChangeAsync));
-        map.LumiMqttMiSpec(BATTERY_SIID, BATTERY_STATUS_PIID, value =>
-        {
-            var code = value.ReadInt32();
-            BatteryStatus = Enum.IsDefined(typeof(BatteryStatusType), code) ? (BatteryStatusType)code : BatteryStatusType.Unknown;
-            RaiseEvent(nameof(OnBatteryStatusAsync), OnBatteryStatusAsync, BatteryStatus);
-        });
+        map.LumiMqttMiSpec(BATTERY_SIID, BATTERY_STATUS_PIID, value => UpdateBatteryStatus(value.ReadInt32()));
     }
 
     /// <summary>
@@ -66,14 +61,20 @@ public sealed class AqaraWirelessMiniSwitchCN2 : ProtocolMappedDeviceBase
     public event Func<ClickArg, Task> OnClickAsync = (_) => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every voltage report, including unchanged values. Passes the previous voltage; the new value is in Voltage.
+    /// Raised on every voltage report, including unchanged values.
     /// </summary>
-    public event Func<float, Task> OnVoltageChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnVoltageChangeAsync = (_) => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every battery status report. Passes the new status, also available in BatteryStatus.
+    /// Raised on every battery status report.
     /// </summary>
-    public event Func<BatteryStatusType, Task> OnBatteryStatusAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<BatteryStatusType>, Task> OnBatteryStatusAsync = (_) => Task.CompletedTask;
+
+    private void UpdateBatteryStatus(int code)
+    {
+        var status = Enum.IsDefined(typeof(BatteryStatusType), code) ? (BatteryStatusType)code : BatteryStatusType.Unknown;
+        SetAndRaise(nameof(OnBatteryStatusAsync), BatteryStatus, () => BatteryStatus = status, OnBatteryStatusAsync);
+    }
 
     public override string ToString() => GetBaseInfo(MARKET_MODEL, LUMI_MQTT_MODEL) + $"Voltage: {Voltage}V, BatteryStatus: {BatteryStatus}";
 }

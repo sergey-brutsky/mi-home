@@ -32,7 +32,7 @@ public class Gateway2LifecycleTests : Gateway2TestBase
         var thread = new System.Threading.Thread(() =>
         {
             System.Threading.SynchronizationContext.SetSynchronizationContext(context);
-            try { _gateway.EnableLight(1, 2, 3, 50); complete.SetResult(true); }
+            try { _gateway.EnableLightAsync(1, 2, 3, 50); complete.SetResult(true); }
             catch (Exception exception) { complete.SetException(exception); }
         }) { IsBackground = true };
         thread.Start();

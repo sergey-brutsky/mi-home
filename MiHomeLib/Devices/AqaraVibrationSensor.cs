@@ -2,6 +2,7 @@ using MiHomeLib.Protocols;
 using System;
 using System.Globalization;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway;
@@ -24,16 +25,8 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
         High = 1,
     }
 
-    [Obsolete("Use SensitivityState. SensivityState will be removed in the next major version")]
-    public enum SensivityState
-    {
-        Low = 21,
-        Middle = 11,
-        High = 1,
-    }
-
     private const string SENSIVITY_RES_NAME = "14.1.85";
-    private ZigBeeTransport _zigBeeTransport;
+    private ZigBeeTransport? _zigBeeTransport;
 
     public override string DeviceId { get; }
     public int ShortId { get; }
@@ -63,22 +56,19 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
     public event Func<Task> OnFreeFallAsync = () => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the tilt angle, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="FinalTiltAngle"/>
+    /// Raised on every report of the tilt angle, even if the value has not changed
     /// </summary>
-    public event Func<int, Task> OnFinalTiltAngleAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<int>, Task> OnFinalTiltAngleAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the coordinates (Xiaomi Gateway 2 only), even if they have not changed.
-    /// The previous value is passed as an argument, the new one is in <see cref="Coordinates"/>
+    /// Raised on every report of the coordinates (Xiaomi Gateway 2 only), even if they have not changed
     /// </summary>
-    public event Func<(int X, int Y, int Z), Task> OnCoordinatesChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<(int X, int Y, int Z)>, Task> OnCoordinatesChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the bed activity, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="BedActivity"/>
+    /// Raised on every report of the bed activity, even if the value has not changed
     /// </summary>
-    public event Func<int, Task> OnBedActivityAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<int>, Task> OnBedActivityAsync = _ => Task.CompletedTask;
 
 
 
@@ -120,35 +110,13 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
         map.LumiMqtt("0.1.85", value => UpdateBedActivity(value.ReadInt32()));
         MapBattery(map);
     }
-
-    /// <summary>
-    /// Supported by Lumi MQTT gateways only
-    /// </summary>
-    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-#pragma warning disable CS0618
-    public void SetSensivity(SensivityState state) => RunSync(() => SetSensitivityAsync((SensitivityState)(int)state));
-
-    [Obsolete("Use SetSensitivityAsync. SetSensivityAsync will be removed in the next major version")]
-    public Task SetSensivityAsync(SensivityState state) => SetSensitivityAsync((SensitivityState)(int)state);
-#pragma warning restore CS0618
-
-    /// <summary>Sets sensitivity on Lumi MQTT gateways.</summary>
-    [Obsolete("Use SetSensitivityAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSensitivityAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetSensitivity(SensitivityState state) => RunSync(() => SetSensitivityAsync(state));
-
-    /// <inheritdoc cref="SetSensitivity"/>
-    public Task SetSensitivityAsync(SensitivityState state)
+    /// <summary>Sets the detector sensitivity mode.</summary>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetSensitivityAsync(SensitivityState state, CancellationToken cancellationToken = default)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_zigBeeTransport is null)
                 throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
 
