@@ -18,9 +18,7 @@ internal static class GatewayConnection
     /// <param name="client">TCP client used to connect to the gateway service.</param>
     /// <param name="ip">Gateway IP address.</param>
     /// <param name="port">Gateway service port.</param>
-    public static void Connect(TcpClient client, string ip, int port, string service, string enableHint) =>
-        ConnectAsync(client, ip, port, service, enableHint).GetAwaiter().GetResult();
-
+    /// <param name="cancellationToken">Token that aborts the connection attempt.</param>
     internal static async Task ConnectAsync(TcpClient client, string ip, int port, string service, string enableHint,
         CancellationToken cancellationToken = default)
     {
@@ -38,9 +36,6 @@ internal static class GatewayConnection
             }
         }
     }
-
-    internal static void Connect(Task connect, string ip, int port, string service, string enableHint, TimeSpan timeout) =>
-        ConnectAsync(connect, ip, port, service, enableHint, timeout).GetAwaiter().GetResult();
 
     internal static async Task ConnectAsync(Task connect, string ip, int port, string service, string enableHint,
         TimeSpan timeout, CancellationToken cancellationToken = default)

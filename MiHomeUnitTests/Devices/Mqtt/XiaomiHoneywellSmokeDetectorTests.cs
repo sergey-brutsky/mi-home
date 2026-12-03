@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeLib.Protocols;
 using System;
 using System.Text.Json.Nodes;
@@ -120,7 +121,7 @@ public class XiaomiHoneywellSmokeDetectorTests: MqttDeviceTestBase
 
         await sensor.RunSelfTestAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -141,6 +142,6 @@ public class XiaomiHoneywellSmokeDetectorTests: MqttDeviceTestBase
 
         await sensor.SetSensitivityAsync(mode);
 
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

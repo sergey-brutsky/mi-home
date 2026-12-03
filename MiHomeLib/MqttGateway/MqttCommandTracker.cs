@@ -16,7 +16,8 @@ internal sealed class MqttCommandTracker
 
     private sealed record Pending(string Did, string Resource, int Value, TaskCompletionSource<bool> Completion);
 
-    public async Task SendAsync(string message, Action<string> send, TimeSpan timeout, CancellationToken lifetime)
+    public async Task SendAsync(string message, Func<string, CancellationToken, Task> send, TimeSpan timeout,
+        CancellationToken lifetime)
     {
         var request = JsonNode.Parse(message)!.AsObject();
         var item = request["params"]!.AsArray()[0]!.AsObject();
@@ -33,7 +34,7 @@ internal sealed class MqttCommandTracker
         try
         {
             var delay = Task.Delay(timeout, deadline.Token);
-            send(request.ToJsonString());
+            await send(request.ToJsonString(), lifetime).ConfigureAwait(false);
             if (await Task.WhenAny(pending.Completion.Task, delay).ConfigureAwait(false) != pending.Completion.Task)
             {
                 lifetime.ThrowIfCancellationRequested();

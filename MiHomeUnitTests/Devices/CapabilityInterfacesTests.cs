@@ -1,8 +1,10 @@
+using System.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Moq;
 using MiHomeLib.Devices;
 using MiHomeLib.Protocols;
 using MiHomeUnitTests.Devices.Mqtt;
@@ -114,8 +116,8 @@ public class CapabilityInterfacesTests : MqttDeviceTestBase
         await ((ISwitchable)plug).TurnOnAsync();
         await plug.PowerOnAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(
-            $"{{\"cmd\":\"write\",\"did\":\"{plug.DeviceId}\",\"params\":[{{\"res_name\":\"4.1.85\",\"value\":1}}]}}"),
+        _mqttTransport.Verify(x => x.SendMessageAsync(
+            $"{{\"cmd\":\"write\",\"did\":\"{plug.DeviceId}\",\"params\":[{{\"res_name\":\"4.1.85\",\"value\":1}}]}}", It.IsAny<CancellationToken>()),
             Moq.Times.Exactly(2));
     }
 }

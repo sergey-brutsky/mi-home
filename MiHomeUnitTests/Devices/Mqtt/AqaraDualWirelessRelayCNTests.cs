@@ -31,7 +31,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         else await relay.SetChannel2StateConfirmedAsync(state);
         var expected = $"{{\"cmd\":\"write\",\"did\":\"confirmed-relay\",\"params\":[{{\"res_name\":\"4.{channel}.85\",\"value\":{value}}}]}}";
         commands.Verify(x => x.SendCommandAsync(expected, It.IsAny<System.Threading.CancellationToken>()), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => relay.Channel1PowerOnAsync(new CancellationToken(canceled: true)));
 
-        _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private AqaraDualWirelessRelayCN CreateRelay(string id)
@@ -109,8 +109,8 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         var relay = CreateRelay("off-relay");
         relay.Channel1PowerOffAsync();
         relay.Channel2PowerOffAsync();
-        _mqttTransport.Verify(x => x.SendMessage("{\"cmd\":\"write\",\"did\":\"off-relay\",\"params\":[{\"res_name\":\"4.1.85\",\"value\":0}]}"), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage("{\"cmd\":\"write\",\"did\":\"off-relay\",\"params\":[{\"res_name\":\"4.2.85\",\"value\":0}]}"), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync("{\"cmd\":\"write\",\"did\":\"off-relay\",\"params\":[{\"res_name\":\"4.1.85\",\"value\":0}]}", It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync("{\"cmd\":\"write\",\"did\":\"off-relay\",\"params\":[{\"res_name\":\"4.2.85\",\"value\":0}]}", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.Channel1PowerOnAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.Channel2PowerOnAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -315,7 +315,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.Channel1ToggleStateAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -333,7 +333,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.Channel2ToggleStateAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -350,7 +350,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.SetPowerMemoryStateAsync(state);
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -367,7 +367,7 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         relay.SetInterlockAsync(state);
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -394,6 +394,6 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         await relay.Channel1PowerOnAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -61,8 +61,6 @@ internal sealed class GatewayFileReader(string host, int port, string login, str
         await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
-    public byte[] ReadFile(string path) => ReadFileAsync(path, CancellationToken.None).GetAwaiter().GetResult();
-
     internal async Task<byte[]> ReadFileAsync(string path, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

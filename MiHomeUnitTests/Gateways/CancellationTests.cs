@@ -69,16 +69,15 @@ public sealed class MqttCancellationTests : MqttGatewayTestBase
     public async Task Async_Discoverer_Cancellation_Cleans_Up_And_Allows_A_Retry()
     {
         var discoverer = new Mock<IDevicesDiscoverer>();
-        var asyncDiscoverer = discoverer.As<IAsyncDevicesDiscoverer>();
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        asyncDiscoverer.Setup(value => value.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+        discoverer.Setup(value => value.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
             .Returns((CancellationToken token) => Interlocked.Increment(ref calls) == 1
                 ? WaitUntilCanceled(token)
                 : Task.FromResult(new List<ZigBeeDeviceInfo>()));
-        asyncDiscoverer.Setup(value => value.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>()))
+        discoverer.Setup(value => value.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<BleDeviceInfo>());
-        asyncDiscoverer.Setup(value => value.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+        discoverer.Setup(value => value.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<MeshDeviceInfo>());
         using var gateway = new Mock<MiHomeLib.MqttGateway.MqttGatewayBase>(
             _gwDid, _miioTransport.Object, _mqttTransport.Object, discoverer.Object, _loggerFactory)

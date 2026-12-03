@@ -176,22 +176,18 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     public async Task Async_Discoverer_Receives_The_Gateway_Lifetime_Token()
     {
         var discoverer = new Mock<IDevicesDiscoverer>();
-        var asyncDiscoverer = discoverer.As<IAsyncDevicesDiscoverer>();
-        asyncDiscoverer.Setup(value => value.DiscoverZigBeeDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
+        discoverer.Setup(value => value.DiscoverZigBeeDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
             .ReturnsAsync(new List<ZigBeeDeviceInfo>());
-        asyncDiscoverer.Setup(value => value.DiscoverBleDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
+        discoverer.Setup(value => value.DiscoverBleDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
             .ReturnsAsync(new List<BleDeviceInfo>());
-        asyncDiscoverer.Setup(value => value.DiscoverMeshDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
+        discoverer.Setup(value => value.DiscoverMeshDevicesAsync(It.Is<System.Threading.CancellationToken>(token => token.CanBeCanceled)))
             .ReturnsAsync(new List<MeshDeviceInfo>());
         using var gateway = new Mock<MqttGatewayBase>(_gwDid, _miioTransport.Object, _mqttTransport.Object,
             discoverer.Object, _loggerFactory) { CallBase = true }.Object;
 
         await gateway.DiscoverDevicesAsync();
 
-        asyncDiscoverer.VerifyAll();
-        discoverer.Verify(value => value.DiscoverZigBeeDevices(), Times.Never);
-        discoverer.Verify(value => value.DiscoverBleDevices(), Times.Never);
-        discoverer.Verify(value => value.DiscoverMeshDevices(), Times.Never);
+        discoverer.VerifyAll();
     }
 
     [Fact]
@@ -472,8 +468,8 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     [InlineData(MiHomeLib.Devices.AqaraWirelessMiniSwitchCN2.LUMI_MQTT_MODEL)]
     public async Task Discovery_Does_Not_Request_Empty_Initial_Properties(string model)
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices())
-            .Returns([new ZigBeeDeviceInfo("lumi.mispec", model)]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new ZigBeeDeviceInfo("lumi.mispec", model)]);
 
         await Gateway.DiscoverDevicesAsync();
 
@@ -494,7 +490,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
             ("mesh-in-ble", XiaomiMeshWallSwitchSingleOpen.PDID, "79e0fe38c1a4"),
             ("known-ble", XiaomiBluetoothHygrothermograph2.PDID, "79e0fe38c1a4"),
         ]);
-        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices()).Returns([
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([
             new MeshDeviceInfo("unknown-mesh", -1, "AA:BB:CC:DD:EE:FF"),
             new MeshDeviceInfo("ble-in-mesh", XiaomiBluetoothHygrothermograph2.PDID, "AA:BB:CC:DD:EE:FF"),
             new MeshDeviceInfo("known-mesh", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF"),
@@ -520,8 +516,8 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     public async Task Repeated_Discovery_Preserves_Ble_And_Mesh_State_And_Subscriptions()
     {
         SetupBleDevices([("ble-did", XiaomiBluetoothHygrothermograph2.PDID, "79e0fe38c1a4")]);
-        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices())
-            .Returns([new MeshDeviceInfo("mesh-did", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new MeshDeviceInfo("mesh-did", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
         var discovered = new List<GatewaySubDeviceBase>();
         Gateway.OnDeviceDiscoveredAsync += device =>
         {
@@ -604,8 +600,8 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
             ("ble-did", XiaomiBluetoothHygrothermograph2.PDID, "79e0fe38c1a4"),
         ]);
         _devicesDiscoverer
-            .Setup(x => x.DiscoverMeshDevices())
-            .Returns([new MeshDeviceInfo("1063744008", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
+            .Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new MeshDeviceInfo("1063744008", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
 
         // Act
         await Gateway.DiscoverDevicesAsync();
@@ -624,8 +620,8 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         var mac = "AA:BB:CC:DD:EE:FF";
 
         _devicesDiscoverer
-            .Setup(x => x.DiscoverMeshDevices())
-            .Returns([new MeshDeviceInfo(did, XiaomiMeshWallSwitchSingleOpen.PDID, mac)]);
+            .Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new MeshDeviceInfo(did, XiaomiMeshWallSwitchSingleOpen.PDID, mac)]);
 
         XiaomiMeshWallSwitchSingleOpen discovered = null;
         Gateway.OnDeviceDiscoveredAsync += device =>
@@ -655,7 +651,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
 
         // Assert: mesh MAC is kept as stored, not byte-reversed like gateway_authed_table MACs
         discovered.Mac.Should().Be(mac);
-        _mqttTransport.Verify(x => x.Publish("miio/command", It.Is<string>(s => s.Contains("set_properties") && s.Contains(did))), Times.Once);
+        _mqttTransport.Verify(x => x.PublishAsync("miio/command", It.Is<string>(s => s.Contains("set_properties") && s.Contains(did)), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -696,7 +692,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         await Gateway.DiscoverDevicesAsync();
         await Gateway.GetDeviceById<MiHomeLib.Devices.XiaomiHoneywellSmokeDetector>(did).RunSelfTestAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(It.Is<string>(m => m.Contains(did) && m.Contains("14.1.85"))), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.Is<string>(m => m.Contains(did) && m.Contains("14.1.85")), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

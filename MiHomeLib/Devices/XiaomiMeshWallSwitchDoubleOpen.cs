@@ -108,55 +108,50 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
         Value25 = 2,
     }
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task TurnOnLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task TurnOffLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task TurnOnRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task TurnOffRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ToggleLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ToggleRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetModeLeftAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
         SetChannelAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetModeRightAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
         SetChannelAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default) =>
         SetChannelAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
 
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default) =>
         SetChannelAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
 
-    private Task SetChannelAsync(int siid, int piid, object value, CancellationToken cancellationToken)
+    private async Task SetChannelAsync(int siid, int piid, object value, CancellationToken cancellationToken)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (_mqttTransport is null)
-                throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_mqttTransport is null)
+            throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
 
-            var command = new MeshCommand("set_properties",
-                [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]);
-            _mqttTransport.Publish("miio/command",
-                JsonSerializer.Serialize(command, MiHomeJsonContext.Default.MeshCommand));
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        var command = new MeshCommand("set_properties",
+            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]);
+        await _mqttTransport.PublishAsync("miio/command",
+            JsonSerializer.Serialize(command, MiHomeJsonContext.Default.MeshCommand), cancellationToken);
     }
 
     public override string ToString() =>

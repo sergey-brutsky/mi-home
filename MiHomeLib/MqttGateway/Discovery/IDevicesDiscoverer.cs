@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace MiHomeLib.MqttGateway.Discovery;
 
 internal interface IDevicesDiscoverer
 {
-    List<BleDeviceInfo> DiscoverBleDevices();
-    List<MeshDeviceInfo> DiscoverMeshDevices();
-    List<ZigBeeDeviceInfo> DiscoverZigBeeDevices();
+    Task<List<ZigBeeDeviceInfo>> DiscoverZigBeeDevicesAsync(CancellationToken cancellationToken);
+    Task<List<BleDeviceInfo>> DiscoverBleDevicesAsync(CancellationToken cancellationToken);
+    Task<List<MeshDeviceInfo>> DiscoverMeshDevicesAsync(CancellationToken cancellationToken);
 }

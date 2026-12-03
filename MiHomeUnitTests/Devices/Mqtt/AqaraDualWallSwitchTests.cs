@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeLib.Protocols;
 using System;
 using System.Collections.Generic;
@@ -109,12 +110,12 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
         await sw.SetWirelessModeAsync(Button.Right, false);
         await sw.SetLedAsync(true);
 
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.1.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.1.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.2.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.2.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.10.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.11.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "8.0.2032", 1)), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.1.85", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.1.85", 0), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.2.85", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.2.85", 0), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.10.85", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "4.11.85", 0), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(Write(sw.DeviceId, "8.0.2032", 1), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

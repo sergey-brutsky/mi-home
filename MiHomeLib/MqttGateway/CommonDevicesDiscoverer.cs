@@ -17,14 +17,12 @@ internal sealed class CommonDevicesDiscoverer(
     string endMarker,
     string zigbeePath,
     string blePath,
-    TimeSpan? silenceTimeout = null) : IDevicesDiscoverer, IAsyncDevicesDiscoverer
+    TimeSpan? silenceTimeout = null) : IDevicesDiscoverer
 {
     private readonly GatewayFileReader _files = new(host, port, login, endMarker, silenceTimeout ?? TimeSpan.FromSeconds(10));
     // BLE and mesh devices live in the same database. The copy downloaded for BLE discovery is kept
     // only for the mesh discovery that follows it, so a later discovery run still sees a fresh database
     private byte[]? _bleDbForMesh;
-
-    public List<BleDeviceInfo> DiscoverBleDevices() => DiscoverBleDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
 
     public async Task<List<BleDeviceInfo>> DiscoverBleDevicesAsync(CancellationToken cancellationToken)
     {
@@ -40,8 +38,6 @@ internal sealed class CommonDevicesDiscoverer(
             GetInt32(row[1], "pid"),
             GetString(row[0], "mac")));
     }
-    public List<MeshDeviceInfo> DiscoverMeshDevices() => DiscoverMeshDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
-
     public async Task<List<MeshDeviceInfo>> DiscoverMeshDevicesAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,8 +63,6 @@ internal sealed class CommonDevicesDiscoverer(
             throw new InvalidDataException($"SQLite column '{columnName}' is not a valid 32-bit integer.");
         return (int)number;
     }
-    public List<ZigBeeDeviceInfo> DiscoverZigBeeDevices() => DiscoverZigBeeDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
-
     public async Task<List<ZigBeeDeviceInfo>> DiscoverZigBeeDevicesAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

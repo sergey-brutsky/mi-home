@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -45,6 +46,9 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     internal IReadOnlyList<TimeSpan> ReconnectDelays { get; set; } =
         [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5),
          TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
+
+    internal Func<byte, CancellationToken, Task>? BeforePacketWriteAsync { get; set; }
+    internal CancellationToken LifetimeToken => _lifetimeToken;
 
     internal Task Completion
     {
@@ -130,9 +134,9 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         await connect.ConfigureAwait(false);
     }
 
-    private Task ConnectAsync() => Task.Run(() =>
+    private async Task ConnectAsync()
     {
-        var connection = Connection.Open(this);
+        var connection = await Connection.OpenAsync(this, _lifetimeToken).ConfigureAwait(false);
         lock (_writeLock)
         {
             ThrowIfDisposed();
@@ -141,43 +145,47 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             _connectionCompletion = connection.Completion;
             Volatile.Write(ref _connected, 1);
         }
-    }, _lifetimeToken);
+    }
 
     public event Action<string, string> OnMessageReceived = (_, _) => { };
     public event Action ConnectionLost = () => { };
     public event Action ConnectionRestored = () => { };
 
-    public void SendMessage(string message) => Publish(_commandsTopic, message);
+    public Task SendMessageAsync(string message, CancellationToken cancellationToken) =>
+        PublishAsync(_commandsTopic, message, cancellationToken);
 
     public async Task SendCommandAsync(string message, CancellationToken cancellationToken = default)
     {
         using var commandCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
-        await _commands.SendAsync(message, SendMessage, _operationTimeout, commandCancellation.Token).ConfigureAwait(false);
+        await _commands.SendAsync(message, (request, token) => PublishAsync(_commandsTopic, request, token),
+            _operationTimeout, commandCancellation.Token).ConfigureAwait(false);
     }
 
-    public void Publish(string topic, string message)
+    public async Task PublishAsync(string topic, string message, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
+        cancellationToken.ThrowIfCancellationRequested();
         // Only the very first use opens the connection; after a loss the reconnect loop owns it and a publish
         // keeps reporting the established "lost, reconnecting" failure instead of opening a second connection.
         if (Volatile.Read(ref _connected) == 0)
-            EnsureConnectedAsync(CancellationToken.None).GetAwaiter().GetResult();
+            await EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
         var body = new MemoryStream();
         WriteMqttString(body, topic);
         var payload = Utf8.GetBytes(message);
         body.Write(payload, 0, payload.Length);
-        SendPacket(0x30, body.ToArray());
+        await SendPacketAsync(0x30, body.ToArray(), cancellationToken).ConfigureAwait(false);
     }
 
-    private void SendPacket(byte header, byte[] body)
+    private async Task SendPacketAsync(byte header, byte[] body, CancellationToken cancellationToken)
     {
+        Connection connection;
         lock (_writeLock)
         {
             ThrowIfDisposed();
-            if (_connection is null)
-                throw new InvalidOperationException($"MQTT connection to the gateway {_ip}:{_port} is lost, reconnecting.");
-            _connection.SendPacket(header, body);
+            connection = _connection ?? throw new InvalidOperationException(
+                $"MQTT connection to the gateway {_ip}:{_port} is lost, reconnecting.");
         }
+        await connection.SendPacketAsync(header, body, cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose()
@@ -235,7 +243,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                 var delays = ReconnectDelays;
                 await Task.Delay(delays[Math.Min(attempt, delays.Count - 1)], _lifetimeToken).ConfigureAwait(false);
                 if (attempt < delays.Count - 1) attempt++;
-                var connection = await Task.Run(() => Connection.Open(this), _lifetimeToken).ConfigureAwait(false);
+                var connection = await Connection.OpenAsync(this, _lifetimeToken).ConfigureAwait(false);
                 lock (_writeLock)
                 {
                     if (Volatile.Read(ref _disposed) != 0)
@@ -315,12 +323,12 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         return body.ToArray();
     }
 
-    private void HandlePublish(Connection connection, MqttPacket packet)
+    private async Task HandlePublishAsync(Connection connection, MqttPacket packet)
     {
         var message = ParsePublish(packet);
         _commands.Receive(message.Payload);
         EnqueuePublish(message);
-        connection.Acknowledge(message.PacketId);
+        await connection.AcknowledgeAsync(message.PacketId, _lifetimeToken).ConfigureAwait(false);
     }
 
     private void EnqueuePublish(PublishedMessage message)
@@ -453,6 +461,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         private int _pendingPublishBytes;
         private readonly CancellationTokenSource _cancellation = new();
         private readonly CancellationToken _cancellationToken;
+        private readonly SemaphoreSlim _sendGate = new(1, 1);
         private Task _receiveTask = Task.CompletedTask;
         private Task _keepAliveTask = Task.CompletedTask;
         private long _pingSent;
@@ -465,20 +474,21 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             _cancellationToken = _cancellation.Token;
         }
 
-        public static Connection Open(MqttTransport owner)
+        public static async Task<Connection> OpenAsync(MqttTransport owner, CancellationToken cancellationToken)
         {
             var connection = new Connection(owner);
             try
             {
                 using (owner._lifetimeToken.Register(() => connection.Close()))
                 {
-                    GatewayConnection.ConnectAsync(connection._client, owner._ip, owner._port, "MQTT",
-                        " (see the gateway page in the project wiki)", owner._lifetimeToken).GetAwaiter().GetResult();
+                    await GatewayConnection.ConnectAsync(connection._client, owner._ip, owner._port, "MQTT",
+                        " (see the gateway page in the project wiki)", owner._lifetimeToken).ConfigureAwait(false);
                     connection._stream = connection._client.GetStream();
-                    connection._stream.WriteTimeout = TIMEOUT_MS;
-                    connection.SendPacket(0x10, BuildConnectPayload());
-                    var connAck = connection.WaitFor(connection.ReadPacketAsync(connection._cancellationToken),
-                        "receive the MQTT connection acknowledgement");
+                    // Bounds only the synchronous DISCONNECT write in Close; asynchronous writes have their own timeout.
+                    connection._stream.WriteTimeout = (int)Math.Min(int.MaxValue, owner._operationTimeout.TotalMilliseconds);
+                    await connection.SendPacketAsync(0x10, BuildConnectPayload(), cancellationToken).ConfigureAwait(false);
+                    var connAck = await connection.WaitForAsync(connection.ReadPacketAsync(connection._cancellationToken),
+                        "receive the MQTT connection acknowledgement", null, cancellationToken).ConfigureAwait(false);
                     if (connAck.Header != 0x20 || connAck.Body.Length != 2 ||
                         connAck.Body[0] != 0 || connAck.Body[1] != 0)
                     {
@@ -487,8 +497,10 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                     }
 
                     var subscribePacketId = owner.NextPacketId();
-                    connection.SendPacket(0x82, BuildSubscribePayload(subscribePacketId, owner._listenTopics));
-                    connection.WaitForSubscriptionAck(subscribePacketId, owner._listenTopics.Length);
+                    await connection.SendPacketAsync(0x82, BuildSubscribePayload(subscribePacketId, owner._listenTopics),
+                        cancellationToken).ConfigureAwait(false);
+                    await connection.WaitForSubscriptionAckAsync(subscribePacketId, owner._listenTopics.Length,
+                        cancellationToken).ConfigureAwait(false);
                     owner._lifetimeToken.ThrowIfCancellationRequested();
                 }
                 owner._logger.LogInformation("MQTT client connected to the broker --> {Ip}:{Port}", owner._ip, owner._port);
@@ -514,7 +526,13 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             if (Interlocked.Exchange(ref _stopped, 1) != 0) return;
             try
             {
-                if (sendDisconnect) _stream?.Write(new byte[] { 0xE0, 0 }, 0, 2);
+                // A write in flight finishes first (it is bounded by the operation timeout), so DISCONNECT never lands
+                // inside another packet. Writes that take the gate after this point see the connection stopped.
+                if (sendDisconnect && _sendGate.Wait(_owner._operationTimeout))
+                {
+                    try { _stream?.Write(new byte[] { 0xE0, 0 }, 0, 2); }
+                    finally { _sendGate.Release(); }
+                }
             }
             catch (IOException exception)
             {
@@ -526,6 +544,8 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             }
             finally
             {
+                // Cancelling wakes every send still waiting for the gate. The gate itself is not disposed: a waiter
+                // or a finishing write may still release it, and SemaphoreSlim holds nothing that needs disposing.
                 _cancellation.Cancel();
                 _client.Close();
                 _ = Completion.ContinueWith(_ => _cancellation.Dispose(), TaskScheduler.Default);
@@ -545,10 +565,10 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                     switch (packet.Header >> 4)
                     {
                         case 3:
-                            _owner.HandlePublish(this, packet);
+                            await _owner.HandlePublishAsync(this, packet).ConfigureAwait(false);
                             break;
                         case 12:
-                            SendPacket(0xD0, Array.Empty<byte>());
+                            await SendPacketAsync(0xD0, Array.Empty<byte>(), _cancellationToken).ConfigureAwait(false);
                             break;
                         case 13:
                             Interlocked.Exchange(ref _pingSent, 0);
@@ -577,14 +597,14 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                         continue;
                     }
                     Interlocked.Exchange(ref _pingSent, DateTime.UtcNow.Ticks);
-                    SendPacket(0xC0, Array.Empty<byte>());
+                    await SendPacketAsync(0xC0, Array.Empty<byte>(), _cancellationToken).ConfigureAwait(false);
                 }
             }
             catch (Exception) when (_cancellationToken.IsCancellationRequested) { }
             catch (Exception exception) { _owner.OnConnectionFailed(this, exception); }
         }
 
-        private void WaitForSubscriptionAck(ushort packetId, int topicCount)
+        private async Task WaitForSubscriptionAckAsync(ushort packetId, int topicCount, CancellationToken cancellationToken)
         {
             MqttPacket response;
             var deadline = DateTime.UtcNow + _owner._operationTimeout;
@@ -592,7 +612,8 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             {
                 var remaining = deadline - DateTime.UtcNow;
                 if (remaining <= TimeSpan.Zero) throw new TimeoutException("Timed out waiting for the MQTT subscription acknowledgement.");
-                response = WaitFor(ReadPacketAsync(CancellationToken.None), "receive the MQTT subscription acknowledgement", remaining);
+                response = await WaitForAsync(ReadPacketAsync(CancellationToken.None),
+                    "receive the MQTT subscription acknowledgement", remaining, cancellationToken).ConfigureAwait(false);
                 if ((response.Header >> 4) == 3)
                 {
                     var message = ParsePublish(response);
@@ -602,10 +623,10 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                     _pendingPublishes.Enqueue(message);
                     _pendingPublishBytes += size;
                     // The broker need not wait for application delivery to receive its QoS1 ack.
-                    Acknowledge(message.PacketId);
+                    await AcknowledgeAsync(message.PacketId, cancellationToken).ConfigureAwait(false);
                 }
                 else if ((response.Header >> 4) == 12)
-                    SendPacket(0xD0, Array.Empty<byte>());
+                    await SendPacketAsync(0xD0, Array.Empty<byte>(), cancellationToken).ConfigureAwait(false);
             } while ((response.Header >> 4) != 9);
 
             if ((response.Header >> 4) != 9 || response.Body.Length < 3 ||
@@ -623,25 +644,97 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             }
         }
 
-        public void SendPacket(byte header, byte[] body)
+        public async Task SendPacketAsync(byte header, byte[] body, CancellationToken cancellationToken)
         {
             var packet = new MemoryStream();
             packet.WriteByte(header);
             WriteRemainingLength(packet, body.Length);
             packet.Write(body, 0, body.Length);
             var bytes = packet.ToArray();
-            lock (_owner._writeLock)
+            ThrowIfStopped();
+            // The caller's token only decides how long to wait for the write gate. It is not passed to the write
+            // itself: an interrupted write leaves the MQTT stream in an unknown state. Closing the connection
+            // wakes the waiters as well, otherwise a send could wait for a gate nobody releases any more.
+            using (var gateWait = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, cancellationToken))
             {
-                _owner.ThrowIfDisposed();
-                _stream.Write(bytes, 0, bytes.Length);
+                try { await _sendGate.WaitAsync(gateWait.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    throw ClosedException();
+                }
             }
+
+            Exception? failure = null;
+            var reportFailure = false;
+            try
+            {
+                // DISCONNECT may have been sent while this send waited for the gate.
+                ThrowIfStopped();
+                using var writeTimeout = new CancellationTokenSource(_owner._operationTimeout);
+                using var writeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+                    writeTimeout.Token, _cancellationToken);
+                // On .NET Framework a started socket write ignores its token; closing the socket stops a stalled
+                // write on every target framework.
+                Exception? writeError = null;
+                using (writeTimeout.Token.Register(() => _client.Close()))
+                {
+                    try
+                    {
+                        if (_owner.BeforePacketWriteAsync is { } beforeWrite)
+                            await beforeWrite(header, writeCancellation.Token).ConfigureAwait(false);
+                        await _stream.WriteAsync(bytes, 0, bytes.Length, writeCancellation.Token).ConfigureAwait(false);
+                        await _stream.FlushAsync(writeCancellation.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception exception) when (exception is IOException or ObjectDisposedException
+                                                          or OperationCanceledException or SocketException)
+                    {
+                        writeError = exception;
+                    }
+                    finally { writeTimeout.CancelAfter(Timeout.Infinite); }
+                }
+
+                var stopped = Volatile.Read(ref _stopped) != 0;
+                if (writeTimeout.IsCancellationRequested)
+                {
+                    // The write can observe cancellation before the socket-close callback runs. Close before
+                    // releasing the gate so a later write cannot use a partially written MQTT stream.
+                    _client.Close();
+                    failure = new TimeoutException("Timed out while attempting to send an MQTT packet.", writeError);
+                }
+                else if (writeError is not null)
+                {
+                    failure = stopped ? ClosedException() : writeError;
+                }
+                reportFailure = !stopped;
+            }
+            finally
+            {
+                // Released before reporting the failure: the report closes the connection, and Dispose may be
+                // waiting for this gate to send DISCONNECT.
+                _sendGate.Release();
+            }
+
+            if (failure is null) return;
+            if (reportFailure) _owner.OnConnectionFailed(this, failure);
+            ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
-        public void Acknowledge(ushort? packetId)
+        private void ThrowIfStopped()
         {
-            if (packetId is ushort id)
-                SendPacket(0x40, new[] { (byte)(id >> 8), (byte)id });
+            if (Volatile.Read(ref _stopped) != 0) throw ClosedException();
         }
+
+        // A send that meets a closed connection reports the same failures as a send on the transport.
+        private Exception ClosedException()
+        {
+            _owner.ThrowIfDisposed();
+            return new InvalidOperationException($"MQTT connection to the gateway {_owner._ip}:{_owner._port} is lost, reconnecting.");
+        }
+
+        public Task AcknowledgeAsync(ushort? packetId, CancellationToken cancellationToken) =>
+            packetId is ushort id
+                ? SendPacketAsync(0x40, new[] { (byte)(id >> 8), (byte)id }, cancellationToken)
+                : Task.CompletedTask;
 
         private async Task<MqttPacket> ReadPacketAsync(CancellationToken cancellationToken)
         {
@@ -683,18 +776,20 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         }
 
 
-        private T WaitFor<T>(Task<T> task, string operation, TimeSpan? timeout = null)
+        private async Task<T> WaitForAsync<T>(Task<T> task, string operation, TimeSpan? timeout,
+            CancellationToken cancellationToken)
         {
-            using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(_owner._lifetimeToken);
+            using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(_owner._lifetimeToken, cancellationToken);
             var delay = Task.Delay(timeout ?? _owner._operationTimeout, delayCancellation.Token);
-            if (Task.WhenAny(task, delay).GetAwaiter().GetResult() != task)
+            if (await Task.WhenAny(task, delay).ConfigureAwait(false) != task)
             {
                 _ = task.ContinueWith(failed => failed.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 _owner._lifetimeToken.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 throw new TimeoutException($"Timed out while attempting to {operation}.");
             }
             delayCancellation.Cancel();
-            return task.GetAwaiter().GetResult();
+            return await task.ConfigureAwait(false);
         }
     }
 }

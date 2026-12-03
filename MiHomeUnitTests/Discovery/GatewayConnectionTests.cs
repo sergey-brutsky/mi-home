@@ -30,24 +30,24 @@ public class GatewayConnectionTests
     [InlineData(SocketError.HostUnreachable)]
     [InlineData(SocketError.NetworkUnreachable)]
     [InlineData(SocketError.HostDown)]
-    public void Unreachable_Socket_Error_Has_Endpoint_And_Hint(SocketError code)
+    public async Task Unreachable_Socket_Error_Has_Endpoint_And_Hint(SocketError code)
     {
-        Action connect = () => GatewayConnection.Connect(Task.FromException(new SocketException((int)code)),
+        Func<Task> connect = () => GatewayConnection.ConnectAsync(Task.FromException(new SocketException((int)code)),
             "127.0.0.1", 123, "MQTT", "", TimeSpan.FromSeconds(1));
-        connect.Should().Throw<TimeoutException>().WithMessage("*127.0.0.1*MQTT*123*VPN*");
+        await connect.Should().ThrowAsync<TimeoutException>().WithMessage("*127.0.0.1*MQTT*123*VPN*");
     }
 
     [Fact]
-    public void Pending_Connect_Stops_At_Deadline()
+    public async Task Pending_Connect_Stops_At_Deadline()
     {
         var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Action connect = () => GatewayConnection.Connect(pending.Task, "127.0.0.1", 123, "telnet", "", TimeSpan.FromMilliseconds(20));
-        connect.Should().Throw<TimeoutException>().WithMessage("*telnet*no answer within*");
+        Func<Task> connect = () => GatewayConnection.ConnectAsync(pending.Task, "127.0.0.1", 123, "telnet", "", TimeSpan.FromMilliseconds(20));
+        await connect.Should().ThrowAsync<TimeoutException>().WithMessage("*telnet*no answer within*");
         pending.SetException(new SocketException((int)SocketError.OperationAborted));
     }
 
     [Fact]
-    public void Closed_Port_Gives_Message_With_What_To_Check()
+    public async Task Closed_Port_Gives_Message_With_What_To_Check()
     {
         // A port that was just free and is closed again refuses connections
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -56,22 +56,22 @@ public class GatewayConnectionTests
         listener.Stop();
 
         using var client = new TcpClient();
-        var act = () => GatewayConnection.Connect(client, "127.0.0.1", port, "MQTT", "");
+        var act = () => GatewayConnection.ConnectAsync(client, "127.0.0.1", port, "MQTT", "");
 
-        act.Should().Throw<IOException>()
-            .WithMessage($"Gateway '127.0.0.1' refused the MQTT connection on port {port}*firewall*")
+        var assertion = await act.Should().ThrowAsync<IOException>();
+        assertion.WithMessage($"Gateway '127.0.0.1' refused the MQTT connection on port {port}*firewall*")
             .WithInnerException<SocketException>();
     }
 
     [Fact]
-    public void Open_Port_Connects()
+    public async Task Open_Port_Connects()
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         try
         {
             using var client = new TcpClient();
-            GatewayConnection.Connect(client, "127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, "MQTT", "");
+            await GatewayConnection.ConnectAsync(client, "127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, "MQTT", "");
             client.Connected.Should().BeTrue();
         }
         finally

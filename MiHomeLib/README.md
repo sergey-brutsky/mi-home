@@ -1,3 +1,11 @@
+## 4.0.1
+
+This release changes timing only; the public API is unchanged.
+
+- MQTT gateways no longer occupy a thread-pool thread while connecting and sending. Opening the connection, the CONNECT/CONNACK and SUBSCRIBE/SUBACK handshake, publishes and acknowledgements are awaited end to end.
+- A `CancellationToken` passed to an MQTT device command now also cancels waiting for the gateway connection and the write, not just the work before it.
+- Internal cleanup: one asynchronous device-discovery interface replaces the synchronous and asynchronous pair.
+
 ## 4.0.0
 
 This is a breaking changes release. Review the release notes and migration guide before upgrading.

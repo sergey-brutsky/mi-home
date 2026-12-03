@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeUnitTests.Devices.Mqtt;
 using MiHomeLib.MqttGateway.Discovery;
 using System;
@@ -20,16 +21,16 @@ public class MqttMessageValidationTests : MqttDeviceTestBase
 
     public MqttMessageValidationTests()
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([
             new ZigBeeDeviceInfo("zigbee", XiaomiTemperatureHumiditySensor.LUMI_MQTT_MODEL),
             new ZigBeeDeviceInfo("cube", AqaraCubeSensor.LUMI_MQTT_MODEL)]);
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(x => x.Contains("get_device_prop"))))
             .ReturnsAsync("""{"code":0,"result":[2150,4500,90]}""");
         _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(x => x.Contains("get_device_prop") && x.Contains("cube"))))
             .ReturnsAsync("""{"code":0,"result":[3000,90]}""");
-        _devicesDiscoverer.Setup(x => x.DiscoverBleDevices()).Returns([
+        _devicesDiscoverer.Setup(x => x.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([
             new BleDeviceInfo("ble", XiaomiBluetoothHygrothermograph2.PDID, "79e0fe38c1a4")]);
-        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices()).Returns([
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([
             new MeshDeviceInfo("mesh", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
         _gateway = new Mock<MqttGatewayBase>("gateway", _miioTransport.Object, _mqttTransport.Object,
             _devicesDiscoverer.Object, _loggerFactory) { CallBase = true }.Object;

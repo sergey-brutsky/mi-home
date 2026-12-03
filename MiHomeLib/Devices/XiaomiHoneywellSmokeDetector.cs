@@ -125,30 +125,20 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
             value => ChipTemperature = checked((byte)value.GetValue<int>()));
     }
     /// <summary>Sets the detector sensitivity mode.</summary>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetSensitivityAsync(SensitivityMode mode, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetSensitivityAsync(SensitivityMode mode, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            SendWriteCommand((int)mode);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        cancellationToken.ThrowIfCancellationRequested();
+        await SendWriteCommandAsync((int)mode, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="RunSelfTestAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task RunSelfTestAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task RunSelfTestAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            SendWriteCommand(SELF_TEST_MAGIC_NUMBER);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        cancellationToken.ThrowIfCancellationRequested();
+        await SendWriteCommandAsync(SELF_TEST_MAGIC_NUMBER, cancellationToken).ConfigureAwait(false);
     }
 
     private void ReportSensitivity(int value) => _ = ReportSensitivityAsync(value);
@@ -158,12 +148,12 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
         await RaiseEventAsync(nameof(OnSmokeSensitivityModeChangedAsync), OnSmokeSensitivityModeChangedAsync, (SensitivityMode)value).ConfigureAwait(false);
     }
 
-    private void SendWriteCommand(int value)
+    private async Task SendWriteCommandAsync(int value, CancellationToken cancellationToken)
     {
         if (_zigBeeTransport is null)
             throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
 
-        _zigBeeTransport.SendWriteCommand(DeviceId, SMOKE_MODE_RES_NAME, value);
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, SMOKE_MODE_RES_NAME, value, cancellationToken).ConfigureAwait(false);
     }
 
 

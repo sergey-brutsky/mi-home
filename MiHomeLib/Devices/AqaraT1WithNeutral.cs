@@ -62,12 +62,12 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
             value => SetAndRaise(nameof(OnPowerConsumptionChangeAsync), PowerConsumption, () => PowerConsumption = value.ReadSingle(), OnPowerConsumptionChangeAsync));
     }
 
-    private void SendWriteCommand((int siid, int piid) resource, int value, CancellationToken cancellationToken)
+    private async Task SendWriteCommandAsync((int siid, int piid) resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
             throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
-        _zigBeeTransport.SendWriteCommand(DeviceId, resource, value);
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     public float LoadPower { get; private set; }
@@ -95,86 +95,56 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     public event Func<ValueChange<float>, Task> OnPowerConsumptionChangeAsync = _ => Task.CompletedTask;
 
     /// <inheritdoc cref="PowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task PowerOnAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task PowerOnAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(STATE_RES, 1, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(STATE_RES, 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="PowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task PowerOffAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task PowerOffAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(STATE_RES, 0, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(STATE_RES, 0, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="ToggleStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task ToggleStateAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        try
+        switch (State)
         {
-            switch (State)
-            {
-                case RelayState.Off:
-                    SendWriteCommand(STATE_RES, 1, cancellationToken);
-                    break;
-                case RelayState.On:
-                    SendWriteCommand(STATE_RES, 0, cancellationToken);
-                    break;
-            };
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+            case RelayState.Off:
+                await SendWriteCommandAsync(STATE_RES, 1, cancellationToken).ConfigureAwait(false);
+                break;
+            case RelayState.On:
+                await SendWriteCommandAsync(STATE_RES, 0, cancellationToken).ConfigureAwait(false);
+                break;
+        };
     }
 
     /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(POWER_MEMORY_RES, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(POWER_MEMORY_RES, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="SetPowerModeAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerModeAsync(PowerMode mode, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerModeAsync(PowerMode mode, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(POWER_MODE_RES, (int)mode, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(POWER_MODE_RES, (int)mode, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="SetPowerOverloadThresholdAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerOverloadThresholdAsync(int threshold, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerOverloadThresholdAsync(int threshold, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            if(threshold < 0 || threshold > 2200)
-                throw new ArgumentOutOfRangeException(nameof(threshold), threshold, $"Power overload threshold should be within range 0-2200 watts");
+        if(threshold < 0 || threshold > 2200)
+            throw new ArgumentOutOfRangeException(nameof(threshold), threshold, $"Power overload threshold should be within range 0-2200 watts");
 
-            SendWriteCommand(POWER_OVERLOAD_RES, threshold, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(POWER_OVERLOAD_RES, threshold, cancellationToken).ConfigureAwait(false);
     }
     public override string ToString()
     {
