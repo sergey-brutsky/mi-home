@@ -10,11 +10,11 @@ namespace MiHomeLib.Protocols;
 /// One value of a gateway message: the key a device maps, e.g. "voltage", "8.0.2008" or "mi:2:1".
 /// <see cref="FallbackKey"/> is tried when the device has no mapping for <see cref="Key"/>
 /// </summary>
-internal readonly struct ProtocolEntry(string key, JsonElement value, string fallbackKey = null, bool isMalformed = false)
+internal readonly struct ProtocolEntry(string? key, JsonElement value, string? fallbackKey = null, bool isMalformed = false)
 {
-    public string Key { get; } = key;
+    public string? Key { get; } = key;
     public JsonElement Value { get; } = value;
-    public string FallbackKey { get; } = fallbackKey;
+    public string? FallbackKey { get; } = fallbackKey;
     public bool IsMalformed { get; } = isMalformed;
     public static ProtocolEntry Malformed => new(null, default, isMalformed: true);
 }

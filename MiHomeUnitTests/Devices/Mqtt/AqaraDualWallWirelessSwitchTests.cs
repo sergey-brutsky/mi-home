@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 using static MiHomeLib.Devices.AqaraDualWallWirelessSwitch;
 
@@ -40,6 +42,41 @@ public class AqaraDualWallWirelessSwitchTests : ProtocolDeviceTestBase
         sw.ParseData($"[{{\"res_name\":\"{resource}\",\"value\":{code}}}]");
 
         raised.Should().Equal((button, click));
+    }
+
+    [Fact]
+    public void Diagnostic_Reports_Raise_ValueChange_With_Reception_Time()
+    {
+        var sw = CreateLumiProtocolDevice<AqaraDualWallWirelessSwitch>(LUMI_MQTT_MODEL);
+        sw.SetInitialProperties([JsonValue.Create(3005), JsonValue.Create(85)]);
+        sw.ParseData("[{\"res_name\":\"8.0.2006\",\"value\":25}]");
+        ValueChange<float>? voltage = null;
+        ValueChange<byte>? battery = null;
+        ValueChange<byte>? chipTemperature = null;
+        sw.OnVoltageChangeAsync += x => { voltage = x; return Task.CompletedTask; };
+        sw.OnBatteryPercentChangeAsync += x => { battery = x; return Task.CompletedTask; };
+        sw.OnChipTemperatureChangeAsync += x => { chipTemperature = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+
+        MessageReception.Run(receivedAt, () => sw.ParseData(
+            "[{\"res_name\":\"8.0.2008\",\"value\":2850},{\"res_name\":\"8.0.2001\",\"value\":80}," +
+            "{\"res_name\":\"8.0.2006\",\"value\":30}]"));
+
+        sw.Voltage.Should().Be(2.85f);
+        sw.BatteryPercent.Should().Be(80);
+        sw.ChipTemperature.Should().Be(30);
+        voltage.Should().NotBeNull();
+        voltage.Value.Previous.Should().Be(3.005f);
+        voltage.Value.Current.Should().Be(2.85f);
+        voltage.Value.TimestampUtc.Should().Be(receivedAt);
+        battery.Should().NotBeNull();
+        battery.Value.Previous.Should().Be(85);
+        battery.Value.Current.Should().Be(80);
+        battery.Value.TimestampUtc.Should().Be(receivedAt);
+        chipTemperature.Should().NotBeNull();
+        chipTemperature.Value.Previous.Should().Be(25);
+        chipTemperature.Value.Current.Should().Be(30);
+        chipTemperature.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]

@@ -13,7 +13,7 @@ public sealed record MiioNetworkInfo(string Ip, string Mask, string Gateway);
 
 /// <summary>Device and network information returned by a miIO.info request.</summary>
 public sealed record MiioDeviceInfo(
-    string Model,
+    string? Model,
     string FirmwareVersion,
     string Hardware,
     string MiioVersion,

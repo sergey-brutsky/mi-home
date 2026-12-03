@@ -1,5 +1,6 @@
 using MiHomeLib.Protocols;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway;
@@ -34,7 +35,7 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     private static readonly (int siid, int piid) POWER_MEMORY_RES = (5, 1);
     private static readonly (int siid, int piid) POWER_MODE_RES = (7, 2);
     private static readonly (int siid, int piid) POWER_OVERLOAD_RES = (5, 6);
-    private ZigBeeTransport _zigBeeTransport;
+    private ZigBeeTransport? _zigBeeTransport;
     public override string DeviceId { get; }
     public int ShortId { get; }
 
@@ -53,8 +54,7 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         {
             var state = value.ReadBoolean() ? RelayState.On : RelayState.Off;
             if (State == state) return;
-            State = state;
-            RaiseEvent(nameof(OnStateChangeAsync), OnStateChangeAsync);
+            SetAndRaise(nameof(OnStateChangeAsync), State, () => State = state, OnStateChangeAsync);
         });
         map.LumiMqttMiSpec(LOAD_POWER_RES.siid, LOAD_POWER_RES.piid,
             value => SetAndRaise(nameof(OnLoadPowerChangeAsync), LoadPower, () => LoadPower = value.ReadSingle(), OnLoadPowerChangeAsync));
@@ -62,8 +62,9 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
             value => SetAndRaise(nameof(OnPowerConsumptionChangeAsync), PowerConsumption, () => PowerConsumption = value.ReadSingle(), OnPowerConsumptionChangeAsync));
     }
 
-    private void SendWriteCommand((int siid, int piid) resource, int value)
+    private void SendWriteCommand((int siid, int piid) resource, int value, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
             throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
         _zigBeeTransport.SendWriteCommand(DeviceId, resource, value);
@@ -79,133 +80,98 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         _ => null,
     };
 
-    Task ISwitchable.TurnOnAsync() => PowerOnAsync();
-    Task ISwitchable.TurnOffAsync() => PowerOffAsync();
-    Task ISwitchable.ToggleAsync() => ToggleStateAsync();
-    /// <summary>Raised only when the relay state changes. The new state is in State.</summary>
-    public event Func<Task> OnStateChangeAsync = () => Task.CompletedTask;
+    Task ISwitchable.TurnOnAsync(CancellationToken cancellationToken) => PowerOnAsync(cancellationToken);
+    Task ISwitchable.TurnOffAsync(CancellationToken cancellationToken) => PowerOffAsync(cancellationToken);
+    Task ISwitchable.ToggleAsync(CancellationToken cancellationToken) => ToggleStateAsync(cancellationToken);
+    /// <summary>Raised only when the relay state changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<RelayState>, Task> OnStateChangeAsync = _ => Task.CompletedTask;
     /// <summary>
-    /// Raised on every report, including unchanged values. Passes the previous value in watts; the new value is in LoadPower.
+    /// Raised on every report, including unchanged values. The previous and the new values in watts are passed in <see cref="ValueChange{T}"/>.
     /// </summary>
-    public event Func<float, Task> OnLoadPowerChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnLoadPowerChangeAsync = _ => Task.CompletedTask;
     /// <summary>
-    /// Raised on every report, including unchanged values. Passes the previous value in kWh; the new value is in PowerConsumption.
+    /// Raised on every report, including unchanged values. The previous and the new values in kWh are passed in <see cref="ValueChange{T}"/>.
     /// </summary>
-    public event Func<float, Task> OnPowerConsumptionChangeAsync = (_) => Task.CompletedTask;
-    [Obsolete("Use PowerOnAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOnAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void PowerOn() => RunSync(() => PowerOnAsync());
+    public event Func<ValueChange<float>, Task> OnPowerConsumptionChangeAsync = _ => Task.CompletedTask;
 
-    /// <inheritdoc cref="PowerOn"/>
-    public Task PowerOnAsync()
+    /// <inheritdoc cref="PowerOnAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task PowerOnAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            SendWriteCommand(STATE_RES, 1);
+            SendWriteCommand(STATE_RES, 1, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
-    [Obsolete("Use PowerOffAsync. Synchronous methods will be removed in 4.0; from synchronous code call PowerOffAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void PowerOff() => RunSync(() => PowerOffAsync());
 
-    /// <inheritdoc cref="PowerOff"/>
-    public Task PowerOffAsync()
+    /// <inheritdoc cref="PowerOffAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task PowerOffAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            SendWriteCommand(STATE_RES, 0);
+            SendWriteCommand(STATE_RES, 0, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
-    [Obsolete("Use ToggleStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ToggleState() => RunSync(() => ToggleStateAsync());
 
-    /// <inheritdoc cref="ToggleState"/>
-    public Task ToggleStateAsync()
+    /// <inheritdoc cref="ToggleStateAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ToggleStateAsync(CancellationToken cancellationToken = default)
     {
         try
         {
             switch (State)
             {
                 case RelayState.Off:
-                    SendWriteCommand(STATE_RES, 1);
+                    SendWriteCommand(STATE_RES, 1, cancellationToken);
                     break;
                 case RelayState.On:
-                    SendWriteCommand(STATE_RES, 0);
+                    SendWriteCommand(STATE_RES, 0, cancellationToken);
                     break;
             };
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
-    [Obsolete("Use SetPowerMemoryStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerMemoryStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerMemoryState(PowerMemoryState state) => RunSync(() => SetPowerMemoryStateAsync(state));
 
-    /// <inheritdoc cref="SetPowerMemoryState"/>
-    public Task SetPowerMemoryStateAsync(PowerMemoryState state)
+    /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendWriteCommand(POWER_MEMORY_RES, (int)state);
+            SendWriteCommand(POWER_MEMORY_RES, (int)state, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
-    [Obsolete("Use SetPowerModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerMode(PowerMode mode) => RunSync(() => SetPowerModeAsync(mode));
 
-    /// <inheritdoc cref="SetPowerMode"/>
-    public Task SetPowerModeAsync(PowerMode mode)
+    /// <inheritdoc cref="SetPowerModeAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerModeAsync(PowerMode mode, CancellationToken cancellationToken = default)
     {
         try
         {
-            SendWriteCommand(POWER_MODE_RES, (int)mode);
+            SendWriteCommand(POWER_MODE_RES, (int)mode, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }
     }
-    /// <summary>
-    /// Warning ! Be very careful with this function.
-    /// If you set low threshold and it's reached, device will fall into "protection" mode and stop working
-    /// To reset this mode you need an external intervention (press button on the device or on external switch)
-    /// </summary>
-    [Obsolete("Use SetPowerOverloadThresholdAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerOverloadThresholdAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerOverloadThreshold(int threshold) => RunSync(() => SetPowerOverloadThresholdAsync(threshold));
 
-    /// <inheritdoc cref="SetPowerOverloadThreshold"/>
-    public Task SetPowerOverloadThresholdAsync(int threshold)
+    /// <inheritdoc cref="SetPowerOverloadThresholdAsync"/>
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerOverloadThresholdAsync(int threshold, CancellationToken cancellationToken = default)
     {
         try
         {
             if(threshold < 0 || threshold > 2200)
                 throw new ArgumentOutOfRangeException(nameof(threshold), threshold, $"Power overload threshold should be within range 0-2200 watts");
 
-            SendWriteCommand(POWER_OVERLOAD_RES, threshold);
+            SendWriteCommand(POWER_OVERLOAD_RES, threshold, cancellationToken);
             return Task.CompletedTask;
         }
         catch (Exception exception) { return Task.FromException(exception); }

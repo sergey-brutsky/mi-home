@@ -41,12 +41,12 @@ public class LoggingTests : MqttDeviceTestBase
             "{\"cmd\":\"report\",\"did\":\"unknown-did\",\"time\":1,\"params\":[]}");
 
     [Fact]
-    public void Gateway_Factory_Is_Used_By_Gateway_Processors_And_Devices()
+    public async Task Gateway_Factory_Is_Used_By_Gateway_Processors_And_Devices()
     {
         using var gw = CreateGateway(_loggerFactory);
-        gw.DiscoverDevices();
+        await gw.DiscoverDevicesAsync();
 
-        gw.GetDeviceByDid<XiaomiSmartWirelessSwitch>("switch-did").ParseData("[{\"res_name\":\"unknown.res\",\"value\":1}]");
+        gw.GetDeviceById<XiaomiSmartWirelessSwitch>("switch-did").ParseData("[{\"res_name\":\"unknown.res\",\"value\":1}]");
         RaiseUnknownDidReport();
 
         var categories = _loggerFactory.Entries.Select(x => x.Category).Distinct().ToList();
@@ -56,10 +56,10 @@ public class LoggingTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Incoming_Mqtt_Message_Is_Logged_At_Debug()
+    public async Task Incoming_Mqtt_Message_Is_Logged_At_Debug()
     {
         using var gw = CreateGateway(_loggerFactory);
-        gw.DiscoverDevices();
+        await gw.DiscoverDevicesAsync();
 
         RaiseUnknownDidReport();
 
@@ -69,10 +69,10 @@ public class LoggingTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Log_Messages_Are_Templates_With_Values_Filled_In()
+    public async Task Log_Messages_Are_Templates_With_Values_Filled_In()
     {
         using var gw = CreateGateway(_loggerFactory);
-        gw.DiscoverDevices();
+        await gw.DiscoverDevicesAsync();
 
         RaiseUnknownDidReport();
 
@@ -84,7 +84,7 @@ public class LoggingTests : MqttDeviceTestBase
     }
 
     [Fact]
-    public void Default_Factory_Applies_To_Gateways_Created_Afterwards_Only()
+    public async Task Default_Factory_Applies_To_Gateways_Created_Afterwards_Only()
     {
         using var gatewayBefore = CreateGateway(null);
         using var global = new ErrorRecordingLoggerFactory();
@@ -95,11 +95,11 @@ public class LoggingTests : MqttDeviceTestBase
             MiHomeLogging.SetLoggerFactory(global);
             using var gatewayAfter = CreateGateway(null);
 
-            gatewayAfter.DiscoverDevices();
+            await gatewayAfter.DiscoverDevicesAsync();
             global.Entries.Should().Contain(x => x.Category == typeof(MultimodeGateway).FullName);
 
             var countAfterFirst = global.Entries.Count;
-            gatewayBefore.DiscoverDevices();
+            await gatewayBefore.DiscoverDevicesAsync();
             global.Entries.Should().HaveCount(countAfterFirst, "a gateway keeps the factory it was created with");
         }
         finally

@@ -62,7 +62,8 @@ public class LifecycleRegressionTests
     public void Miio_Device_Can_Be_Disposed_Through_Using()
     {
         var transport = new Mock<IMiioTransport>();
-        using (MiioDevice device = new Mock<MiioDevice>(transport.Object, 0) { CallBase = true }.Object)
+        // MiioDevice's transport constructor is private protected in 4.0, so a concrete device stands in for it.
+        using (MiioDevice device = new XiaomiAirHumidifierV1(transport.Object))
         {
             device.Should().BeAssignableTo<IDisposable>();
         }

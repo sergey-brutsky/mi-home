@@ -8,12 +8,13 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System;
 
 namespace MiHomeLib.MiioDevices;
 
-public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
+public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 {
     #region Types and snapshots
 
@@ -50,7 +51,7 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         bool CarpetBoost, bool ChildLock, byte Volume, DndSettings DoNotDisturb, string TimeZone);
 
     /// <summary>A property value or its protocol error. Values retain the firmware's string representation.</summary>
-    public sealed record DiagnosticProperty(int ServiceId, int PropertyId, string Name, string Value, string Error)
+    public sealed record DiagnosticProperty(int ServiceId, int PropertyId, string Name, string? Value, string? Error)
     {
         public bool IsAvailable => Error is null;
     }
@@ -61,7 +62,7 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     /// <summary>Firmware-specific timer-clean data preserved verbatim, together with the robot's time zone.</summary>
     public sealed record CleaningSchedule(string Data, string TimeZone);
-    public sealed record VoiceSettings(string PacketId, string State, int Progress);
+    public sealed record VoiceSettings(string PacketId, string? State, int Progress);
 
     #endregion
 
@@ -80,81 +81,36 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     private const int AUDIO_SIID = 7;
     private const int POSITION_AIID = 1;
 
-    public XiaomiRobotVacuumX20Plus(string ip, string token) : this(new MiioTransport(ip, token), new Random().Next(0, 1000)) { }
+    public XiaomiRobotVacuumX20Plus(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
-    public XiaomiRobotVacuumX20Plus(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options), new Random().Next(0, 1000)) { }
+    public XiaomiRobotVacuumX20Plus(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
-    internal XiaomiRobotVacuumX20Plus(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal, null) {}
+    internal XiaomiRobotVacuumX20Plus(IMiioTransport transport) : base("", transport) {}
 
     #endregion
 
     #region Basic commands
 
-    /// <summary>
-    /// Start cleaning
-    /// </summary>
-    [Obsolete("Use StartCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartCleaning() => RunSync(() => StartCleaningAsync());
 
-    /// <inheritdoc cref="StartCleaning"/>
-    public async Task StartCleaningAsync() => await CallMiotActionAsync(VACUUM_SIID, START_SWEEP_AIID).ConfigureAwait(false);
+    /// <inheritdoc cref="StartCleaningAsync"/>
+    public async Task StartCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_SIID, START_SWEEP_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Stop cleaning (stops the cleaning task entirely, not just pause)
-    /// </summary>
-    [Obsolete("Use StopCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StopCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StopCleaning() => RunSync(() => StopCleaningAsync());
 
-    /// <inheritdoc cref="StopCleaning"/>
-    public async Task StopCleaningAsync() => await CallMiotActionAsync(VACUUM_EXTEND_SIID, STOP_CLEAN_AIID).ConfigureAwait(false);
+    /// <inheritdoc cref="StopCleaningAsync"/>
+    public async Task StopCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_EXTEND_SIID, STOP_CLEAN_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Pause cleaning
-    /// </summary>
-    [Obsolete("Use PauseAsync. Synchronous methods will be removed in 4.0; from synchronous code call PauseAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void Pause() => RunSync(() => PauseAsync());
 
-    /// <inheritdoc cref="Pause"/>
-    public async Task PauseAsync() => await CallMiotActionAsync(VACUUM_SIID, PAUSE_AIID).ConfigureAwait(false);
+    /// <inheritdoc cref="PauseAsync"/>
+    public async Task PauseAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_SIID, PAUSE_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Go to the dock station for charging
-    /// </summary>
-    [Obsolete("Use GoHomeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GoHomeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void GoHome() => RunSync(() => GoHomeAsync());
 
-    /// <inheritdoc cref="GoHome"/>
-    public async Task GoHomeAsync() => await CallMiotActionAsync(BATTERY_SIID, START_CHARGE_AIID).ConfigureAwait(false);
+    /// <inheritdoc cref="GoHomeAsync"/>
+    public async Task GoHomeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(BATTERY_SIID, START_CHARGE_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Find the vacuum via voice/sound notification (locate my robot)
-    /// </summary>
-    [Obsolete("Use FindMeAsync. Synchronous methods will be removed in 4.0; from synchronous code call FindMeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void FindMe() => RunSync(() => FindMeAsync());
 
-    /// <inheritdoc cref="FindMe"/>
-    public async Task FindMeAsync() => await CallMiotActionAsync(AUDIO_SIID, POSITION_AIID).ConfigureAwait(false);
+    /// <inheritdoc cref="FindMeAsync"/>
+    public async Task FindMeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(AUDIO_SIID, POSITION_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
 
@@ -162,38 +118,24 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     #region Status and diagnostics
 
-    /// <summary>Reads current state, battery, fault and cleaning counters in one request.</summary>
-    [Obsolete("Use GetStatusAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStatusAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public DeviceStatus GetStatus() => RunSync(GetStatusAsync);
 
-    /// <inheritdoc cref="GetStatus"/>
-    public async Task<DeviceStatus> GetStatusAsync()
+    /// <inheritdoc cref="GetStatusAsync"/>
+    public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 1), (2, 2), (3, 1), (3, 2), (4, 1),
-            (4, 7), (4, 2), (4, 3), (4, 25), (2, 5)]).ConfigureAwait(false);
+            (4, 7), (4, 2), (4, 3), (4, 25), (2, 5)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new DeviceStatus(
             (VacuumState)Byte(values[0]), Byte(values[1]), Byte(values[2]),
             (ChargingState)Byte(values[3]), UInt(values[4]), UInt(values[5]),
             UInt(values[6]), UInt(values[7]), Byte(values[8]), UShort(values[9])), "Unable to read X20+ status");
     }
 
-    /// <summary>Reads main brush, side brush, filter and mop lifetime counters.</summary>
-    [Obsolete("Use GetConsumablesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetConsumablesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public ConsumablesInfo GetConsumables() => RunSync(GetConsumablesAsync);
 
-    /// <inheritdoc cref="GetConsumables"/>
-    public async Task<ConsumablesInfo> GetConsumablesAsync()
+    /// <inheritdoc cref="GetConsumablesAsync"/>
+    public async Task<ConsumablesInfo> GetConsumablesAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(9, 1), (9, 2), (10, 1), (10, 2),
-            (11, 2), (11, 1), (18, 2), (18, 1)]).ConfigureAwait(false);
+            (11, 2), (11, 1), (18, 2), (18, 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new ConsumablesInfo(
             new Consumable(UShort(values[0]), Byte(values[1])),
             new Consumable(UShort(values[2]), Byte(values[3])),
@@ -201,32 +143,18 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
             new Consumable(UShort(values[6]), Byte(values[7]))), "Unable to read X20+ consumables");
     }
 
-    /// <summary>Reads lifetime cleaning statistics without caching them.</summary>
-    [Obsolete("Use GetCleaningStatisticsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCleaningStatisticsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public CleaningStatistics GetCleaningStatistics() => RunSync(GetCleaningStatisticsAsync);
 
-    /// <inheritdoc cref="GetCleaningStatistics"/>
-    public async Task<CleaningStatistics> GetCleaningStatisticsAsync()
+    /// <inheritdoc cref="GetCleaningStatisticsAsync"/>
+    public async Task<CleaningStatistics> GetCleaningStatisticsAsync(CancellationToken cancellationToken = default)
     {
-        var values = await GetMiotPropertiesAsync([(12, 1), (12, 2), (12, 3), (12, 4)]).ConfigureAwait(false);
+        var values = await GetMiotPropertiesAsync([(12, 1), (12, 2), (12, 3), (12, 4)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new CleaningStatistics(UInt(values[0]), UInt(values[1]),
             UInt(values[2]), UInt(values[3])), "Unable to read X20+ cleaning statistics");
     }
 
-    /// <summary>Reads extended firmware properties in batches of ten. Unsupported properties carry an Error instead of aborting the snapshot.</summary>
-    [Obsolete("Use GetDiagnosticsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDiagnosticsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public IReadOnlyList<DiagnosticProperty> GetDiagnostics() => RunSync(GetDiagnosticsAsync);
 
-    /// <inheritdoc cref="GetDiagnostics"/>
-    public async Task<IReadOnlyList<DiagnosticProperty>> GetDiagnosticsAsync()
+    /// <inheritdoc cref="GetDiagnosticsAsync"/>
+    public async Task<IReadOnlyList<DiagnosticProperty>> GetDiagnosticsAsync(CancellationToken cancellationToken = default)
     {
         var properties = new (int Service, int Property, string Name)[]
         {
@@ -250,7 +178,7 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
             var batch = properties.Skip(offset).Take(10).ToArray();
             try
             {
-                var values = await GetMiotPropertiesAsync(batch.Select(property => (property.Service, property.Property)).ToArray()).ConfigureAwait(false);
+                var values = await GetMiotPropertiesAsync(batch.Select(property => (property.Service, property.Property)).ToArray(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 for (var i = 0; i < batch.Length; i++)
                     result.Add(new DiagnosticProperty(batch[i].Service, batch[i].Property, batch[i].Name, values[i], null));
             }
@@ -261,7 +189,7 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
                 {
                     try
                     {
-                        var value = await GetMiotPropertyAsync(property.Service, property.Property).ConfigureAwait(false);
+                        var value = await GetMiotPropertyAsync(property.Service, property.Property, cancellationToken: cancellationToken).ConfigureAwait(false);
                         result.Add(new DiagnosticProperty(property.Service, property.Property, property.Name, value, null));
                     }
                     catch (InvalidOperationException error)
@@ -278,107 +206,43 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     #region Cleaning and dock commands
 
-    /// <summary>Starts dust collection at the dock.</summary>
-    [Obsolete("Use StartDustCollectionAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartDustCollectionAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartDustCollection() => RunSync(StartDustCollectionAsync);
-    /// <inheritdoc cref="StartDustCollection"/>
-    public Task StartDustCollectionAsync() => CallMiotActionAsync(2, 4);
+    /// <inheritdoc cref="StartDustCollectionAsync"/>
+    public Task StartDustCollectionAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 4, cancellationToken: cancellationToken);
 
-    /// <summary>Starts washing the mop pads.</summary>
-    [Obsolete("Use StartMopWashingAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartMopWashingAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartMopWashing() => RunSync(StartMopWashingAsync);
-    /// <inheritdoc cref="StartMopWashing"/>
-    public Task StartMopWashingAsync() => CallMiotActionAsync(2, 6);
+    /// <inheritdoc cref="StartMopWashingAsync"/>
+    public Task StartMopWashingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 6, cancellationToken: cancellationToken);
 
-    /// <summary>Starts drying the mop pads.</summary>
-    [Obsolete("Use StartDryingAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartDryingAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartDrying() => RunSync(StartDryingAsync);
-    /// <inheritdoc cref="StartDrying"/>
-    public Task StartDryingAsync() => CallMiotActionAsync(2, 8);
+    /// <inheritdoc cref="StartDryingAsync"/>
+    public Task StartDryingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 8, cancellationToken: cancellationToken);
 
-    /// <summary>Stops drying the mop pads.</summary>
-    [Obsolete("Use StopDryingAsync. Synchronous methods will be removed in 4.0; from synchronous code call StopDryingAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StopDrying() => RunSync(StopDryingAsync);
-    /// <inheritdoc cref="StopDrying"/>
-    public Task StopDryingAsync() => CallMiotActionAsync(2, 9);
+    /// <inheritdoc cref="StopDryingAsync"/>
+    public Task StopDryingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 9, cancellationToken: cancellationToken);
 
-    /// <summary>Invokes the dock eject action.</summary>
-    [Obsolete("Use EjectFromDockAsync. Synchronous methods will be removed in 4.0; from synchronous code call EjectFromDockAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void EjectFromDock() => RunSync(EjectFromDockAsync);
-    /// <inheritdoc cref="EjectFromDock"/>
-    public Task EjectFromDockAsync() => CallMiotActionAsync(2, 10);
+    /// <inheritdoc cref="EjectFromDockAsync"/>
+    public Task EjectFromDockAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 10, cancellationToken: cancellationToken);
 
-    /// <summary>Plays the robot's sample sound.</summary>
-    [Obsolete("Use PlaySoundAsync. Synchronous methods will be removed in 4.0; from synchronous code call PlaySoundAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void PlaySound() => RunSync(PlaySoundAsync);
-    /// <inheritdoc cref="PlaySound"/>
-    public Task PlaySoundAsync() => CallMiotActionAsync(7, 2);
+    /// <inheritdoc cref="PlaySoundAsync"/>
+    public Task PlaySoundAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(7, 2, cancellationToken: cancellationToken);
 
-    /// <summary>Resets one consumable's lifetime counter after replacement.</summary>
-    [Obsolete("Use ResetConsumableAsync. Synchronous methods will be removed in 4.0; from synchronous code call ResetConsumableAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ResetConsumable(ConsumableType consumable) => RunSync(() => ResetConsumableAsync(consumable));
-    /// <inheritdoc cref="ResetConsumable"/>
-    public async Task ResetConsumableAsync(ConsumableType consumable)
+    /// <inheritdoc cref="ResetConsumableAsync"/>
+    public async Task ResetConsumableAsync(ConsumableType consumable, CancellationToken cancellationToken = default)
     {
         ValidateEnum(consumable, nameof(consumable));
-        await CallMiotActionAsync((int)consumable, 1).ConfigureAwait(false);
+        await CallMiotActionAsync((int)consumable, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sends one experimental remote-control step using firmware-native velocity and rotation values. Zeroes request a stop. The command is sent once.</summary>
-    [Obsolete("Use RemoteControlMoveStepAsync. Synchronous methods will be removed in 4.0; from synchronous code call RemoteControlMoveStepAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void RemoteControlMoveStep(int velocity, int rotation, bool playSound = false) =>
-        RunSync(() => RemoteControlMoveStepAsync(velocity, rotation, playSound));
-    /// <inheritdoc cref="RemoteControlMoveStep"/>
-    public async Task RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false)
+    /// <inheritdoc cref="RemoteControlMoveStepAsync"/>
+    public async Task RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false, CancellationToken cancellationToken = default)
     {
         var nonceBytes = new byte[2];
         using (var random = RandomNumberGenerator.Create()) random.GetBytes(nonceBytes);
         var nonce = BitConverter.ToUInt16(nonceBytes, 0) % 65535;
         var data = JsonSerializer.Serialize(new RemoteControlPayload(velocity, rotation, playSound ? "true" : "false", nonce), MiHomeJsonContext.Default.RemoteControlPayload);
-        await SetMiotPropertyOnceAsync(4, 15, data).ConfigureAwait(false);
+        await SetMiotPropertyOnceAsync(4, 15, data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Starts rooms in input order using short map segment IDs supplied by the caller.</summary>
-    [Obsolete("Use StartRoomCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartRoomCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartRoomCleaning(IReadOnlyList<RoomSelection> rooms) => RunSync(() => StartRoomCleaningAsync(rooms));
-    /// <inheritdoc cref="StartRoomCleaning"/>
-    public async Task StartRoomCleaningAsync(IReadOnlyList<RoomSelection> rooms)
+    /// <inheritdoc cref="StartRoomCleaningAsync"/>
+    public async Task StartRoomCleaningAsync(IReadOnlyList<RoomSelection> rooms, CancellationToken cancellationToken = default)
     {
         if (rooms is null) throw new ArgumentNullException(nameof(rooms));
         var selections = rooms.ToArray();
@@ -396,194 +260,96 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         }
         // c102gl firmware 4.5.6_1087 requires work-mode as well as the selects string.
         var payload = JsonSerializer.Serialize(new RoomCleaningPayload(data), MiHomeJsonContext.Default.RoomCleaningPayload);
-        await CallMiotActionAsync(4, 1, new MiotActionInput(1, MiioParameters.ToNode(18)), new MiotActionInput(10, MiioParameters.ToNode(payload))).ConfigureAwait(false);
+        await CallMiotActionAsync(4, 1, cancellationToken, new MiotActionInput(1, MiioParameters.ToNode(18)), new MiotActionInput(10, MiioParameters.ToNode(payload))).ConfigureAwait(false);
     }
 
-    /// <summary>Starts a firmware-specific cleaning task. The data is an object encoded as JSON.</summary>
-    [Obsolete("Use StartCustomCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartCustomCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartCustomCleaning(int workMode, string data) => RunSync(() => StartCustomCleaningAsync(workMode, data));
-    /// <inheritdoc cref="StartCustomCleaning"/>
-    public async Task StartCustomCleaningAsync(int workMode, string data)
+    /// <inheritdoc cref="StartCustomCleaningAsync"/>
+    public async Task StartCustomCleaningAsync(int workMode, string data, CancellationToken cancellationToken = default)
     {
         if (workMode < 0 || workMode > 50) throw new ArgumentOutOfRangeException(nameof(workMode), workMode, "Expected a firmware work mode from 0 to 50.");
         if (data is null) throw new ArgumentNullException(nameof(data));
         using var document = JsonDocument.Parse(data);
         if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("Expected a JSON object.", nameof(data));
-        await CallMiotActionAsync(4, 1, new MiotActionInput(1, MiioParameters.ToNode(workMode)), new MiotActionInput(10, MiioParameters.ToNode(data))).ConfigureAwait(false);
+        await CallMiotActionAsync(4, 1, cancellationToken, new MiotActionInput(1, MiioParameters.ToNode(workMode)), new MiotActionInput(10, MiioParameters.ToNode(data))).ConfigureAwait(false);
     }
 
     #endregion
 
     #region Settings and voice packages
 
-    /// <summary>Reads suction, water, switches, volume, DND times and the robot's time zone.</summary>
-    [Obsolete("Use GetSettingsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetSettingsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public DeviceSettings GetSettings() => RunSync(GetSettingsAsync);
 
-    /// <inheritdoc cref="GetSettings"/>
-    public async Task<DeviceSettings> GetSettingsAsync()
+    /// <inheritdoc cref="GetSettingsAsync"/>
+    public async Task<DeviceSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 3), (4, 5), (4, 11), (4, 12), (4, 27),
-            (7, 1), (5, 1), (5, 2), (5, 3), (8, 1)]).ConfigureAwait(false);
+            (7, 1), (5, 1), (5, 2), (5, 3), (8, 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new DeviceSettings((SuctionMode)Byte(values[0]),
             (WaterLevel)Byte(values[1]), Switch(values[2]), Switch(values[3]), Switch(values[4]), Byte(values[5]),
             new DndSettings(bool.Parse(values[6]), ParseTime(values[7]), ParseTime(values[8])), values[9]),
             "Unable to read X20+ settings");
     }
 
-    /// <summary>Reads do-not-disturb times in the robot's configured time zone.</summary>
-    [Obsolete("Use GetDndSettingsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDndSettingsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public DndSettings GetDndSettings() => RunSync(GetDndSettingsAsync);
 
-    /// <inheritdoc cref="GetDndSettings"/>
-    public async Task<DndSettings> GetDndSettingsAsync()
+    /// <inheritdoc cref="GetDndSettingsAsync"/>
+    public async Task<DndSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var values = await GetMiotPropertiesAsync([(5, 1), (5, 2), (5, 3)]).ConfigureAwait(false);
+        var values = await GetMiotPropertiesAsync([(5, 1), (5, 2), (5, 3)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new DndSettings(bool.Parse(values[0]), ParseTime(values[1]),
             ParseTime(values[2])), "Unable to read X20+ DND settings");
     }
 
-    /// <summary>Sets the suction mode.</summary>
-    [Obsolete("Use SetSuctionModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSuctionModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetSuctionMode(SuctionMode mode) => RunSync(() => SetSuctionModeAsync(mode));
-    /// <inheritdoc cref="SetSuctionMode"/>
-    public async Task SetSuctionModeAsync(SuctionMode mode)
+    /// <inheritdoc cref="SetSuctionModeAsync"/>
+    public async Task SetSuctionModeAsync(SuctionMode mode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(mode, nameof(mode));
-        await SetMiotPropertyAsync(2, 3, (int)mode).ConfigureAwait(false);
+        await SetMiotPropertyAsync(2, 3, (int)mode, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sets the mop water level.</summary>
-    [Obsolete("Use SetWaterLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetWaterLevelAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetWaterLevel(WaterLevel level) => RunSync(() => SetWaterLevelAsync(level));
-    /// <inheritdoc cref="SetWaterLevel"/>
-    public async Task SetWaterLevelAsync(WaterLevel level)
+    /// <inheritdoc cref="SetWaterLevelAsync"/>
+    public async Task SetWaterLevelAsync(WaterLevel level, CancellationToken cancellationToken = default)
     {
         ValidateEnum(level, nameof(level));
-        await SetMiotPropertyAsync(4, 5, (int)level).ConfigureAwait(false);
+        await SetMiotPropertyAsync(4, 5, (int)level, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Enables or disables resuming cleaning after charging.</summary>
-    [Obsolete("Use SetResumeAfterChargingAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetResumeAfterChargingAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetResumeAfterCharging(bool enabled) => RunSync(() => SetResumeAfterChargingAsync(enabled));
-    /// <inheritdoc cref="SetResumeAfterCharging"/>
-    public Task SetResumeAfterChargingAsync(bool enabled) => SetMiotPropertyAsync(4, 11, enabled ? 1 : 0);
+    /// <inheritdoc cref="SetResumeAfterChargingAsync"/>
+    public Task SetResumeAfterChargingAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 11, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <summary>Enables or disables carpet suction boost.</summary>
-    [Obsolete("Use SetCarpetBoostAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetCarpetBoostAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetCarpetBoost(bool enabled) => RunSync(() => SetCarpetBoostAsync(enabled));
-    /// <inheritdoc cref="SetCarpetBoost"/>
-    public Task SetCarpetBoostAsync(bool enabled) => SetMiotPropertyAsync(4, 12, enabled ? 1 : 0);
+    /// <inheritdoc cref="SetCarpetBoostAsync"/>
+    public Task SetCarpetBoostAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 12, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <summary>Enables or disables the child lock.</summary>
-    [Obsolete("Use SetChildLockAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetChildLockAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetChildLock(bool enabled) => RunSync(() => SetChildLockAsync(enabled));
-    /// <inheritdoc cref="SetChildLock"/>
-    public Task SetChildLockAsync(bool enabled) => SetMiotPropertyAsync(4, 27, enabled ? 1 : 0);
+    /// <inheritdoc cref="SetChildLockAsync"/>
+    public Task SetChildLockAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 27, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <summary>Sets the mop washing reminder from 0 to 120 minutes.</summary>
-    [Obsolete("Use SetMopWashReminderAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetMopWashReminderAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetMopWashReminder(int minutes) => RunSync(() => SetMopWashReminderAsync(minutes));
-    /// <inheritdoc cref="SetMopWashReminder"/>
-    public async Task SetMopWashReminderAsync(int minutes)
+    /// <inheritdoc cref="SetMopWashReminderAsync"/>
+    public async Task SetMopWashReminderAsync(int minutes, CancellationToken cancellationToken = default)
     {
         if (minutes < 0 || minutes > 120) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Expected 0 to 120 minutes.");
-        await SetMiotPropertyAsync(4, 16, minutes).ConfigureAwait(false);
+        await SetMiotPropertyAsync(4, 16, minutes, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sets volume from 0 to 100 percent.</summary>
-    [Obsolete("Use SetVolumeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetVolumeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetVolume(int volume) => RunSync(() => SetVolumeAsync(volume));
-    /// <inheritdoc cref="SetVolume"/>
-    public async Task SetVolumeAsync(int volume)
+    /// <inheritdoc cref="SetVolumeAsync"/>
+    public async Task SetVolumeAsync(int volume, CancellationToken cancellationToken = default)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume), volume, "Expected 0 to 100 percent.");
-        await SetMiotPropertyAsync(7, 1, volume).ConfigureAwait(false);
+        await SetMiotPropertyAsync(7, 1, volume, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Enables or disables do-not-disturb.</summary>
-    [Obsolete("Use SetDndEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDndEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetDndEnabled(bool enabled) => RunSync(() => SetDndEnabledAsync(enabled));
-    /// <inheritdoc cref="SetDndEnabled"/>
-    public Task SetDndEnabledAsync(bool enabled) => SetMiotPropertyAsync(5, 1, enabled);
+    /// <inheritdoc cref="SetDndEnabledAsync"/>
+    public Task SetDndEnabledAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(5, 1, enabled, cancellationToken: cancellationToken);
 
-    /// <summary>Sets the DND start time, with minute precision, in the robot's configured time zone.</summary>
-    [Obsolete("Use SetDndStartTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDndStartTimeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetDndStartTime(TimeSpan time) => RunSync(() => SetDndStartTimeAsync(time));
-    /// <inheritdoc cref="SetDndStartTime"/>
-    public async Task SetDndStartTimeAsync(TimeSpan time) =>
-        await SetMiotPropertyAsync(5, 2, value: FormatTime(time)).ConfigureAwait(false);
+    /// <inheritdoc cref="SetDndStartTimeAsync"/>
+    public async Task SetDndStartTimeAsync(TimeSpan time, CancellationToken cancellationToken = default) =>
+        await SetMiotPropertyAsync(5, 2, value: FormatTime(time), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Sets the DND end time, with minute precision, in the robot's configured time zone.</summary>
-    [Obsolete("Use SetDndEndTimeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetDndEndTimeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetDndEndTime(TimeSpan time) => RunSync(() => SetDndEndTimeAsync(time));
-    /// <inheritdoc cref="SetDndEndTime"/>
-    public async Task SetDndEndTimeAsync(TimeSpan time) =>
-        await SetMiotPropertyAsync(5, 3, value: FormatTime(time)).ConfigureAwait(false);
+    /// <inheritdoc cref="SetDndEndTimeAsync"/>
+    public async Task SetDndEndTimeAsync(TimeSpan time, CancellationToken cancellationToken = default) =>
+        await SetMiotPropertyAsync(5, 3, value: FormatTime(time), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Reads firmware k/v switches, retaining unknown keys and JSON value types.</summary>
-    [Obsolete("Use GetExtendedSwitchesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetExtendedSwitchesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public IReadOnlyDictionary<string, JsonElement> GetExtendedSwitches() => RunSync(GetExtendedSwitchesAsync);
-    /// <inheritdoc cref="GetExtendedSwitches"/>
-    public async Task<IReadOnlyDictionary<string, JsonElement>> GetExtendedSwitchesAsync()
+    /// <inheritdoc cref="GetExtendedSwitchesAsync"/>
+    public async Task<IReadOnlyDictionary<string, JsonElement>> GetExtendedSwitchesAsync(CancellationToken cancellationToken = default)
     {
-        var value = await GetMiotPropertyAsync(4, 50).ConfigureAwait(false);
+        var value = await GetMiotPropertyAsync(4, 50, cancellationToken: cancellationToken).ConfigureAwait(false);
         const string operation = "Unable to read X20+ extended switches (4/50)";
         try
         {
@@ -593,8 +359,8 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
             foreach (var item in document.RootElement.EnumerateArray())
             {
                 var key = item.GetProperty("k").GetString();
-                if (string.IsNullOrWhiteSpace(key) || switches.ContainsKey(key)) throw new FormatException("Empty or duplicate switch key.");
-                switches.Add(key, item.GetProperty("v").Clone());
+                if (string.IsNullOrWhiteSpace(key) || switches.ContainsKey(key!)) throw new FormatException("Empty or duplicate switch key.");
+                switches.Add(key!, item.GetProperty("v").Clone());
             }
             return new ReadOnlyDictionary<string, JsonElement>(switches);
         }
@@ -604,33 +370,19 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         }
     }
 
-    /// <summary>Writes one experimental firmware k/v switch. Writable support and key meanings require hardware verification.</summary>
-    [Obsolete("Use SetExtendedSwitchAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetExtendedSwitchAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetExtendedSwitch(string key, int value) => RunSync(() => SetExtendedSwitchAsync(key, value));
-    /// <inheritdoc cref="SetExtendedSwitch"/>
-    public async Task SetExtendedSwitchAsync(string key, int value)
+    /// <inheritdoc cref="SetExtendedSwitchAsync"/>
+    public async Task SetExtendedSwitchAsync(string key, int value, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A switch key is required.", nameof(key));
         // Dreame writes one k/v object, while reads return an array of all switches.
         var data = JsonSerializer.Serialize(new SettingPayload(key, MiioParameters.ToNode(value)), MiHomeJsonContext.Default.SettingPayload);
-        await SetMiotPropertyAsync(4, 50, value: data).ConfigureAwait(false);
+        await SetMiotPropertyAsync(4, 50, value: data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Reads the active voice packet and its installation progress.</summary>
-    [Obsolete("Use GetVoiceSettingsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetVoiceSettingsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public VoiceSettings GetVoiceSettings() => RunSync(GetVoiceSettingsAsync);
-    /// <inheritdoc cref="GetVoiceSettings"/>
-    public async Task<VoiceSettings> GetVoiceSettingsAsync()
+    /// <inheritdoc cref="GetVoiceSettingsAsync"/>
+    public async Task<VoiceSettings> GetVoiceSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var values = await GetMiotPropertiesAsync([(7, 2), (7, 3)]).ConfigureAwait(false);
+        var values = await GetMiotPropertiesAsync([(7, 2), (7, 3)], cancellationToken: cancellationToken).ConfigureAwait(false);
         try
         {
             using var document = ParseFirmwareJson(values[1]);
@@ -643,30 +395,15 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         }
     }
 
-    /// <summary>Selects a voice packet ID supported by the robot's firmware.</summary>
-    [Obsolete("Use SetVoicePacketAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetVoicePacketAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetVoicePacket(string packetId) => RunSync(() => SetVoicePacketAsync(packetId));
-    /// <inheritdoc cref="SetVoicePacket"/>
-    public async Task SetVoicePacketAsync(string packetId)
+    /// <inheritdoc cref="SetVoicePacketAsync"/>
+    public async Task SetVoicePacketAsync(string packetId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(packetId)) throw new ArgumentException("A voice packet ID is required.", nameof(packetId));
-        await SetMiotPropertyAsync(7, 2, value: packetId).ConfigureAwait(false);
+        await SetMiotPropertyAsync(7, 2, value: packetId, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Requests installation of a voice package from a caller-supplied URL. Requires verification on the target firmware.</summary>
-    [Obsolete("Use InstallVoicePackageAsync. Synchronous methods will be removed in 4.0; from synchronous code call InstallVoicePackageAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void InstallVoicePackage(string packetId, string url, string md5, int sizeBytes) =>
-        RunSync(() => InstallVoicePackageAsync(packetId, url, md5, sizeBytes));
-    /// <inheritdoc cref="InstallVoicePackage"/>
-    public async Task InstallVoicePackageAsync(string packetId, string url, string md5, int sizeBytes)
+    /// <inheritdoc cref="InstallVoicePackageAsync"/>
+    public async Task InstallVoicePackageAsync(string packetId, string url, string md5, int sizeBytes, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(packetId)) throw new ArgumentException("A voice packet ID is required.", nameof(packetId));
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || (address.Scheme != "http" && address.Scheme != "https"))
@@ -675,53 +412,32 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
             throw new ArgumentException("Expected a 32-character MD5 checksum.", nameof(md5));
         if (sizeBytes <= 0) throw new ArgumentOutOfRangeException(nameof(sizeBytes), sizeBytes, "Expected a positive package size in bytes.");
         var data = JsonSerializer.Serialize(new UploadPayload(packetId, url, md5, sizeBytes), MiHomeJsonContext.Default.UploadPayload);
-        await SetMiotPropertyOnceAsync(7, 4, data).ConfigureAwait(false);
+        await SetMiotPropertyOnceAsync(7, 4, data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     #endregion
 
     #region Schedules
 
-    /// <summary>Reads the complete firmware schedule string and its time zone. Unknown fields are preserved.</summary>
-    [Obsolete("Use GetCleaningScheduleAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCleaningScheduleAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public CleaningSchedule GetCleaningSchedule() => RunSync(GetCleaningScheduleAsync);
-    /// <inheritdoc cref="GetCleaningSchedule"/>
-    public async Task<CleaningSchedule> GetCleaningScheduleAsync()
+    /// <inheritdoc cref="GetCleaningScheduleAsync"/>
+    public async Task<CleaningSchedule> GetCleaningScheduleAsync(CancellationToken cancellationToken = default)
     {
-        var values = await GetMiotPropertiesAsync([(8, 2), (8, 1)]).ConfigureAwait(false);
+        var values = await GetMiotPropertiesAsync([(8, 2), (8, 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return new CleaningSchedule(values[0], values[1]);
     }
 
-    /// <summary>Writes timer-clean data in the firmware's format, as captured from the application or a previous read.</summary>
-    [Obsolete("Use SetCleaningScheduleAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetCleaningScheduleAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetCleaningSchedule(string data) => RunSync(() => SetCleaningScheduleAsync(data));
-    /// <inheritdoc cref="SetCleaningSchedule"/>
-    public async Task SetCleaningScheduleAsync(string data)
+    /// <inheritdoc cref="SetCleaningScheduleAsync"/>
+    public async Task SetCleaningScheduleAsync(string data, CancellationToken cancellationToken = default)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
-        await SetMiotPropertyAsync(8, 2, value: data).ConfigureAwait(false);
+        await SetMiotPropertyAsync(8, 2, value: data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes a schedule by its firmware timer ID.</summary>
-    [Obsolete("Use DeleteCleaningScheduleAsync. Synchronous methods will be removed in 4.0; from synchronous code call DeleteCleaningScheduleAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void DeleteCleaningSchedule(string timerId) => RunSync(() => DeleteCleaningScheduleAsync(timerId));
-    /// <inheritdoc cref="DeleteCleaningSchedule"/>
-    public async Task DeleteCleaningScheduleAsync(string timerId)
+    /// <inheritdoc cref="DeleteCleaningScheduleAsync"/>
+    public async Task DeleteCleaningScheduleAsync(string timerId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(timerId)) throw new ArgumentException("A timer ID is required.", nameof(timerId));
-        await CallMiotActionAsync(8, 1, new MiotActionInput(3, MiioParameters.ToNode(timerId))).ConfigureAwait(false);
+        await CallMiotActionAsync(8, 1, cancellationToken, new MiotActionInput(3, MiioParameters.ToNode(timerId))).ConfigureAwait(false);
     }
 
     #endregion
@@ -756,10 +472,10 @@ public class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         catch (JsonException)
         {
             // Firmware 4.5.6_1087 also returns JSON with escaped quotes but no outer quotes.
-            return JsonDocument.Parse(JsonSerializer.Deserialize("\"" + value + "\"", MiHomeJsonContext.Default.String));
+            return JsonDocument.Parse(JsonSerializer.Deserialize("\"" + value + "\"", MiHomeJsonContext.Default.String)!);
         }
         if (document.RootElement.ValueKind != JsonValueKind.String) return document;
-        using (document) return JsonDocument.Parse(document.RootElement.GetString());
+        using (document) return JsonDocument.Parse(document.RootElement.GetString()!);
     }
 
     #endregion

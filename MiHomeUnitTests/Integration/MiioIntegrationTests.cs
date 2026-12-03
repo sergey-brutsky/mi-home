@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using MiHomeEmulator;
 using MiHomeLib;
@@ -55,6 +57,24 @@ public sealed class MiioIntegrationTests
         Assert.Equal(0, info.Wifi.Frequency);
         Assert.Equal(2, emulator.ReceivedRequests.Count);
         Assert.All(emulator.ReceivedRequests, request => Assert.Equal("miIO.info", request["method"]?.GetValue<string>()));
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task TurnOnAsync_Is_Canceled_While_The_Device_Does_Not_Answer()
+    {
+        await using var emulator = new MiioEmulator(Token) { DropNextRequests = 1000 };
+        using var transport = new MiioTransport("127.0.0.1", Token, emulator.Port)
+        {
+            ResponseTimeout = TimeSpan.FromSeconds(30),
+        };
+        using var device = new XiaomiSmartPlug2Euro(transport);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var elapsed = Stopwatch.StartNew();
+
+        Func<Task> turnOn = () => device.TurnOnAsync(cancellation.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(turnOn);
+        Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"cancellation took {elapsed.Elapsed}");
     }
 
     private sealed class Probe(IMiioTransport transport) : MiioDevice(transport) { }

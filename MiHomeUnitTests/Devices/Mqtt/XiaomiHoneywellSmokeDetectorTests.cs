@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 
@@ -38,12 +39,13 @@ public class XiaomiHoneywellSmokeDetectorTests: MqttDeviceTestBase
     {
         var sensor = CreateSensor();
         sensor.ParseData("[{\"res_name\":\"0.1.85\",\"value\":2}]");
-        int? oldValue = null;
-        sensor.OnSmokeDensityChangeAsync += x => { oldValue = x; sensor.SmokeDensity.Should().Be(15); return Task.CompletedTask; };
+        var changes = new System.Collections.Generic.List<ValueChange<int>>();
+        sensor.OnSmokeDensityChangeAsync += x => { changes.Add(x); sensor.SmokeDensity.Should().Be(15); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        sensor.ParseData("[{\"res_name\":\"0.1.85\",\"value\":15}]");
+        MessageReception.Run(receivedAt, () => sensor.ParseData("[{\"res_name\":\"0.1.85\",\"value\":15}]"));
 
-        oldValue.Should().Be(2);
+        changes.Should().Equal(new ValueChange<int>(2, 15, receivedAt));
     }
 
     [Theory]
@@ -81,43 +83,52 @@ public class XiaomiHoneywellSmokeDetectorTests: MqttDeviceTestBase
     public void Voltage_Report_Is_Taken()
     {
         var sensor = CreateSensor();
+        var changes = new System.Collections.Generic.List<ValueChange<float>>();
+        sensor.OnVoltageChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        sensor.ParseData("[{\"res_name\":\"8.0.2008\",\"value\":3065}]");
+        MessageReception.Run(receivedAt, () => sensor.ParseData("[{\"res_name\":\"8.0.2008\",\"value\":3065}]"));
 
         sensor.Voltage.Should().Be(3.065f);
+        changes.Should().Equal(new ValueChange<float>(0, 3.065f, receivedAt));
     }
 
     [Theory]
-    [InlineData(XiaomiHoneywellSmokeDetector.SensitivityMode.NoSmoke, 67174400)]
-    [InlineData(XiaomiHoneywellSmokeDetector.SensitivityMode.LowSmoke, 67239936)]
-    [InlineData(XiaomiHoneywellSmokeDetector.SensitivityMode.MiddleSmoke, 67305472)]
-    public void Check_SetSensitivity_Works(XiaomiHoneywellSmokeDetector.SensitivityMode mode, int value)
+    [InlineData("8.0.2007")]
+    [InlineData("8.0.2006")]
+    public void Diagnostics_Report_Passes_Previous_Current_And_Timestamp(string resource)
     {
         var sensor = CreateSensor();
-        var cmd = $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}";
+        sensor.ParseData($"[{{\"res_name\":\"{resource}\",\"value\":35}}]");
+        var changes = new System.Collections.Generic.List<ValueChange<byte>>();
+        if (resource == "8.0.2007")
+            sensor.OnLinkQualityChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
+        else
+            sensor.OnChipTemperatureChangeAsync += change => { changes.Add(change); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
 
-        sensor.SetSensitivity(mode);
+        MessageReception.Run(receivedAt, () => sensor.ParseData($"[{{\"res_name\":\"{resource}\",\"value\":36}}]"));
 
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        changes.Should().Equal(new ValueChange<byte>(35, 36, receivedAt));
     }
 
     [Fact]
-    public void Check_RunSelfTest_Works()
+    public async Task Check_RunSelfTest_Works()
     {
         var sensor = CreateSensor();
         var cmd = $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{XiaomiHoneywellSmokeDetector.SELF_TEST_MAGIC_NUMBER}}}]}}";
 
-        sensor.RunSelfTest();
+        await sensor.RunSelfTestAsync();
 
         _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
     }
 
     [Fact]
-    public void Commands_Without_Mqtt_Transport_Throw_NotSupported()
+    public async Task Commands_Without_Mqtt_Transport_Throw_NotSupported()
     {
         var sensor = CreateSensor(withTransport: false);
 
-        sensor.Invoking(x => x.RunSelfTest()).Should().Throw<NotSupportedException>().WithMessage("*Lumi MQTT gateways*");
+        await sensor.Awaiting(x => x.RunSelfTestAsync()).Should().ThrowAsync<NotSupportedException>().WithMessage("*Lumi MQTT gateways*");
     }
     [Theory]
     [InlineData(XiaomiHoneywellSmokeDetector.SensitivityMode.NoSmoke, 67174400)]

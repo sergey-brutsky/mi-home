@@ -23,7 +23,7 @@ public sealed class ProtocolFuzzTransportTests
         const string sid = "plug-sid";
         var transport = new FakeGateway2Transport(sid);
         await using var gateway = new XiaomiGateway2(new FakeMiioTransport(), transport,
-            "gateway-sid", 0, NullLoggerFactory.Instance);
+            "gateway-sid", NullLoggerFactory.Instance);
         await gateway.DiscoverDevicesAsync();
 
         var messages = LoadFixtureMessages("gateway2.jsonl");

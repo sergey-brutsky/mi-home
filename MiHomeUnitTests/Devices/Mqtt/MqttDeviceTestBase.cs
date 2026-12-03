@@ -19,8 +19,8 @@ namespace MiHomeUnitTests.Devices.Mqtt;
 
 public abstract class MqttDeviceTestBase : ProtocolDeviceTestBase
 {
-    protected readonly Mock<IDevicesDiscoverer> _devicesDiscoverer = new();
-    protected readonly Mock<IMqttTransport> _mqttTransport = new();
+    internal readonly Mock<IDevicesDiscoverer> _devicesDiscoverer = new();
+    internal readonly Mock<IMqttTransport> _mqttTransport = new();
 
     protected MqttDeviceTestBase() => SetupMiioInfo();
 }

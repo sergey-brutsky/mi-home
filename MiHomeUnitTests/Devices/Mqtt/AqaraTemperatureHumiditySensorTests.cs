@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
@@ -10,26 +11,30 @@ public class AqaraTemperatureHumiditySensorTests : ProtocolDeviceTestBase
 {
     private static string Resource(string name, int value) => $"[{{\"res_name\":\"{name}\",\"value\":{value}}}]";
 
-    // The event passes the previous value, the property already holds the new one
+    // The event passes the previous and the new value; the property already holds the new one
     private void CheckOldValueIsPassed(
         string resource, int firstRaw, int secondRaw, float first, float second,
-        Action<AqaraTemperatureHumiditySensor, Func<float, Task>> subscribe,
+        Action<AqaraTemperatureHumiditySensor, Func<ValueChange<float>, Task>> subscribe,
         Func<AqaraTemperatureHumiditySensor, float> property)
     {
         var sensor = CreateSensor();
         sensor.ParseData(Resource(resource, firstRaw));
 
-        float? eventValue = null;
+        ValueChange<float>? change = null;
         subscribe(sensor, value =>
         {
-            eventValue = value;
+            change = value;
             property(sensor).Should().Be(second);
             return Task.CompletedTask;
         });
 
-        sensor.ParseData(Resource(resource, secondRaw));
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => sensor.ParseData(Resource(resource, secondRaw)));
 
-        eventValue.Should().Be(first);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(first);
+        change.Value.Current.Should().Be(second);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
         property(sensor).Should().Be(second);
     }
 

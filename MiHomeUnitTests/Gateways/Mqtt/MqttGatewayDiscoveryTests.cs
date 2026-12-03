@@ -9,6 +9,7 @@ using AutoFixture;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using MiHomeLib;
 using MiHomeLib.MqttGateway;
@@ -59,7 +60,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         finally { release.TrySetResult(true); Gateway.OnDeviceDiscoveredAsync -= subscriber; }
         await Gateway.DiscoverDevicesAsync();
         RaiseZigbeeReportEvent("buffer-switch", 1794564562639, [("8.0.2008", 3300)]);
-        Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>("buffer-switch").Voltage.Should().Be(3.3f);
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>("buffer-switch").Voltage.Should().Be(3.3f);
     }
 
     [Theory]
@@ -84,7 +85,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
                 };
             });
         await Gateway.DiscoverDevicesAsync();
-        var sensor = Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did);
+        var sensor = Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did);
         sensor.Voltage.Should().Be(3.2f);
         sensor.LinkQuality.Should().Be(123);
         sensor.ChipTemperature.Should().Be(24);
@@ -121,7 +122,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         if (timeout) response.SetException(new TimeoutException("initial read"));
         else response.SetResult("{\"code\":0,\"result\":[3000,90,120,25]}");
         await discovery.WaitAsync(TimeSpan.FromSeconds(2));
-        Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did).Voltage.Should().Be(3.2f);
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did).Voltage.Should().Be(3.2f);
         clicks.Should().Equal(XiaomiSmartWirelessSwitch.ClickArg.SingleClick, XiaomiSmartWirelessSwitch.ClickArg.DoubleClick);
         RaiseZigbeeReportEvent(did, 1794564562639, [("13.1.85", 3)]);
         clicks.Should().HaveCount(3);
@@ -157,6 +158,20 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         clicks.Should().Be(dispose ? 0 : 1);
     }
 
+
+    [Fact]
+    public async Task Canceled_Token_Stops_Discovery()
+    {
+        SetupZigBeeDevices([("canceled-switch", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL, [3000, 90, 120, 25])]);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Func<Task> discover = () => Gateway.DiscoverDevicesAsync(cancellation.Token);
+
+        await discover.Should().ThrowAsync<OperationCanceledException>();
+        Gateway.GetDevices().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Async_Discoverer_Receives_The_Gateway_Lifetime_Token()
     {
@@ -189,7 +204,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
 
         SetupBleDevices([("invalid-mac-device", XiaomiBluetoothHygrothermograph2.PDID, "ffeeddccbbaa")]);
         await Gateway.DiscoverDevicesAsync();
-        Gateway.GetDeviceByDid<XiaomiBluetoothHygrothermograph2>("invalid-mac-device").Mac.Should().Be("aa:bb:cc:dd:ee:ff");
+        Gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>("invalid-mac-device").Mac.Should().Be("aa:bb:cc:dd:ee:ff");
     }
 
     [Fact]
@@ -230,11 +245,11 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     {
         const string did = "lumi.opple";
         SetupZigBeeDevices([(did, model, new[] { 3000, 90, 120, 25 })]);
-        MiHomeLib.Devices.AqaraOppleWirelesSwitch device = null;
-        var clicks = new List<MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg>();
+        MiHomeLib.Devices.AqaraOppleWirelessSwitch device = null;
+        var clicks = new List<MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg>();
         Gateway.OnDeviceDiscoveredAsync += found =>
         {
-            device = (MiHomeLib.Devices.AqaraOppleWirelesSwitch)found;
+            device = (MiHomeLib.Devices.AqaraOppleWirelessSwitch)found;
             if (device is MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch two)
                 two.OnButton2ClickAsync += click => { clicks.Add(click); return Task.CompletedTask; };
             else
@@ -251,7 +266,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         var resource = device is MiHomeLib.Devices.AqaraOppleTwoButtonsWirelessSwitch ? "13.2.85" : "13.4.85";
         RaiseZigbeeReportEvent(did, 1700000000000, [(resource, 3)]);
         RaiseZigbeeHeartbeatEvent(did, 1700000001000, [("8.0.2001", 75)]);
-        clicks.Should().Equal(MiHomeLib.Devices.AqaraOppleWirelesSwitch.ClickArg.TripleClick);
+        clicks.Should().Equal(MiHomeLib.Devices.AqaraOppleWirelessSwitch.ClickArg.TripleClick);
         device.BatteryPercent.Should().Be(75);
     }
 
@@ -353,10 +368,11 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         SetupBleDevices([(did, MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.PDID, "ffeeddccbbaa")]);
         MiHomeLib.Devices.XiaomiSmartHumanBodySensor2 sensor = null;
         var idle = new List<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState>();
+        var idlePrevious = new List<MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState>();
         Gateway.OnDeviceDiscoveredAsync += device =>
         {
             sensor = (MiHomeLib.Devices.XiaomiSmartHumanBodySensor2)device;
-            sensor.OnNoMotionDetectedAsync += duration => { idle.Add(duration); return Task.CompletedTask; };
+            sensor.OnNoMotionDetectedAsync += change => { idle.Add(change.Current); idlePrevious.Add(change.Previous); return Task.CompletedTask; };
             return Task.CompletedTask;
         };
         await Gateway.DiscoverDevicesAsync();
@@ -371,11 +387,12 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         sensor.Light.Should().Be(MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.LightState.LightOn);
         sensor.BatteryPercent.Should().Be(100);
         idle.Should().Equal(MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState.Idle120Seconds);
+        idlePrevious.Should().Equal(default(MiHomeLib.Devices.XiaomiSmartHumanBodySensor2.NoMotionState));
         sensor.LastMessageSourceTimeUtc.Should().Be(time.UnixSecondsToDateTime().ToUniversalTime());
     }
 
     [Fact]
-    public void OnDeviceDiscovered_Works()
+    public async Task OnDeviceDiscovered_Works()
     {
         // Arrange
         var eventRaised = false;
@@ -405,7 +422,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Assert
         eventRaised.Should().BeTrue();
@@ -413,7 +430,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void Repeated_Discovery_Keeps_Devices_And_Does_Not_Double_Messages()
+    public async Task Repeated_Discovery_Keeps_Devices_And_Does_Not_Double_Messages()
     {
         // Arrange
         var clicks = 0;
@@ -437,14 +454,14 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
-        var first = Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did);
-        Gateway.Invoking(x => x.DiscoverDevices()).Should().NotThrow();
+        await Gateway.DiscoverDevicesAsync();
+        var first = Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did);
+        await Gateway.Awaiting(x => x.DiscoverDevicesAsync()).Should().NotThrowAsync();
 
         RaiseZigbeeReportEvent(did, time, [("13.1.85", 1)]);
 
         // Assert: same device instance, reported once, one message handled once
-        Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did).Should().BeSameAs(first);
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did).Should().BeSameAs(first);
         Gateway.GetDevices().Should().ContainSingle();
         discovered.Should().Be(1);
         clicks.Should().Be(1);
@@ -512,16 +529,16 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
             return Task.CompletedTask;
         };
         await Gateway.DiscoverDevicesAsync();
-        var ble = Gateway.GetDeviceByDid<XiaomiBluetoothHygrothermograph2>("ble-did");
-        var mesh = Gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("mesh-did");
+        var ble = Gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>("ble-did");
+        var mesh = Gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh-did");
         RaiseBleAsyncEvent(XiaomiBluetoothHygrothermograph2.PDID, "ble-did", ble.Mac, 123, [(4106, "5f")]);
         _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
             "{\"method\":\"properties_changed\",\"params\":[{\"did\":\"mesh-did\",\"siid\":2,\"piid\":1,\"value\":true}]}");
 
         await Gateway.DiscoverDevicesAsync();
 
-        Gateway.GetDeviceByDid<XiaomiBluetoothHygrothermograph2>("ble-did").Should().BeSameAs(ble);
-        Gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("mesh-did").Should().BeSameAs(mesh);
+        Gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>("ble-did").Should().BeSameAs(ble);
+        Gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh-did").Should().BeSameAs(mesh);
         Gateway.GetDevices().Should().HaveCount(2);
         discovered.Should().HaveCount(2);
         ble.BatteryPercent.Should().Be(95);
@@ -538,12 +555,23 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void Failed_Initialization_Disposes_Both_Transports()
+    public void Construction_Defers_Miio_Info_And_Dispose_Releases_Both_Transports()
     {
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // Forget the explicit initialization of the shared fixture, so only the new gateway is observed.
+        _miioTransport.Invocations.Clear();
+        _mqttTransport.Invocations.Clear();
         _miioTransport.Setup(x => x.SendMessageAsync(It.IsAny<string>())).Throws(new TimeoutException());
-        Action create = () => new MiHomeLib.MqttGateway.MultimodeGateway("failed", _miioTransport.Object,
+
+        var gateway = new MiHomeLib.MqttGateway.MultimodeGateway("failed", _miioTransport.Object,
             _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory);
-        create.Should().Throw<TimeoutException>();
+
+        _miioTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>()), Times.Never);
+        _mqttTransport.Verify(x => x.Dispose(), Times.Never);
+        _miioTransport.Verify(x => x.Dispose(), Times.Never);
+
+        gateway.Dispose();
+
         _mqttTransport.Verify(x => x.Dispose(), Times.Once);
         _miioTransport.Verify(x => x.Dispose(), Times.Once);
     }
@@ -583,13 +611,13 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         await Gateway.DiscoverDevicesAsync();
 
         // Assert
-        Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did).Should().NotBeNull();
-        Gateway.GetDeviceByDid<XiaomiBluetoothHygrothermograph2>("ble-did").Mac.Should().Be("a4:c1:38:fe:e0:79");
-        Gateway.GetDeviceByDid<XiaomiMeshWallSwitchSingleOpen>("1063744008").Should().NotBeNull();
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did).Should().NotBeNull();
+        Gateway.GetDeviceById<XiaomiBluetoothHygrothermograph2>("ble-did").Mac.Should().Be("a4:c1:38:fe:e0:79");
+        Gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("1063744008").Should().NotBeNull();
     }
 
     [Fact]
-    public void MeshDevice_Discovered_With_Mac_As_Stored_And_Commands_Go_To_MiioCommand()
+    public async Task MeshDevice_Discovered_With_Mac_As_Stored_And_Commands_Go_To_MiioCommand()
     {
         // Arrange
         var did = _fixture.Create<string>();
@@ -607,9 +635,9 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
         discovered.Should().NotBeNull();
-        discovered.TurnOn();
+        await discovered.TurnOnAsync();
         var clicks = 0;
         discovered.OnClickAsync += () => { clicks++; return Task.CompletedTask; };
         var propertyPayload = System.Text.Json.JsonSerializer.Serialize(new
@@ -631,7 +659,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void GetDevices_When_Any_Returns_DiscoveredDevicesList()
+    public async Task GetDevices_When_Any_Returns_DiscoveredDevicesList()
     {
         // Arrange
         var switchDid = _fixture.Create<string>();
@@ -649,7 +677,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         ]);
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
         var devices = Gateway.GetDevices();
 
         // Assert
@@ -660,19 +688,19 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void Discovered_Smoke_Detector_Can_Send_Commands()
+    public async Task Discovered_Smoke_Detector_Can_Send_Commands()
     {
         var did = _fixture.Create<string>();
         SetupZigBeeDevices([(did, MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.LUMI_MQTT_MODEL, [0, 150, 30])]);
 
-        Gateway.DiscoverDevices();
-        Gateway.GetDeviceByDid<MiHomeLib.Devices.XiaomiHoneywellSmokeDetector>(did).RunSelfTest();
+        await Gateway.DiscoverDevicesAsync();
+        await Gateway.GetDeviceById<MiHomeLib.Devices.XiaomiHoneywellSmokeDetector>(did).RunSelfTestAsync();
 
         _mqttTransport.Verify(x => x.SendMessage(It.Is<string>(m => m.Contains(did) && m.Contains("14.1.85"))), Times.Once);
     }
 
     [Fact]
-    public void Discovery_Continues_When_Gateway_Does_Not_Answer_For_One_Device()
+    public async Task Discovery_Continues_When_Gateway_Does_Not_Answer_For_One_Device()
     {
         var silentDid = _fixture.Create<string>();
         var answeringDid = _fixture.Create<string>();
@@ -684,17 +712,17 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
             .Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("get_device_prop") && s.Contains(silentDid))))
             .ThrowsAsync(new TimeoutException("Device '1.2.3.4' did not respond within 10 seconds"));
 
-        Gateway.Invoking(x => x.DiscoverDevices()).Should().NotThrow();
+        await Gateway.Awaiting(x => x.DiscoverDevicesAsync()).Should().NotThrowAsync();
 
-        Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(silentDid).Should().NotBeNull("it gets its values with its next report");
-        Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(answeringDid).Temperature.Should().Be(23.63f);
+        Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(silentDid).Should().NotBeNull("it gets its values with its next report");
+        Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(answeringDid).Temperature.Should().Be(23.63f);
         _miioTransport.Verify(
             x => x.SendMessageAsync(It.Is<string>(s => s.Contains(silentDid))),
             Times.Once, "a silent gateway is not asked property by property");
     }
 
     [Fact]
-    public void UnifiedTemperatureHumiditySensor_DiscoveryDoesNotFailWhenMiioResultIsMissing()
+    public async Task UnifiedTemperatureHumiditySensor_DiscoveryDoesNotFailWhenMiioResultIsMissing()
     {
         var did = _fixture.Create<string>();
         SetupZigBeeDevices([
@@ -705,9 +733,9 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
                 It.Is<string>(request => request.Contains("get_device_prop") && request.Contains(did))))
             .ReturnsAsync("{\"code\":0}");
 
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
-        var sensor = Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(did);
+        var sensor = Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(did);
         sensor.Should().NotBeNull();
         sensor.Temperature.Should().Be(0f, "the gateway returned no initial property values");
         _miioTransport.Verify(
@@ -718,30 +746,30 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void GetDevices_When_NoOne_Returns_EmptyList()
+    public async Task GetDevices_When_NoOne_Returns_EmptyList()
     {
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Assert
         Gateway.GetDevices().Count.Should().Be(0);
     }
 
     [Fact]
-    public void GetDeviceByDid_When_NotFound_Returns_Null()
+    public async Task GetDeviceById_When_NotFound_Returns_Null()
     {
         // Arrange
         var did = _fixture.Create<string>();
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Assert
-        Gateway.GetDeviceByDid<XiaomiSmartWirelessSwitch>(did).Should().BeNull();
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did).Should().BeNull();
     }
 
     [Fact]
-    public void GetDeviceByDid_WhenExistsAndHasCorrectType_Returns_Device()
+    public async Task GetDeviceById_WhenExistsAndHasCorrectType_Returns_Device()
     {
         // Arrange
         var switchDid = _fixture.Create<string>();
@@ -756,11 +784,11 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         ]);
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Assert
         Gateway
-            .GetDeviceByDid<XiaomiSmartWirelessSwitch>(switchDid)
+            .GetDeviceById<XiaomiSmartWirelessSwitch>(switchDid)
                 .Should()
                 .NotBeNull()
                 .And
@@ -768,7 +796,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void GetDeviceByDid_WhenHasWrongType_Returns_Null()
+    public async Task GetDeviceById_WhenHasWrongType_Returns_Null()
     {
         // Arrange
         var switchDid = _fixture.Create<string>();
@@ -783,9 +811,9 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         ]);
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         // Assert
-        Gateway.GetDeviceByDid<UnifiedTemperatureHumiditySensor>(switchDid).Should().BeNull();
+        Gateway.GetDeviceById<UnifiedTemperatureHumiditySensor>(switchDid).Should().BeNull();
     }
 }

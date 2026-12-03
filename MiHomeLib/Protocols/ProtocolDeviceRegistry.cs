@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.Devices;
@@ -46,21 +47,21 @@ internal static class ProtocolDeviceRegistry
         Registrations.Where(x => x.Metadata.Protocol == protocol)
             .Select(x => x.Metadata.Model);
 
-    internal static bool IsSupported(DeviceProtocol protocol, string model) =>
+    internal static bool IsSupported(DeviceProtocol protocol, string? model) =>
         model is not null && Models.ContainsKey((protocol, model));
 
     public static bool TryCreateBle(
         int pdid,
         string id,
         ILoggerFactory loggerFactory,
-        out GatewaySubDeviceBase device)
+        [NotNullWhen(true)] out GatewaySubDeviceBase? device)
         => TryCreateByPdid(DeviceProtocol.LumiBle, pdid, id, loggerFactory, out device);
 
-    public static bool TryCreateMesh(int pdid, string id, ILoggerFactory loggerFactory, out GatewaySubDeviceBase device)
+    public static bool TryCreateMesh(int pdid, string id, ILoggerFactory loggerFactory, [NotNullWhen(true)] out GatewaySubDeviceBase? device)
         => TryCreateByPdid(DeviceProtocol.LumiMesh, pdid, id, loggerFactory, out device);
 
     private static bool TryCreateByPdid(DeviceProtocol protocol, int pdid, string id,
-        ILoggerFactory loggerFactory, out GatewaySubDeviceBase device)
+        ILoggerFactory loggerFactory, [NotNullWhen(true)] out GatewaySubDeviceBase? device)
     {
         if (!Pdids.TryGetValue((protocol, pdid), out var registration))
         {
@@ -74,11 +75,11 @@ internal static class ProtocolDeviceRegistry
 
     public static bool TryCreate(
         DeviceProtocol protocol,
-        string model,
+        string? model,
         string id,
         int shortId,
         ILoggerFactory loggerFactory,
-        out GatewaySubDeviceBase device)
+        [NotNullWhen(true)] out GatewaySubDeviceBase? device)
     {
         if (model is null || !Models.TryGetValue((protocol, model), out var registration))
         {
@@ -91,18 +92,18 @@ internal static class ProtocolDeviceRegistry
     }
 
     internal sealed class Registration(ProtocolDeviceModelAttribute metadata,
-        Func<string, int, ILoggerFactory, GatewaySubDeviceBase> createByModel,
-        Func<string, ILoggerFactory, GatewaySubDeviceBase> createByPdid)
+        Func<string, int, ILoggerFactory, GatewaySubDeviceBase>? createByModel,
+        Func<string, ILoggerFactory, GatewaySubDeviceBase>? createByPdid)
     {
         public ProtocolDeviceModelAttribute Metadata { get; } = metadata;
-        public Func<string, int, ILoggerFactory, GatewaySubDeviceBase> CreateByModel { get; } = createByModel;
-        public Func<string, ILoggerFactory, GatewaySubDeviceBase> CreateByPdid { get; } = createByPdid;
+        public Func<string, int, ILoggerFactory, GatewaySubDeviceBase>? CreateByModel { get; } = createByModel;
+        public Func<string, ILoggerFactory, GatewaySubDeviceBase>? CreateByPdid { get; } = createByPdid;
 
         internal GatewaySubDeviceBase Create(string id, int shortId, ILoggerFactory loggerFactory)
         {
             var device = CreateByModel is not null
                 ? CreateByModel(id, shortId, loggerFactory)
-                : CreateByPdid(id, loggerFactory);
+                : CreateByPdid!(id, loggerFactory);
             try
             {
                 ((ProtocolMappedDeviceBase)device).InitializeProtocol(Metadata.Protocol, Metadata.Model);

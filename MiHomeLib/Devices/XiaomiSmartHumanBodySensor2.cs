@@ -33,20 +33,24 @@ public sealed class XiaomiSmartHumanBodySensor2 : ProtocolMappedDeviceBase, IPro
     private const int LIGHT_EID = 4120;
     private const int IDLE_TIME_EID = 4119;
     public MotionState Motion { get; private set; } = MotionState.Unknown;
-    /// <summary>Raised only when the reported motion state changes. Passes the previous state.</summary>
-    public event Func<MotionState, Task> OnMotionDetectedAsync = (_) => Task.CompletedTask;
+    /// <summary>Raised only when the reported motion state changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<MotionState>, Task> OnMotionDetectedAsync = (_) => Task.CompletedTask;
     public LightState Light { get; private set; } = LightState.Unknown;
-    /// <summary>Raised only when light changes. Passes the previous state.</summary>
-    public event Func<LightState, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
-    /// <summary>Raised on every idle-time report. Passes the reported duration in seconds.</summary>
-    public event Func<NoMotionState, Task> OnNoMotionDetectedAsync = (_) => Task.CompletedTask;
+    /// <summary>Raised only when light changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<LightState>, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
+    /// <summary>
+    /// Raised on every idle-time report with the previous and the reported duration in <see cref="ValueChange{T}"/>.
+    /// The previous duration is 0 until the first report.
+    /// </summary>
+    public event Func<ValueChange<NoMotionState>, Task> OnNoMotionDetectedAsync = (_) => Task.CompletedTask;
+    private NoMotionState _noMotion;
     private bool _hasBatteryReport;
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
     public byte BatteryPercent { get; private set; }
 
-    /// <summary>Raised on every battery report. Passes the previous value, the new value is in BatteryPercent.</summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every battery report; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiSmartHumanBodySensor2(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -67,31 +71,26 @@ public sealed class XiaomiSmartHumanBodySensor2 : ProtocolMappedDeviceBase, IPro
                 _ => MotionState.Unknown
             };
             if (motion == Motion) return;
-            var oldMotion = Motion;
-            Motion = motion;
-            RaiseEvent(nameof(OnMotionDetectedAsync), OnMotionDetectedAsync, oldMotion);
+            SetAndRaise(nameof(OnMotionDetectedAsync), Motion, () => Motion = motion, OnMotionDetectedAsync);
         });
         map.LumiBle(LIGHT_EID, data =>
         {
             var code = BleValueDecoder.DecodeByte(data.ReadString(), "a light state");
             var light = code switch { 0 => LightState.LightOff, 1 => LightState.LightOn, _ => LightState.Unknown };
             if (light == Light) return;
-            var oldLight = Light;
-            Light = light;
-            RaiseEvent(nameof(OnLightChangeAsync), OnLightChangeAsync, oldLight);
+            SetAndRaise(nameof(OnLightChangeAsync), Light, () => Light = light, OnLightChangeAsync);
         });
         map.LumiBle(IDLE_TIME_EID, data =>
         {
             var seconds = BleValueDecoder.DecodeUnsignedLittleEndian(data.ReadString(), 4);
-            RaiseEvent(nameof(OnNoMotionDetectedAsync), OnNoMotionDetectedAsync, (NoMotionState)seconds);
+            SetAndRaise(nameof(OnNoMotionDetectedAsync), _noMotion, () => _noMotion = (NoMotionState)seconds, OnNoMotionDetectedAsync);
         });
         map.LumiBle(4106, data =>
         {
             var battery = BleValueDecoder.DecodeByte(data.ReadString(), "a battery value");
-            var oldBattery = BatteryPercent;
-            BatteryPercent = battery;
-            _hasBatteryReport = true;
-            RaiseEvent(nameof(OnBatteryPercentChangeAsync), OnBatteryPercentChangeAsync, oldBattery);
+            SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent,
+                () => { BatteryPercent = battery; _hasBatteryReport = true; return BatteryPercent; },
+                OnBatteryPercentChangeAsync);
         });
     }
 

@@ -20,11 +20,11 @@ public class XiaomiRobotVacuumCleanerV1Tests: MiioDeviceTestBase
     [InlineData("{\"result\":[{}]}")]
     [InlineData("{\"result\":[{\"state\":\"bad\"}]}")]
     [InlineData("not-json")]
-    public void Invalid_Status_Response_Reports_The_Operation(string response)
+    public async Task Invalid_Status_Response_Reports_The_Operation(string response)
     {
         _miioTransport.Setup(value => value.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response);
-        System.Action describe = () => _miRobot.ToString();
-        describe.Should().Throw<System.InvalidOperationException>().WithMessage("*status*");
+        System.Func<Task> read = () => _miRobot.GetStatusAsync();
+        await read.Should().ThrowAsync<System.InvalidOperationException>().WithMessage("*status*");
     }
 
     [Theory]
@@ -33,24 +33,26 @@ public class XiaomiRobotVacuumCleanerV1Tests: MiioDeviceTestBase
     [InlineData("clean_time", "{}")]
     [InlineData("clean_area", "2147483648")]
     [InlineData("state", "[]")]
-    public void Invalid_Status_Value_Identifies_The_Field(string field, string invalidValue)
+    public async Task Invalid_Status_Value_Identifies_The_Field(string field, string invalidValue)
     {
         var status = System.Text.Json.Nodes.JsonNode.Parse("{\"state\":8,\"battery\":100,\"fan_power\":60,\"clean_time\":729,\"clean_area\":9795000}");
         status[field] = System.Text.Json.Nodes.JsonNode.Parse(invalidValue);
         var response = new System.Text.Json.Nodes.JsonObject { ["result"] = new System.Text.Json.Nodes.JsonArray(status) };
         _miioTransport.Setup(value => value.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        System.Action describe = () => _miRobot.ToString();
+        System.Func<Task> read = () => _miRobot.GetStatusAsync();
 
-        describe.Should().Throw<System.InvalidOperationException>().WithMessage($"*status*{field}*");
+        await read.Should().ThrowAsync<System.InvalidOperationException>().WithMessage($"*status*{field}*");
     }
 
     [Fact]
-    public void Status_Accepts_Numeric_Strings()
+    public async Task Status_Accepts_Numeric_Strings()
     {
         _miioTransport.Setup(value => value.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(
             "{\"result\":[{\"state\":\"8\",\"battery\":\"100\",\"fan_power\":\"60\",\"clean_time\":\"729\",\"clean_area\":\"9795000\"}]}");
 
-        _miRobot.ToString().Should().Contain("State: Charging").And.Contain("Battery: 100 %");
+        var status = await _miRobot.GetStatusAsync();
+        status.State.Should().Be(XiaomiRobotVacuumCleanerV1.Status.Charging);
+        status.BatteryPercent.Should().Be(100);
     }
 
     private readonly XiaomiRobotVacuumCleanerV1 _miRobot;
@@ -61,11 +63,17 @@ public class XiaomiRobotVacuumCleanerV1Tests: MiioDeviceTestBase
     }
 
     [Fact]
-    public void ToString_Returns_Valid_State()
+    public void ToString_Describes_The_Device_Without_A_Request()
     {
-		Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+        var description = _miRobot.ToString();
 
-        // Arrange
+        description.Should().Be($"Model: SDJQR02RR rockrobo.vacuum.v1, Ip: {_miioTransport.Object.Ip}");
+        _miioTransport.Verify(transport => transport.SendMessageAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Status_Reads_Every_Value()
+    {
         SendResultMethod("get_status", new
         {
             msg_ver = 8,
@@ -81,102 +89,75 @@ public class XiaomiRobotVacuumCleanerV1Tests: MiioDeviceTestBase
             dnd_enabled = 0
         });
 
-        // // Act
-        var str = _miRobot.ToString();
+        var status = await _miRobot.GetStatusAsync();
 
-        // Assert
         VerifyMethod("get_status", string.Empty);
-
-        str.Should().Be($"Model: rockrobo.vacuum.v1\nState: Charging\n" +
-            $"Battery: 100 %\nFanspeed: 60 %\n" +
-            $"Cleaning since: 729 seconds\n" +
-            $"Cleaned area: 9.795 m²\n" +
-            $"IP Address: ");
+        status.Should().Be(new XiaomiRobotVacuumCleanerV1.DeviceStatus(XiaomiRobotVacuumCleanerV1.Status.Charging, 100, 60, 729, 9.795f));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task FindMe_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task FindMe_Sends_Command()
     {
         SendResultMethod("find_me", "ok");
 
-        await Call(isAsync, _miRobot.FindMe, _miRobot.FindMeAsync);
+        await _miRobot.FindMeAsync();
 
         VerifyMethod("find_me", string.Empty);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Home_Pauses_Then_Sends_To_Charging(bool isAsync)
+    [Fact]
+    public async Task Home_Pauses_Then_Sends_To_Charging()
     {
         // Arrange
         SendResultMethod("app_pause", "ok");
         var charge = new { result = new[] { "ok" }, id = 2 }.ToJson();
         var expectedCharge = new { id = 2, method = "app_charge", @params = new[] { string.Empty } }.ToJson();
-
-        if (isAsync)
-            _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("app_charge")))).Returns(Task.FromResult(charge));
-        else
-            _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("app_charge")))).ReturnsAsync(charge);
+        _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("app_charge")))).ReturnsAsync(charge);
 
         // Act
-        await Call(isAsync, _miRobot.GoHome, _miRobot.GoHomeAsync);
+        await _miRobot.GoHomeAsync();
 
         // Assert
         VerifyMethod("app_pause", string.Empty);
-
-        if (isAsync)
-            _miioTransport.Verify(x => x.SendMessageAsync(expectedCharge), Times.Once());
-        else
-            _miioTransport.Verify(x => x.SendMessageAsync(expectedCharge), Times.Once());
+        _miioTransport.Verify(x => x.SendMessageAsync(expectedCharge), Times.Once());
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Start_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task Start_Sends_Command()
     {
         SendResultMethod("app_start", "ok");
 
-        await Call(isAsync, _miRobot.StartCleaning, _miRobot.StartCleaningAsync);
+        await _miRobot.StartCleaningAsync();
 
         VerifyMethod("app_start", string.Empty);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Stop_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task Stop_Sends_Command()
     {
         SendResultMethod("app_stop", "ok");
 
-        await Call(isAsync, _miRobot.StopCleaning, _miRobot.StopCleaningAsync);
+        await _miRobot.StopCleaningAsync();
 
         VerifyMethod("app_stop", string.Empty);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Pause_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task Pause_Sends_Command()
     {
         SendResultMethod("app_pause", "ok");
 
-        await Call(isAsync, _miRobot.Pause, _miRobot.PauseAsync);
+        await _miRobot.PauseAsync();
 
         VerifyMethod("app_pause", string.Empty);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Spot_Sends_Command(bool isAsync)
+    [Fact]
+    public async Task Spot_Sends_Command()
     {
         SendResultMethod("app_spot", "ok");
 
-        await Call(isAsync, _miRobot.StartSpotCleaning, _miRobot.StartSpotCleaningAsync);
+        await _miRobot.StartSpotCleaningAsync();
 
         VerifyMethod("app_spot", string.Empty);
     }

@@ -1,4 +1,5 @@
 using MiHomeLib.MiioDevices.Internal;
+using System.Threading;
 using System.Threading.Tasks;
 // Partial support for this device has been implemented on top of https://home.miot-spec.com/spec/ijai.vacuum.v18
 // Your contributions are appreciated
@@ -7,7 +8,7 @@ using System.Linq;
 
 namespace MiHomeLib.MiioDevices;
 
-public class XiaomiRobotVacuumMop3C : MiotGenericDevice
+public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
 {
     public const string MARKET_MODEL = "B106CN";
     public const string MODEL = "ijai.vacuum.v18";
@@ -51,29 +52,22 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
     
     // Initialize requests from Random value in order to avoid overlapping requests with the same id    
-    public XiaomiRobotVacuumMop3C(string ip, string token) : this(new MiioTransport(ip, token), new Random().Next(0, 1000)) { }
+    public XiaomiRobotVacuumMop3C(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
-    public XiaomiRobotVacuumMop3C(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options), new Random().Next(0, 1000)) { }
+    public XiaomiRobotVacuumMop3C(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
-    internal XiaomiRobotVacuumMop3C(IMiioTransport transport, int initialIdExternal = 0) : base("", transport, initialIdExternal, null) {}
+    internal XiaomiRobotVacuumMop3C(IMiioTransport transport) : base("", transport) {}
 
     /// <summary>A snapshot of robot state, battery, cleaning mode, sweep type and voice level.</summary>
     public sealed record DeviceStatus(Status State, ushort BatteryPercent, CleaningMode CleaningMode,
         SweepType SweepType, ushort VoiceLevel);
 
-    /// <summary>Reads the current state and settings in one MIoT request.</summary>
-    [Obsolete("Use GetStatusAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStatusAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public DeviceStatus GetStatus() => RunSync(GetStatusAsync);
 
-    /// <inheritdoc cref="GetStatus"/>
-    public async Task<DeviceStatus> GetStatusAsync()
+    /// <inheritdoc cref="GetStatusAsync"/>
+    public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
-        var values = await GetMiotPropertiesAsync([(2, 1), (3, 1), (2, 4), (2, 8), (4, 2)]).ConfigureAwait(false);
+        var values = await GetMiotPropertiesAsync([(2, 1), (3, 1), (2, 4), (2, 8), (4, 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => new DeviceStatus(
             (Status)ushort.Parse(values[0], System.Globalization.CultureInfo.InvariantCulture),
             ushort.Parse(values[1], System.Globalization.CultureInfo.InvariantCulture),
@@ -82,201 +76,76 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
             ushort.Parse(values[4], System.Globalization.CultureInfo.InvariantCulture)), "Unable to read Mop 3C status");
     }
 
-    /// <summary>
-    /// Returns vacuum battery percentage
-    /// </summary>
-    /// <returns>value from range 0 - 100</returns>
-    [Obsolete("Use GetBatteryPercentAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetBatteryPercentAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public ushort GetBatteryPercent() => RunSync(() => GetBatteryPercentAsync());
 
-    /// <inheritdoc cref="GetBatteryPercent"/>
-    public async Task<ushort> GetBatteryPercentAsync() => await ReadMiotValueAsync(3, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    /// <inheritdoc cref="GetBatteryPercentAsync"/>
+    public async Task<ushort> GetBatteryPercentAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Returns vacuum status
-    /// </summary>
-    /// <returns>vacuum status: idle, sleep, charging, etc</returns>
-    [Obsolete("Use GetStateAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetStateAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public Status GetState() => RunSync(() => GetStateAsync());
 
-    /// <inheritdoc cref="GetState"/>
-    public async Task<Status> GetStateAsync() => (Status)await ReadMiotValueAsync(2, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    /// <inheritdoc cref="GetStateAsync"/>
+    public async Task<Status> GetStateAsync(CancellationToken cancellationToken = default) => (Status)await ReadMiotValueAsync(2, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Set up cleaning mode of the vacuum
-    /// </summary>
-    [Obsolete("Use SetCleaningModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetCleaningModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetCleaningMode(CleaningMode cleaningMode) => RunSync(() => SetCleaningModeAsync(cleaningMode));
 
-    /// <inheritdoc cref="SetCleaningMode"/>
-    public async Task SetCleaningModeAsync(CleaningMode cleaningMode)
+    /// <inheritdoc cref="SetCleaningModeAsync"/>
+    public async Task SetCleaningModeAsync(CleaningMode cleaningMode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(cleaningMode, nameof(cleaningMode));
-        await SetMiotPropertyAsync(2, 4, cleaningMode).ConfigureAwait(false);
+        await SetMiotPropertyAsync(2, 4, cleaningMode, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Returns cleaning mode of the vacuum
-    /// </summary>
-    /// <returns>Sweep, Mop, SweepAndMop</returns>
-    [Obsolete("Use GetCleaningModeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetCleaningModeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public CleaningMode GetCleaningMode() => RunSync(() => GetCleaningModeAsync());
 
-    /// <inheritdoc cref="GetCleaningMode"/>
-    public async Task<CleaningMode> GetCleaningModeAsync() => (CleaningMode)await ReadMiotValueAsync(2, 4, value => short.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    /// <inheritdoc cref="GetCleaningModeAsync"/>
+    public async Task<CleaningMode> GetCleaningModeAsync(CancellationToken cancellationToken = default) => (CleaningMode)await ReadMiotValueAsync(2, 4, value => short.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Set sweep type for vacuum
-    /// </summary>
-    /// <param name="sweepType">Global, Mop, Edge, etc</param>
-    [Obsolete("Use SetSweepTypeAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetSweepTypeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetSweepType(SweepType sweepType) => RunSync(() => SetSweepTypeAsync(sweepType));
 
-    /// <inheritdoc cref="SetSweepType"/>
-    public async Task SetSweepTypeAsync(SweepType sweepType)
+    /// <inheritdoc cref="SetSweepTypeAsync"/>
+    public async Task SetSweepTypeAsync(SweepType sweepType, CancellationToken cancellationToken = default)
     {
         ValidateEnum(sweepType, nameof(sweepType));
-        await SetMiotPropertyAsync(2, 8, sweepType).ConfigureAwait(false);
+        await SetMiotPropertyAsync(2, 8, sweepType, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Get type of cleaning sweep
-    /// </summary>
-    /// <returns>Global, Mop, Edge, etc</returns>
-    [Obsolete("Use GetSweepTypeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetSweepTypeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public SweepType GetSweepType() => RunSync(() => GetSweepTypeAsync());
 
-    /// <inheritdoc cref="GetSweepType"/>
-    public async Task<SweepType> GetSweepTypeAsync() => (SweepType)await ReadMiotValueAsync(2, 8, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    /// <inheritdoc cref="GetSweepTypeAsync"/>
+    public async Task<SweepType> GetSweepTypeAsync(CancellationToken cancellationToken = default) => (SweepType)await ReadMiotValueAsync(2, 8, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Find the vacuum via voice search
-    /// </summary>
-    [Obsolete("Use FindMeAsync. Synchronous methods will be removed in 4.0; from synchronous code call FindMeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void FindMe() => RunSync(() => FindMeAsync());
 
-    /// <inheritdoc cref="FindMe"/>
-    public async Task FindMeAsync() => await SetMiotPropertyOnceAsync(4, 1).ConfigureAwait(false);
+    /// <inheritdoc cref="FindMeAsync"/>
+    public async Task FindMeAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyOnceAsync(4, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Start cleaning with selected mode
-    /// </summary>
-    /// <param name="ct">Sweep Only, Mop Only, Sweep And Mop, etc</param>
-    [Obsolete("Use StartCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StartCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StartCleaning(CleaningType ct) => RunSync(() => StartCleaningAsync(ct));
 
-    /// <inheritdoc cref="StartCleaning"/>
-    public async Task StartCleaningAsync(CleaningType ct)
+    /// <inheritdoc cref="StartCleaningAsync"/>
+    public async Task StartCleaningAsync(CleaningType ct, CancellationToken cancellationToken = default)
     {
         ValidateEnum(ct, nameof(ct));
-        await CallMiotActionAsync(2, (int)ct).ConfigureAwait(false);
+        await CallMiotActionAsync(2, (int)ct, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Stop cleaning (only stop !, no return to the dock station)
-    /// </summary>
-    [Obsolete("Use StopCleaningAsync. Synchronous methods will be removed in 4.0; from synchronous code call StopCleaningAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void StopCleaning() => RunSync(() => StopCleaningAsync());
 
-    /// <inheritdoc cref="StopCleaning"/>
-    public async Task StopCleaningAsync() => await CallMiotActionAsync(2, 2).ConfigureAwait(false);
+    /// <inheritdoc cref="StopCleaningAsync"/>
+    public async Task StopCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(2, 2, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Go to the dock station for charging
-    /// </summary>
-    [Obsolete("Use GoHomeAsync. Synchronous methods will be removed in 4.0; from synchronous code call GoHomeAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void GoHome() => RunSync(() => GoHomeAsync());
 
-    /// <inheritdoc cref="GoHome"/>
-    public async Task GoHomeAsync() => await CallMiotActionAsync(3, 1).ConfigureAwait(false);
+    /// <inheritdoc cref="GoHomeAsync"/>
+    public async Task GoHomeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(3, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Set vacuum voice level
-    /// </summary>
-    /// <param name="level">Voice level should be in range 0 - 10 </param>
-    [Obsolete("Use SetVoiceLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetVoiceLevelAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetVoiceLevel(ushort level) => RunSync(() => SetVoiceLevelAsync(level));
 
-    /// <inheritdoc cref="SetVoiceLevel"/>
-    public async Task SetVoiceLevelAsync(ushort level)
+    /// <inheritdoc cref="SetVoiceLevelAsync"/>
+    public async Task SetVoiceLevelAsync(ushort level, CancellationToken cancellationToken = default)
     {
         if (level < 0 || level > 10) throw new ArgumentOutOfRangeException(nameof(level));
 
-        await SetMiotPropertyAsync(4, 2, level).ConfigureAwait(false);
+        await SetMiotPropertyAsync(4, 2, level, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Get vacuum voice level
-    /// Voice level is in range 0 - 10, with step 1
-    /// </summary>
-    [Obsolete("Use GetVoiceLevelAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetVoiceLevelAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public ushort GetVoiceLevel() => RunSync(() => GetVoiceLevelAsync());
 
-    /// <inheritdoc cref="GetVoiceLevel"/>
-    public async Task<ushort> GetVoiceLevelAsync() => await ReadMiotValueAsync(4, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    /// <inheritdoc cref="GetVoiceLevelAsync"/>
+    public async Task<ushort> GetVoiceLevelAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Get vacuum no disturbing settings
-    /// </summary>
-    [Obsolete("Use GetDndSettingsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetDndSettingsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public NoDisturbingSettings GetDndSettings() => RunSync(() => GetDndSettingsAsync());
 
-    /// <inheritdoc cref="GetDndSettings"/>
-    public async Task<NoDisturbingSettings> GetDndSettingsAsync()
+    /// <inheritdoc cref="GetDndSettingsAsync"/>
+    public async Task<NoDisturbingSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var str = (await GetMiotPropertyAsync(12, 7).ConfigureAwait(false));
+        var str = (await GetMiotPropertyAsync(12, 7, cancellationToken: cancellationToken).ConfigureAwait(false));
         const string operation = "Unable to read DND settings (12/7)";
         str = str.Trim();
         if (str.Length < 2 || str[0] != '[' || str[str.Length - 1] != ']')
@@ -294,21 +163,11 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
         };
     }
 
-    /// <summary>
-    /// Get sweep consumables info
-    /// </summary>
-    /// <returns>Data about supported consumables like main brush/side brush/mop/hepa filter etc</returns>
-    [Obsolete("Use GetConsumablesAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetConsumablesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public SweepConsumables GetConsumables() => RunSync(() => GetConsumablesAsync());
 
-    /// <inheritdoc cref="GetConsumables"/>
-    public async Task<SweepConsumables> GetConsumablesAsync()
+    /// <inheritdoc cref="GetConsumablesAsync"/>
+    public async Task<SweepConsumables> GetConsumablesAsync(CancellationToken cancellationToken = default)
     {
-        var values = (await GetMiotPropertiesAsync([(7, 8), (7, 9), (7, 10), (7, 11), (7, 12), (7, 13), (7, 14), (7, 15)]).ConfigureAwait(false));
+        var values = (await GetMiotPropertiesAsync([(7, 8), (7, 9), (7, 10), (7, 11), (7, 12), (7, 13), (7, 14), (7, 15)], cancellationToken: cancellationToken).ConfigureAwait(false));
 
         return MiioResponseReader.ConvertValue(() => new SweepConsumables()
         {
@@ -325,7 +184,7 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
     
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
     
-    public class NoDisturbingSettings
+    public sealed class NoDisturbingSettings
     {
         public bool IsNoDisturbingEnabled { get; internal set; }
         public int DndStartingHour { get; internal set; }
@@ -333,7 +192,7 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
         public int DndEndingHour { get; internal set; }
         public int DndEndingMinute { get; internal set; }
     }
-    public class SweepConsumables
+    public sealed class SweepConsumables
     {    
         public uint SideBrushLifeHours { get; internal set; }
         public ushort SideBrushLifePercent { get; internal set; }
@@ -345,4 +204,3 @@ public class XiaomiRobotVacuumMop3C : MiotGenericDevice
         public uint MopLifeHours { get; internal set; }
     }
 }
-

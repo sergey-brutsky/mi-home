@@ -22,8 +22,9 @@ internal static class MqttJson
 
     public static string String(JsonElement node)
     {
-        if (node.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(node.GetString()))
-            return node.GetString();
+        var text = node.GetString();
+        if (node.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(text))
+            return text!;
         throw new FormatException("Expected a non-empty string.");
     }
 
@@ -47,7 +48,7 @@ internal static class MqttJson
         {
             MiHomeMetrics.RecordMessageDropped("Mqtt", "malformed");
             logger.LogWarning("Invalid MQTT data for '{Action}'. Processing is skipped: {Reason}", action, exception.Message);
-            value = default;
+            value = default!;
             return false;
         }
     }

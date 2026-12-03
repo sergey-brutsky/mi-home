@@ -2,7 +2,7 @@ using System;
 
 namespace MiHomeLib.MqttGateway;
 
-public interface IMqttTransport : IDisposable
+internal interface IMqttTransport : IDisposable
 {
     void SendMessage(string message);
     void Publish(string topic, string message);

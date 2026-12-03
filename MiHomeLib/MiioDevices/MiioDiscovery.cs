@@ -18,16 +18,11 @@ public static class MiioDiscovery
     /// <param name="Token">Checksum returned by GetChecksum() for the hello packet.</param>
     public sealed record DiscoveredDevice(string Ip, string DeviceType, string Serial, string Token);
 
-    /// <summary>Collects hello responses within the total timeout, which defaults to five seconds. Repeated identical metadata is returned once.</summary>
-#pragma warning disable RS0027 // Keep the existing optional overload source-compatible while exposing a required cancellation token overload.
-    public static Task<IReadOnlyList<DiscoveredDevice>> DiscoverAsync(TimeSpan? timeout = null) =>
-        DiscoverAsync(timeout, CancellationToken.None);
-#pragma warning restore RS0027
-
     /// <summary>Collects hello responses until the timeout expires or the operation is canceled.</summary>
     /// <param name="timeout">The total discovery duration; defaults to five seconds when null.</param>
     /// <param name="cancellationToken">Token used to cancel discovery.</param>
-    public static Task<IReadOnlyList<DiscoveredDevice>> DiscoverAsync(TimeSpan? timeout, CancellationToken cancellationToken) =>
+    public static Task<IReadOnlyList<DiscoveredDevice>> DiscoverAsync(
+        TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
         DiscoverAsync(new IPEndPoint(IPAddress.Broadcast, 54321), timeout ?? TimeSpan.FromSeconds(5), cancellationToken);
 
     internal static Task<IReadOnlyList<DiscoveredDevice>> DiscoverAsync(IPEndPoint destination, TimeSpan timeout) =>

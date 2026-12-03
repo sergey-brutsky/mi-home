@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiHomeLib.Devices;
@@ -50,7 +51,7 @@ public interface ISwitchable
     /// <summary>The value is null while the switch state is unknown.</summary>
     bool? IsOn { get; }
 
-    Task TurnOnAsync();
-    Task TurnOffAsync();
-    Task ToggleAsync();
+    Task TurnOnAsync(CancellationToken cancellationToken = default);
+    Task TurnOffAsync(CancellationToken cancellationToken = default);
+    Task ToggleAsync(CancellationToken cancellationToken = default);
 }

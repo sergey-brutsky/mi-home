@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 
 namespace MiHomeUnitTests.Devices.Gateway2;
@@ -40,39 +41,51 @@ public class AqaraVibrationSensorTests : Gateway2DeviceTestBase
     public void FinalTiltAngle_Passes_Old_Value()
     {
         _device.ParseData("{\"final_tilt_angle\":\"30\"}");
-        int? oldValue = null;
-        _device.OnFinalTiltAngleAsync += x => { oldValue = x; return Task.CompletedTask; };
+        ValueChange<int>? change = null;
+        _device.OnFinalTiltAngleAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _device.ParseData("{\"final_tilt_angle\":\"170\"}");
+        MessageReception.Run(receivedAt, () => _device.ParseData("{\"final_tilt_angle\":\"170\"}"));
 
         _device.FinalTiltAngle.Should().Be(170);
-        oldValue.Should().Be(30);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(30);
+        change.Value.Current.Should().Be(170);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
     public void Coordinates_Pass_Old_Value()
     {
         _device.ParseData("{\"coordination\":\"1,2,3\"}");
-        (int, int, int)? oldValue = null;
-        _device.OnCoordinatesChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        ValueChange<(int X, int Y, int Z)>? change = null;
+        _device.OnCoordinatesChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _device.ParseData("{\"coordination\":\"4,-5,6\"}");
+        MessageReception.Run(receivedAt, () => _device.ParseData("{\"coordination\":\"4,-5,6\"}"));
 
         _device.Coordinates.Should().Be((4, -5, 6));
-        oldValue.Should().Be((1, 2, 3));
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be((1, 2, 3));
+        change.Value.Current.Should().Be((4, -5, 6));
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
     public void BedActivity_Passes_Old_Value()
     {
         _device.ParseData("{\"bed_activity\":\"10\"}");
-        int? oldValue = null;
-        _device.OnBedActivityAsync += x => { oldValue = x; return Task.CompletedTask; };
+        ValueChange<int>? change = null;
+        _device.OnBedActivityAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _device.ParseData("{\"bed_activity\":\"200\"}");
+        MessageReception.Run(receivedAt, () => _device.ParseData("{\"bed_activity\":\"200\"}"));
 
         _device.BedActivity.Should().Be(200);
-        oldValue.Should().Be(10);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(10);
+        change.Value.Current.Should().Be(200);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
@@ -84,9 +97,9 @@ public class AqaraVibrationSensorTests : Gateway2DeviceTestBase
     }
 
     [Fact]
-    public void SetSensitivity_Is_Not_Supported_On_Gateway2()
+    public async Task SetSensitivity_Is_Not_Supported_On_Gateway2()
     {
-        _device.Invoking(x => x.SetSensitivity(AqaraVibrationSensor.SensitivityState.High)).Should().Throw<NotSupportedException>();
+        await _device.Awaiting(x => x.SetSensitivityAsync(AqaraVibrationSensor.SensitivityState.High)).Should().ThrowAsync<NotSupportedException>();
     }
 
     [Theory]

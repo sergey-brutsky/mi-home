@@ -52,6 +52,6 @@ public sealed class RecordedScenarioIntegrationTests
         var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var transport = new UdpTransport(socket, emulator.EndPoint, loggerFactory);
         var miio = new MiioTransport("127.0.0.1", emulator.MiioToken, emulator.MiioPort);
-        return new XiaomiGateway2(miio, transport, emulator.Sid, 0, loggerFactory);
+        return new XiaomiGateway2(miio, transport, emulator.Sid, loggerFactory);
     }
 }

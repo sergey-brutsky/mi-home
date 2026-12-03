@@ -5,9 +5,10 @@ using System.Linq;
 using MiHomeLib;
 using Xunit;
 using FluentAssertions;
-using static MiHomeLib.Devices.AqaraOppleWirelesSwitch;
+using static MiHomeLib.Devices.AqaraOppleWirelessSwitch;
 using System.Threading.Tasks;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
 
@@ -16,11 +17,11 @@ namespace MiHomeUnitTests.Devices.Mqtt;
 /// </summary>
 public class AqaraOppleSwitchTests: ProtocolDeviceTestBase
 {
-    private AqaraOppleWirelesSwitch Create(string model)
+    private AqaraOppleWirelessSwitch Create(string model)
     {
         ProtocolDeviceRegistry.TryCreate(DeviceProtocol.LumiMqtt, model, "opple", 0, _loggerFactory, out var device)
             .Should().BeTrue();
-        return (AqaraOppleWirelesSwitch)device;
+        return (AqaraOppleWirelessSwitch)device;
     }
 
     [Theory]
@@ -31,7 +32,7 @@ public class AqaraOppleSwitchTests: ProtocolDeviceTestBase
         var sw = Create(model);
         sw.GetInitialPropertyNames().Should().Equal("voltage", "battery", "lqi", "chip_temperature");
         var batteries = new List<byte>();
-        sw.OnBatteryPercentChangeAsync += old => { batteries.Add(old); return Task.CompletedTask; };
+        sw.OnBatteryPercentChangeAsync += change => { batteries.Add(change.Previous); return Task.CompletedTask; };
         sw.SetInitialProperties(System.Text.Json.Nodes.JsonNode.Parse("[3000,90,120,25]").AsArray().ToArray());
         sw.Voltage.Should().Be(3);
         sw.BatteryPercent.Should().Be(90);
@@ -78,7 +79,7 @@ public class AqaraOppleSwitchTests: ProtocolDeviceTestBase
         (17, ClickArg.LongPressRelease),
     ];
 
-    private static void SubscribeButton(AqaraOppleWirelesSwitch sw, int button, Func<ClickArg, Task> handler)
+    private static void SubscribeButton(AqaraOppleWirelessSwitch sw, int button, Func<ClickArg, Task> handler)
     {
         if (sw is AqaraOppleFourButtonsWirelessSwitch four) Subscribe[button](four, handler);
         else if (button == 1) ((AqaraOppleTwoButtonsWirelessSwitch)sw).OnButton1ClickAsync += handler;
@@ -114,14 +115,14 @@ public class AqaraOppleSwitchTests: ProtocolDeviceTestBase
     public void All_Diagnostics_Update_Before_Events_And_Report_Previous_Values(string model)
     {
         var sw = Create(model);
-        var voltages = new List<float>();
-        var batteries = new List<byte>();
-        var qualities = new List<byte>();
-        var temperatures = new List<byte>();
-        sw.OnVoltageChangeAsync += old => { sw.Voltage.Should().Be(2.85f); voltages.Add(old); return Task.CompletedTask; };
-        sw.OnBatteryPercentChangeAsync += old => { sw.BatteryPercent.Should().Be(80); batteries.Add(old); return Task.CompletedTask; };
-        sw.OnLinkQualityChangeAsync += old => { sw.LinkQuality.Should().Be(100); qualities.Add(old); return Task.CompletedTask; };
-        sw.OnChipTemperatureChangeAsync += old => { sw.ChipTemperature.Should().Be(30); temperatures.Add(old); return Task.CompletedTask; };
+        var voltages = new List<ValueChange<float>>();
+        var batteries = new List<ValueChange<byte>>();
+        var qualities = new List<ValueChange<byte>>();
+        var temperatures = new List<ValueChange<byte>>();
+        sw.OnVoltageChangeAsync += change => { sw.Voltage.Should().Be(2.85f); voltages.Add(change); return Task.CompletedTask; };
+        sw.OnBatteryPercentChangeAsync += change => { sw.BatteryPercent.Should().Be(80); batteries.Add(change); return Task.CompletedTask; };
+        sw.OnLinkQualityChangeAsync += change => { sw.LinkQuality.Should().Be(100); qualities.Add(change); return Task.CompletedTask; };
+        sw.OnChipTemperatureChangeAsync += change => { sw.ChipTemperature.Should().Be(30); temperatures.Add(change); return Task.CompletedTask; };
         sw.SetInitialProperties(System.Text.Json.Nodes.JsonNode.Parse("[3000,90,120,25]").AsArray().ToArray());
         voltages.Should().BeEmpty();
         batteries.Should().BeEmpty();
@@ -134,12 +135,22 @@ public class AqaraOppleSwitchTests: ProtocolDeviceTestBase
             new { res_name = "8.0.2007", value = 100 },
             new { res_name = "8.0.2006", value = 30 }
         });
-        sw.ParseData(report);
-        sw.ParseData(report);
-        voltages.Should().Equal(3f, 2.85f);
-        batteries.Should().Equal(90, 80);
-        qualities.Should().Equal(120, 100);
-        temperatures.Should().Equal(25, 30);
+        var firstReportAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        var secondReportAt = firstReportAt.AddSeconds(1);
+        MessageReception.Run(firstReportAt, () => sw.ParseData(report));
+        MessageReception.Run(secondReportAt, () => sw.ParseData(report));
+        voltages.Should().Equal(
+            new ValueChange<float>(3f, 2.85f, firstReportAt),
+            new ValueChange<float>(2.85f, 2.85f, secondReportAt));
+        batteries.Should().Equal(
+            new ValueChange<byte>(90, 80, firstReportAt),
+            new ValueChange<byte>(80, 80, secondReportAt));
+        qualities.Should().Equal(
+            new ValueChange<byte>(120, 100, firstReportAt),
+            new ValueChange<byte>(100, 100, secondReportAt));
+        temperatures.Should().Equal(
+            new ValueChange<byte>(25, 30, firstReportAt),
+            new ValueChange<byte>(30, 30, secondReportAt));
     }
 
     [Fact]

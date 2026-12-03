@@ -46,28 +46,24 @@ public abstract class LumiBatteryDeviceBase : ProtocolMappedDeviceBase, IBattery
     public byte ChipTemperature { get; private set; }
 
     /// <summary>
-    /// Raised on every report of the voltage, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Voltage"/>
+    /// Raised on every report of the voltage, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnVoltageChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="BatteryPercent"/>
+    /// Raised on every report of the battery percent, even if the value has not changed
     /// </summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the link quality, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="LinkQuality"/>
+    /// Raised on every report of the link quality, even if the value has not changed
     /// </summary>
-    public event Func<byte, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnLinkQualityChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report of the chip temperature, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="ChipTemperature"/>
+    /// Raised on every report of the chip temperature, even if the value has not changed
     /// </summary>
-    public event Func<byte, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
 
     /// <summary>
     /// Maps the voltage of Xiaomi Gateway 2 and the battery values of Lumi MQTT gateways.

@@ -1,6 +1,6 @@
 namespace MiHomeLib.MqttGateway.Discovery;
 
-public class BleDeviceInfo
+internal sealed class BleDeviceInfo
 {
     public BleDeviceInfo(string did, int pdid, string mac)
     {

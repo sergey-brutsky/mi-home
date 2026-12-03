@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
@@ -14,18 +16,22 @@ public class AqaraWaterLeakSensorTests : ProtocolDeviceTestBase
     {
         var sensor = CreateLumiProtocolDevice<AqaraWaterLeakSensor>(
             AqaraWaterLeakSensor.LUMI_MQTT_MODEL);
-        bool? eventValue = null;
+        ValueChange<bool>? change = null;
         sensor.OnMoistureChangeAsync += value =>
         {
-            eventValue = value;
+            change = value;
             sensor.Moisture.Should().Be(expectedMoisture);
             return Task.CompletedTask;
         };
 
-        sensor.ParseData(data);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () => sensor.ParseData(data));
 
         sensor.Moisture.Should().Be(expectedMoisture);
-        eventValue.Should().Be(expectedMoisture);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().BeFalse("the sensor starts without moisture");
+        change.Value.Current.Should().Be(expectedMoisture);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]

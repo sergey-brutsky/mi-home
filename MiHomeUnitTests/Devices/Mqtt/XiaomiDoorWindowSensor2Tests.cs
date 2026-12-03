@@ -2,8 +2,11 @@ using MiHomeLib.Protocols;
 using Xunit;
 using AutoFixture;
 using FluentAssertions;
+using System;
 using System.Threading.Tasks;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
+using MiHomeUnitTests.Infrastructure;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
 
@@ -23,23 +26,29 @@ public class XiaomiDoorWindowSensor2Tests: ProtocolDeviceTestBase
     public void Check_OnContactChange_Event(int eid, string edata, XiaomiDoorWindowSensor2.ContactState oldState)
     {
         // Arrange
-        var eventRaised = false;
+        var expectedState = (XiaomiDoorWindowSensor2.ContactState)int.Parse(edata);
+        ValueChange<XiaomiDoorWindowSensor2.ContactState>? change = null;
 
         if (oldState != XiaomiDoorWindowSensor2.ContactState.Unknown)
             _dwSensor2.ParseData(SetupBleAsyncEventParams(4121, ((int)oldState).ToString("x2")).ToString());
 
-        _dwSensor2.OnContactChangeAsync += (oldValue) =>
+        _dwSensor2.OnContactChangeAsync += (value) =>
          {
-            eventRaised = oldValue == oldState;
-            _dwSensor2.Contact.Should().Be((XiaomiDoorWindowSensor2.ContactState)int.Parse(edata));
+            change = value;
+            _dwSensor2.Contact.Should().Be(expectedState);
             return Task.CompletedTask;
         };
 
         // Act
-        _dwSensor2.ParseData(SetupBleAsyncEventParams(eid, edata).ToString());
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt,
+            () => _dwSensor2.ParseData(SetupBleAsyncEventParams(eid, edata).ToString()));
 
         // Assert
-        eventRaised.Should().BeTrue();
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(oldState);
+        change.Value.Current.Should().Be(expectedState);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Theory]
@@ -48,23 +57,29 @@ public class XiaomiDoorWindowSensor2Tests: ProtocolDeviceTestBase
     public void Check_OnLightChange_Event(int eid, string edata, XiaomiDoorWindowSensor2.LightState oldState)
     {
         // Arrange
-        var eventRaised = false;
+        var expectedState = (XiaomiDoorWindowSensor2.LightState)int.Parse(edata);
+        ValueChange<XiaomiDoorWindowSensor2.LightState>? change = null;
 
         if (oldState != XiaomiDoorWindowSensor2.LightState.Unknown)
             _dwSensor2.ParseData(SetupBleAsyncEventParams(4120, ((int)oldState).ToString("x2")).ToString());
 
-        _dwSensor2.OnLightChangeAsync += (oldValue) =>
+        _dwSensor2.OnLightChangeAsync += (value) =>
          {
-            eventRaised = oldValue == oldState;
-            _dwSensor2.Light.Should().Be((XiaomiDoorWindowSensor2.LightState)int.Parse(edata));
+            change = value;
+            _dwSensor2.Light.Should().Be(expectedState);
             return Task.CompletedTask;
         };
 
         // Act
-        _dwSensor2.ParseData(SetupBleAsyncEventParams(eid, edata).ToString());
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt,
+            () => _dwSensor2.ParseData(SetupBleAsyncEventParams(eid, edata).ToString()));
 
         // Assert
-        eventRaised.Should().BeTrue();
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(oldState);
+        change.Value.Current.Should().Be(expectedState);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
     [Theory]
     [InlineData(4121, "00")]
@@ -86,17 +101,21 @@ public class XiaomiDoorWindowSensor2Tests: ProtocolDeviceTestBase
     [Fact]
     public void Battery_Hex_Is_Decoded_And_Previous_Value_Is_Reported_On_Every_Report()
     {
-        var previous = new System.Collections.Generic.List<byte>();
-        _dwSensor2.OnBatteryPercentChangeAsync += old =>
-        {
-            _dwSensor2.BatteryPercent.Should().Be(100);
-            previous.Add(old);
-            return Task.CompletedTask;
-        };
+        var changes = new ValueChangeRecorder<byte>(() => _dwSensor2.BatteryPercent);
+        _dwSensor2.OnBatteryPercentChangeAsync += changes.Handle;
         var report = SetupBleAsyncEventParams(4106, "64").ToString();
-        _dwSensor2.ParseData(report);
-        _dwSensor2.ParseData(report);
-        previous.Should().Equal(0, 100);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () =>
+        {
+            _dwSensor2.ParseData(report);
+            _dwSensor2.ParseData(report);
+        });
+        changes.Changes.Should().Equal((0, 100), (100, 100));
+        changes.Received.Should().HaveCount(2);
+        changes.Received.Should().OnlyContain(change =>
+            change.TimestampUtc == receivedAt &&
+            change.Current == 100);
+        _dwSensor2.BatteryPercent.Should().Be(100);
     }
 
     [Theory]

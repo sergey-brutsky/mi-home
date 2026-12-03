@@ -24,9 +24,7 @@ public sealed class AqaraWirelessMiniSwitchCN : LumiBatteryDeviceBase
 
     public override string DeviceId { get; }
     public int ShortId { get; }
-    private string _status;
-    [Obsolete("Use LastClick or OnClickAsync. String statuses will be removed in 4.0")]
-    public string Status { get => _status; private set => _status = value; }
+    private string? _status;
 
     /// <summary>The last recognized click, or null before the first click.</summary>
     public ClickArg? LastClick { get; private set; }

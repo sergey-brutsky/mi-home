@@ -1,6 +1,6 @@
 namespace MiHomeLib.MqttGateway.Discovery;
 
-public class ZigBeeDeviceInfo
+internal sealed class ZigBeeDeviceInfo
 {
     public ZigBeeDeviceInfo(string did, string model)
     {

@@ -24,5 +24,5 @@ internal interface IGateway2Transport : IDisposable
 
     event Action<string> OnMessageReceived;
 
-    string Token { get; set; }
+    string? Token { get; set; }
 }

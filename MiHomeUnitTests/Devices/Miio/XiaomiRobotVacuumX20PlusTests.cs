@@ -15,7 +15,8 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
     {
         SetupMiioInfo();
 
-        _miRobot = new XiaomiRobotVacuumX20Plus(_miioTransport.Object);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        _miRobot = Initialize(new XiaomiRobotVacuumX20Plus(_miioTransport.Object));
     }
 
     [Fact]
@@ -35,7 +36,7 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
         SetupCallAction();
 
         // Act
-        _miRobot.StartCleaning();
+        _miRobot.StartCleaningAsync();
 
         // Assert - SIID 2, AIID 1 (start-sweep)
         VerifyCallAction(2, 1);
@@ -48,7 +49,7 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
         SetupCallAction();
 
         // Act
-        _miRobot.StopCleaning();
+        _miRobot.StopCleaningAsync();
 
         // Assert - SIID 4, AIID 2 (stop-clean from vacuum-extend service)
         VerifyCallAction(4, 2);
@@ -61,7 +62,7 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
         SetupCallAction();
 
         // Act
-        _miRobot.Pause();
+        _miRobot.PauseAsync();
 
         // Assert - SIID 2, AIID 2 (stop-sweeping / pause cleanup)
         VerifyCallAction(2, 2);
@@ -74,7 +75,7 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
         SetupCallAction();
 
         // Act
-        _miRobot.GoHome();
+        _miRobot.GoHomeAsync();
 
         // Assert - SIID 3, AIID 1 (start-charge from battery service)
         VerifyCallAction(3, 1);
@@ -87,7 +88,7 @@ public partial class XiaomiRobotVacuumX20PlusTests : MiioDeviceTestBase
         SetupCallAction();
 
         // Act
-        _miRobot.FindMe();
+        _miRobot.FindMeAsync();
 
         // Assert - SIID 7, AIID 1 (position from audio service)
         VerifyCallAction(7, 1);

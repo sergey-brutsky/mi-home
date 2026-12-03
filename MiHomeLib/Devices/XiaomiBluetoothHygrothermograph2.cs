@@ -18,26 +18,23 @@ public sealed class XiaomiBluetoothHygrothermograph2(string deviceId, ILoggerFac
     private bool _hasBatteryReport;
 
     public override string DeviceId { get; } = deviceId;
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
     public float Temperature { get; private set; }
     public float Humidity { get; private set; }
     public byte BatteryPercent { get; private set; }
 
     /// <summary>
-    /// Raised on every report of the temperature, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Temperature"/>
+    /// Raised on every report of the temperature, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnTemperatureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnTemperatureChangeAsync = _ => Task.CompletedTask;
     /// <summary>
-    /// Raised on every report of the relative humidity, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Humidity"/>
+    /// Raised on every report of the relative humidity, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnHumidityChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnHumidityChangeAsync = _ => Task.CompletedTask;
     /// <summary>
-    /// Raised on every report of the battery percent, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="BatteryPercent"/>
+    /// Raised on every report of the battery percent, even if the value has not changed
     /// </summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
     void IProtocolMappedBleDevice.SetMacAddress(string mac) => Mac = mac;
 
@@ -47,16 +44,19 @@ public sealed class XiaomiBluetoothHygrothermograph2(string deviceId, ILoggerFac
         {
             Temperature = BleValueDecoder.DecodeSignedTenths(value.ReadString());
             _hasTemperatureReport = true;
+            return Temperature;
         }, OnTemperatureChangeAsync));
         map.LumiBle(4102, value => SetAndRaise(nameof(OnHumidityChangeAsync), Humidity, () =>
         {
             Humidity = BleValueDecoder.DecodeSignedTenths(value.ReadString());
             _hasHumidityReport = true;
+            return Humidity;
         }, OnHumidityChangeAsync));
         map.LumiBle(4106, value => SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () =>
         {
             BatteryPercent = BleValueDecoder.DecodeByte(value.ReadString(), "a battery value");
             _hasBatteryReport = true;
+            return BatteryPercent;
         }, OnBatteryPercentChangeAsync));
     }
 

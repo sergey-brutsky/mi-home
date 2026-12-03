@@ -19,10 +19,9 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
     public bool Moisture { get; private set; }
 
     /// <summary>
-    /// Raised when the leak state is reported. Unlike the value change events,
-    /// the new state is passed as an argument: true means a leak is detected
+    /// Raised when the leak state is reported; <c>true</c> means a leak is detected
     /// </summary>
-    public event Func<bool, Task> OnMoistureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<bool>, Task> OnMoistureChangeAsync = _ => Task.CompletedTask;
 
     public AqaraWaterLeakSensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -53,8 +52,7 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
 
     private void UpdateMoisture(bool value)
     {
-        Moisture = value;
-        RaiseEvent(nameof(OnMoistureChangeAsync), OnMoistureChangeAsync, value);
+        SetAndRaise(nameof(OnMoistureChangeAsync), Moisture, () => Moisture = value, OnMoistureChangeAsync);
     }
 
 

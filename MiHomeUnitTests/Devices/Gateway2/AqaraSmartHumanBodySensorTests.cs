@@ -43,17 +43,21 @@ public class AqaraSmartHumanBodySensorTests : Gateway2DeviceTestBase
     public void Lux_Accepts_String_And_Passes_Old_Value()
     {
         Parse("report", new() { { "lux", 10 } });
-        int? oldLux = null;
-        _device.OnLuxChangeAsync += x => { oldLux = x; return Task.CompletedTask; };
+        ValueChange<int>? change = null;
+        _device.OnLuxChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new System.DateTime(2026, 11, 28, 12, 34, 56, System.DateTimeKind.Utc);
 
-        Parse("report", new() { { "lux", "250" } });
+        MessageReception.Run(receivedAt, () => Parse("report", new() { { "lux", "250" } }));
 
         _device.Lux.Should().Be(250);
-        oldLux.Should().Be(10);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(10);
+        change.Value.Current.Should().Be(250);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
-    public void Motion_Raises_OnMotion_And_Sets_MotionDate()
+    public void Motion_Raises_OnMotion_And_Sets_MotionDateUtc()
     {
         var receivedAt = new System.DateTime(2026, 11, 28, 12, 34, 56, System.DateTimeKind.Utc);
         var raised = 0;
@@ -63,7 +67,6 @@ public class AqaraSmartHumanBodySensorTests : Gateway2DeviceTestBase
 
         raised.Should().Be(1);
         _device.MotionDateUtc.Should().Be(receivedAt);
-        _device.MotionDate.Should().Be(receivedAt.ToLocalTime());
         _device.Lux.Should().Be(40);
     }
 

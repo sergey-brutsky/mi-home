@@ -1,10 +1,12 @@
 using MiHomeLib.Protocols;
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 using static MiHomeLib.Devices.AqaraDualWallSwitch;
@@ -44,8 +46,6 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
 
         sw.SetInitialProperties([JsonValue.Create("on"), JsonValue.Create(0)]);
 
-        sw.StatusLeft.Should().Be("on");
-        sw.StatusRight.Should().Be("off");
         (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.On, SwitchChannelState.Off));
     }
 
@@ -53,20 +53,30 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
     public void Channel_Reports_Update_State_And_Raise_Events()
     {
         var sw = CreateSwitch();
-        string left = null, right = null;
+        var left = new List<ValueChange<SwitchChannelState>>();
+        var right = new List<ValueChange<SwitchChannelState>>();
         (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.Unknown, SwitchChannelState.Unknown));
-        sw.OnSwitchChannelLeftAsync += x => { left = x; return Task.CompletedTask; };
-        sw.OnSwitchChannelRightAsync += x => { right = x; return Task.CompletedTask; };
+        sw.OnSwitchChannelLeftAsync += x => { left.Add(x); return Task.CompletedTask; };
+        sw.OnSwitchChannelRightAsync += x => { right.Add(x); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 12, 2, 12, 34, 56, DateTimeKind.Utc);
 
-        sw.ParseData("[{\"res_name\":\"4.1.85\",\"value\":1},{\"res_name\":\"4.2.85\",\"value\":0}]");
+        MessageReception.Run(receivedAt, () =>
+            sw.ParseData("[{\"res_name\":\"4.1.85\",\"value\":1},{\"res_name\":\"4.2.85\",\"value\":0}]"));
 
-        (left, right).Should().Be(("on", "off"));
-        (sw.StatusLeft, sw.StatusRight).Should().Be(("on", "off"));
+        left.Should().Equal(new ValueChange<SwitchChannelState>(SwitchChannelState.Unknown, SwitchChannelState.On, receivedAt));
+        right.Should().Equal(new ValueChange<SwitchChannelState>(SwitchChannelState.Unknown, SwitchChannelState.Off, receivedAt));
         (sw.LeftChannel, sw.RightChannel).Should().Be((SwitchChannelState.On, SwitchChannelState.Off));
 
-        sw.ParseData("[{\"res_name\":\"4.1.85\",\"value\":99}]");
+        MessageReception.Run(receivedAt.AddSeconds(1), () => sw.ParseData("[{\"res_name\":\"4.1.85\",\"value\":99}]"));
+
         sw.LeftChannel.Should().Be(SwitchChannelState.On);
-        left.Should().Be("off");
+        left.Should().HaveCount(2);
+        left[1].Previous.Should().Be(SwitchChannelState.On);
+        left[1].Current.Should().Be(SwitchChannelState.On, "an unknown report leaves the typed state unchanged");
+        left[1].TimestampUtc.Should().Be(receivedAt.AddSeconds(1));
+        sw.ToString().Should().Be(
+            $"Device: QBKG03LM {LUMI_MQTT_MODEL} {sw.DeviceId}, Left: off, Right: off",
+            "the legacy string status still reflects the last report");
     }
 
     [Theory]
@@ -86,27 +96,6 @@ public class AqaraDualWallSwitchTests : MqttDeviceTestBase
         raised.Should().Equal((button, click));
     }
 
-    [Fact]
-    public void Commands_Are_Written_To_Their_Resources()
-    {
-        var sw = CreateSwitch();
-
-        sw.ChannelLeftPowerOn();
-        sw.ChannelLeftPowerOff();
-        sw.ChannelRightPowerOn();
-        sw.ChannelRightPowerOff();
-        sw.SetWirelessMode(Button.Left, true);
-        sw.SetWirelessMode(Button.Right, false);
-        sw.SetLed(true);
-
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.1.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.1.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.2.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.2.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.10.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "4.11.85", 0)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(Write(sw.DeviceId, "8.0.2032", 1)), Times.Once);
-    }
     [Fact]
     public async Task Commands_Are_Written_To_Their_Resources_Async()
     {

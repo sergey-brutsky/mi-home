@@ -1,5 +1,7 @@
+using System;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeUnitTests.Infrastructure;
 using Xunit;
 
@@ -19,12 +21,22 @@ public class BleBatteryReportsTests : ProtocolDeviceTestBase
         sensor.OnBatteryPercentChangeAsync += changes.Handle;
 
         var report = SetupBleAsyncEventParams(4106, edata).ToString();
-        sensor.ParseData(report);
-        sensor.ParseData(report);
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () =>
+        {
+            sensor.ParseData(report);
+            sensor.ParseData(report);
+        });
 
         changes.Changes.Should().Equal(
             (oldBatteryPercent, expectedBatteryPercent),
             (expectedBatteryPercent, expectedBatteryPercent));
+        changes.Received.Should().HaveCount(2);
+        changes.Received.Should().OnlyContain(change =>
+            change.TimestampUtc == receivedAt &&
+            change.Current == expectedBatteryPercent);
+        changes.Received[0].Previous.Should().Be(oldBatteryPercent);
+        changes.Received[1].Previous.Should().Be(expectedBatteryPercent);
         sensor.BatteryPercent.Should().Be(expectedBatteryPercent);
     }
 }

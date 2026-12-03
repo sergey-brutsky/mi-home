@@ -5,6 +5,7 @@ using MiHomeLib.MqttGateway.Discovery;
 // Your contributions are appreciated
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MiioDevices;
@@ -15,7 +16,7 @@ namespace MiHomeLib.MqttGateway;
 /// <summary>
 /// Aqara Hub E1 (China) ZHWG16LM
 /// </summary>
-public class AqaraHubE1China : MqttGatewayBase
+public sealed class AqaraHubE1China : MqttGatewayBase
 {
     private const int NIGHT_MODE_SERVICE = 6;
     private const int NIGHT_MODE_ENABLED = 1;
@@ -36,208 +37,108 @@ public class AqaraHubE1China : MqttGatewayBase
         : this(ConnectionOptions.Validate(options, requireDid: true).Ip, options.Token, options.Did,
             options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays) { }
 
-    [Obsolete("Use the (ip, token, did) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
-    public AqaraHubE1China(string ip, string token, string did, int port = 1883)
-        : this(ip, token, did, port, null, null, null) { }
 
-    /// <param name="loggerFactory">Used by the gateway and all its devices; null takes the factory set by MiHomeLogging.SetLoggerFactory</param>
-    /// <param name="did">Gateway device identifier.</param>
-    /// <param name="ip">Gateway IP address.</param>
-    /// <param name="port">Gateway service port.</param>
-    /// <param name="token">Gateway miIO token.</param>
-    [Obsolete("Use the (ip, token, did) constructor or the constructor with MqttGatewayOptions. This constructor will be removed in 4.0")]
-    public AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory)
-        : this(ip, token, did, port, loggerFactory, null, null) { }
 
-    private AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory loggerFactory,
-        TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan> reconnectDelays)
+    private AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory? loggerFactory,
+        TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan>? reconnectDelays)
         : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: false, miioTimeout, reconnectDelays),
             new CommonDevicesDiscoverer(ip, 23, "root", "/ # ", "/data/zigbee/device.info", ""), loggerFactory) { }
 
     private AqaraHubE1China(string did, (IMiioTransport First, IMqttTransport Second) transports,
-        IDevicesDiscoverer devicesDiscoverer, ILoggerFactory loggerFactory)
+        IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory)
         : this(did, transports.First, transports.Second, devicesDiscoverer, loggerFactory) { }
 
-    internal AqaraHubE1China(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer, ILoggerFactory loggerFactory = null)
+    internal AqaraHubE1China(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory = null)
         : base(did, miioTransport, mqttTransport, devicesDiscoverer, loggerFactory)
     {
     }
 
     // This gateway doesn't suppport BLE devices, no need to discover them
-    protected sealed override Task DiscoverBleDevices() => Task.CompletedTask;
+    private protected sealed override Task DiscoverBleDevices() => Task.CompletedTask;
 
     // Mesh devices are not supported by this gateway either
-    protected sealed override Task DiscoverMeshDevices() => Task.CompletedTask;
+    private protected sealed override Task DiscoverMeshDevices() => Task.CompletedTask;
 
-    /// <summary>
-    /// Enable night mode (at night hours led will be turned off)
-    /// </summary>
-    [Obsolete("Use GetNightModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetNightModeEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public bool GetNightModeEnabled() => RunSync(GetNightModeEnabledAsync);
 
-    /// <inheritdoc cref="GetNightModeEnabled"/>
-    public async Task<bool> GetNightModeEnabledAsync()
+    /// <inheritdoc cref="GetNightModeEnabledAsync"/>
+    public async Task<bool> GetNightModeEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return short.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        return short.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
     }
 
-    /// <summary>Sets NightModeEnabled on the gateway.</summary>
-    [Obsolete("Use SetNightModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetNightModeEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetNightModeEnabled(bool value) => RunSync(() => SetNightModeEnabledAsync(value));
 
-    /// <inheritdoc cref="SetNightModeEnabled"/>
-    public Task SetNightModeEnabledAsync(bool value)
+    /// <inheritdoc cref="SetNightModeEnabledAsync"/>
+    public Task SetNightModeEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
-        return SetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did, value ? 1 : 0);
+        return SetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did!, value ? 1 : 0, cancellationToken);
     }
 
-    /// <summary>
-    /// Setup night mode hours in the format hh:mm-hh:mm
-    /// </summary>
-    [Obsolete("Use GetNightModeEffectiveHoursAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetNightModeEffectiveHoursAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public (byte startHour, byte startMinute, byte endHour, byte endMinute) GetNightModeEffectiveHours() => RunSync(GetNightModeEffectiveHoursAsync);
 
-    /// <inheritdoc cref="GetNightModeEffectiveHours"/>
-    public async Task<(byte startHour, byte startMinute, byte endHour, byte endMinute)> GetNightModeEffectiveHoursAsync()
+    /// <inheritdoc cref="GetNightModeEffectiveHoursAsync"/>
+    public async Task<(byte startHour, byte startMinute, byte endHour, byte endMinute)> GetNightModeEffectiveHoursAsync(CancellationToken cancellationToken = default)
     {
-        var time = GatewayTimeRange.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did).ConfigureAwait(false));
+        var time = GatewayTimeRange.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did, cancellationToken).ConfigureAwait(false));
         return ((byte)time.startHour, (byte)time.startMinute, (byte)time.endHour, (byte)time.endMinute);
     }
 
-    /// <summary>Sets NightModeEffectiveHours on the gateway.</summary>
-    [Obsolete("Use SetNightModeEffectiveHoursAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetNightModeEffectiveHoursAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetNightModeEffectiveHours((byte startHour, byte startMinute, byte endHour, byte endMinute) value) => RunSync(() => SetNightModeEffectiveHoursAsync(value));
 
-    /// <inheritdoc cref="SetNightModeEffectiveHours"/>
-    public Task SetNightModeEffectiveHoursAsync((byte startHour, byte startMinute, byte endHour, byte endMinute) value)
+    /// <inheritdoc cref="SetNightModeEffectiveHoursAsync"/>
+    public Task SetNightModeEffectiveHoursAsync((byte startHour, byte startMinute, byte endHour, byte endMinute) value, CancellationToken cancellationToken = default)
     {
         var hours = GatewayTimeRange.Format(value.startHour, value.startMinute, value.endHour, value.endMinute);
-        return SetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did, hours);
+        return SetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did!, hours, cancellationToken);
     }
 
-    /// <summary>
-    /// Enable hotspot mode (act as a wifi repiter)
-    /// </summary>
-    [Obsolete("Use GetHotspotModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotModeEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public bool GetHotspotModeEnabled() => RunSync(GetHotspotModeEnabledAsync);
 
-    /// <inheritdoc cref="GetHotspotModeEnabled"/>
-    public async Task<bool> GetHotspotModeEnabledAsync()
+    /// <inheritdoc cref="GetHotspotModeEnabledAsync"/>
+    public async Task<bool> GetHotspotModeEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return bool.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did).ConfigureAwait(false));
+        return bool.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Sets HotspotModeEnabled on the gateway.</summary>
-    [Obsolete("Use SetHotspotModeEnabledAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotModeEnabledAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetHotspotModeEnabled(bool value) => RunSync(() => SetHotspotModeEnabledAsync(value));
 
-    /// <inheritdoc cref="SetHotspotModeEnabled"/>
-    public Task SetHotspotModeEnabledAsync(bool value)
+    /// <inheritdoc cref="SetHotspotModeEnabledAsync"/>
+    public Task SetHotspotModeEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
-        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did, value);
+        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did!, value, cancellationToken);
     }
 
-    /// <summary>
-    /// Change hotspot name (SSID)
-    /// </summary>
-    [Obsolete("Use GetHotspotNameAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotNameAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public string GetHotspotName() => RunSync(GetHotspotNameAsync);
 
-    /// <inheritdoc cref="GetHotspotName"/>
-    public async Task<string> GetHotspotNameAsync()
+    /// <inheritdoc cref="GetHotspotNameAsync"/>
+    public async Task<string> GetHotspotNameAsync(CancellationToken cancellationToken = default)
     {
-        return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_NAME, _did).ConfigureAwait(false);
+        return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_NAME, _did, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sets HotspotName on the gateway.</summary>
-    [Obsolete("Use SetHotspotNameAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotNameAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetHotspotName(string value) => RunSync(() => SetHotspotNameAsync(value));
 
-    /// <inheritdoc cref="SetHotspotName"/>
-    public Task SetHotspotNameAsync(string value)
+    /// <inheritdoc cref="SetHotspotNameAsync"/>
+    public Task SetHotspotNameAsync(string value, CancellationToken cancellationToken = default)
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
         if (value.Length > 32) throw new ArgumentOutOfRangeException(nameof(value), value, "Length must be within 0-32 characters.");
-        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_NAME, _did, value);
+        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_NAME, _did!, value, cancellationToken);
     }
 
-    /// <summary>
-    /// Change hotspot password 0-50 symbols
-    /// </summary>
-    [Obsolete("Use GetHotspotPasswordAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotPasswordAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public string GetHotspotPassword() => RunSync(GetHotspotPasswordAsync);
 
-    /// <inheritdoc cref="GetHotspotPassword"/>
-    public async Task<string> GetHotspotPasswordAsync()
+    /// <inheritdoc cref="GetHotspotPasswordAsync"/>
+    public async Task<string> GetHotspotPasswordAsync(CancellationToken cancellationToken = default)
     {
-        return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_PASSWORD, _did).ConfigureAwait(false);
+        return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_PASSWORD, _did, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Sets HotspotPassword on the gateway.</summary>
-    [Obsolete("Use SetHotspotPasswordAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetHotspotPasswordAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetHotspotPassword(string value) => RunSync(() => SetHotspotPasswordAsync(value));
 
-    /// <inheritdoc cref="SetHotspotPassword"/>
-    public Task SetHotspotPasswordAsync(string value)
+    /// <inheritdoc cref="SetHotspotPasswordAsync"/>
+    public Task SetHotspotPasswordAsync(string value, CancellationToken cancellationToken = default)
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
         if (value.Length > 50) throw new ArgumentOutOfRangeException(nameof(value), value, "Length must be within 0-50 characters.");
-        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_PASSWORD, _did, value);
+        return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_PASSWORD, _did!, value, cancellationToken);
     }
 
-    /// <summary>
-    /// Hotspot clients list in the format [(ip, mac, name)]
-    /// </summary>
-    [Obsolete("Use GetHotspotClientsAsync. Synchronous methods will be removed in 4.0; from synchronous code call GetHotspotClientsAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public (string ip, string mac, string name)[] GetHotspotClients() => RunSync(GetHotspotClientsAsync);
 
-    /// <inheritdoc cref="GetHotspotClients"/>
-    public async Task<(string ip, string mac, string name)[]> GetHotspotClientsAsync() =>
-        HotspotClientsParser.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_CLIENTS, _did).ConfigureAwait(false));
+    /// <inheritdoc cref="GetHotspotClientsAsync"/>
+    public async Task<(string ip, string mac, string name)[]> GetHotspotClientsAsync(CancellationToken cancellationToken = default) =>
+        HotspotClientsParser.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_CLIENTS, _did, cancellationToken).ConfigureAwait(false));
 
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

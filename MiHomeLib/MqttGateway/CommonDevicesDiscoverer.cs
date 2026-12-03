@@ -22,7 +22,7 @@ internal sealed class CommonDevicesDiscoverer(
     private readonly GatewayFileReader _files = new(host, port, login, endMarker, silenceTimeout ?? TimeSpan.FromSeconds(10));
     // BLE and mesh devices live in the same database. The copy downloaded for BLE discovery is kept
     // only for the mesh discovery that follows it, so a later discovery run still sees a fresh database
-    private byte[] _bleDbForMesh;
+    private byte[]? _bleDbForMesh;
 
     public List<BleDeviceInfo> DiscoverBleDevices() => DiscoverBleDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
 
@@ -58,10 +58,10 @@ internal sealed class CommonDevicesDiscoverer(
             GetString(row[2], "mac")));
     }
 
-    private static string GetString(object value, string columnName) =>
+    private static string GetString(object? value, string columnName) =>
         value as string ?? throw new InvalidDataException($"SQLite column '{columnName}' is not text.");
 
-    private static int GetInt32(object value, string columnName)
+    private static int GetInt32(object? value, string columnName)
     {
         if (value is not long number || number < int.MinValue || number > int.MaxValue)
             throw new InvalidDataException($"SQLite column '{columnName}' is not a valid 32-bit integer.");
@@ -74,8 +74,8 @@ internal sealed class CommonDevicesDiscoverer(
         cancellationToken.ThrowIfCancellationRequested();
         var json = JsonNode.Parse(Encoding.ASCII.GetString(await _files.ReadFileAsync(zigbeePath, cancellationToken).ConfigureAwait(false)));
 
-        return [.. json["devInfo"]
+        return [.. json!["devInfo"]!
                 .AsArray()
-                .Select(x => new ZigBeeDeviceInfo(x["did"].ToString(), x["model"].ToString()))];
+                .Select(x => new ZigBeeDeviceInfo(x!["did"]!.ToString()!, x["model"]!.ToString()!))];
     }
 }

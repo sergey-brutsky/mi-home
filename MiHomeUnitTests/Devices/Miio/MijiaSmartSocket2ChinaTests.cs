@@ -5,6 +5,7 @@ using Moq;
 using FluentAssertions;
 using MiHomeLib;
 using System;
+using System.Threading.Tasks;
 
 namespace MiHomeUnitTests.Devices.Miio;
 
@@ -16,7 +17,8 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     {
         SetupMiioInfo();
 
-        _socket = new MijiaSmartSocket2China(_miioTransport.Object);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        _socket = Initialize(new MijiaSmartSocket2China(_miioTransport.Object));
     }
 
     [Fact]
@@ -30,13 +32,13 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetPowerState_Should_Return_Correct_Value()
+    public async Task GetPowerState_Should_Return_Correct_Value()
     {
         // Arrange
         SetupGetProperties((2, 1, true));
 
         // Act
-        var turnedOn = _socket.GetPowerState();
+        var turnedOn = await _socket.GetPowerStateAsync();
 
         // Assert
         VerifyGetProperties(2, 1, "2-1");
@@ -44,53 +46,53 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void TurnOn_Should_Work_As_Expected()
+    public async Task TurnOn_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.TurnOn();
+        await _socket.TurnOnAsync();
 
         // Assert
         VerifySetProperties(2, 1, true);
     }
 
     [Fact]
-    public void TurnOff_Should_Work_As_Expected()
+    public async Task TurnOff_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.TurnOff();
+        await _socket.TurnOffAsync();
 
         // Assert
         VerifySetProperties(2, 1, false);
     }
 
     [Fact]
-    public void TogglePower_Should_Work_As_Expected()
+    public async Task TogglePower_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.TogglePower();
+        await _socket.TogglePowerAsync();
 
         // Assert
         VerifySetProperties(4, 6, true);
     }
 
     [Fact]
-    public void Get_Temperature_Should_Return_Correct_State()
+    public async Task Get_Temperature_Should_Return_Correct_State()
     {
         // Arrange
         byte expected = 40;
         SetupGetProperties((2, 6, expected));
 
         // Act
-        var t = _socket.GetTemperature();
+        var t = await _socket.GetTemperatureAsync();
 
         // Assert
         VerifyGetProperties(2, 6);
@@ -98,14 +100,14 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_ElectricCurrent_Should_Return_Correct_State()
+    public async Task Get_ElectricCurrent_Should_Return_Correct_State()
     {
         // Arrange
         ushort expected = 10;
         SetupGetProperties((5, 2, expected));
 
         // Act
-        var ampere = _socket.GetElectricCurrent();
+        var ampere = await _socket.GetElectricCurrentAsync();
 
         // Assert
         VerifyGetProperties(5, 2);
@@ -113,14 +115,14 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_Voltage_Should_Return_Correct_State()
+    public async Task Get_Voltage_Should_Return_Correct_State()
     {
         // Arrange
         ushort expected = 220;
         SetupGetProperties((5, 3, expected));
 
         // Act
-        var voltage = _socket.GetVoltage();
+        var voltage = await _socket.GetVoltageAsync();
 
         // Assert
         VerifyGetProperties(5, 3);
@@ -128,13 +130,13 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_ElectricPower_Should_Return_Correct_State()
+    public async Task Get_ElectricPower_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((5, 6, 1500));
 
         // Act
-        var power = _socket.GetElectricPower();
+        var power = await _socket.GetElectricPowerAsync();
 
         // Assert
         VerifyGetProperties(5, 6);
@@ -142,13 +144,13 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Get_LedEnabled_Should_Return_Correct_State()
+    public async Task Get_LedEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((3, 1, false));
 
         // Act
-        var expected = _socket.GetLedEnabled();
+        var expected = await _socket.GetLedEnabledAsync();
 
         // Assert
         VerifyGetProperties(3, 1);
@@ -156,26 +158,26 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_LedEnabled_Should_Work_As_Expected()
+    public async Task Set_LedEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.SetLedEnabled(true);
+        await _socket.SetLedEnabledAsync(true);
 
         // Assert
         VerifySetProperties(3, 1, true);
     }
 
     [Fact]
-    public void Get_OverPowerEnabled_Should_Return_Correct_State()
+    public async Task Get_OverPowerEnabled_Should_Return_Correct_State()
     {
         // Arrange
         SetupGetProperties((7, 1, false));
 
         // Act
-        var expected = _socket.GetOverPowerEnabled();
+        var expected = await _socket.GetOverPowerEnabledAsync();
 
         // Assert
         VerifyGetProperties(7, 1);
@@ -183,26 +185,26 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_OverPowerEnabled_Should_Work_As_Expected()
+    public async Task Set_OverPowerEnabled_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.SetOverPowerEnabled(true);
+        await _socket.SetOverPowerEnabledAsync(true);
 
         // Assert
         VerifySetProperties(7, 1, true);
     }
 
     [Fact]
-    public void Get_OverPowerThreshold_Should_Return_Correct_Data()
+    public async Task Get_OverPowerThreshold_Should_Return_Correct_Data()
     {
         // Arrange
         SetupGetProperties((7, 2, 2500));
 
         // Act
-        var threshold = _socket.GetOverPowerThreshold();
+        var threshold = await _socket.GetOverPowerThresholdAsync();
 
         // Assert
         VerifyGetProperties(7, 2);
@@ -210,28 +212,28 @@ public class MijiaSmartSocket2ChinaTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void Set_Correct_OverPowerThreshold_Should_Return_Work_As_Expected()
+    public async Task Set_Correct_OverPowerThreshold_Should_Return_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _socket.SetOverPowerThreshold(2500);
+        await _socket.SetOverPowerThresholdAsync(2500);
 
         // Assert
         VerifySetProperties(7, 2, 2500);
     }
     
     [Fact]
-    public void Set_InCorrect_OverPowerThreshold_Should_Throw_Exceptions()
+    public async Task Set_InCorrect_OverPowerThreshold_Should_Throw_Exceptions()
     {
         // Arrange
         SetupSetProperties();
 
         // Act & Assert
-        _socket
-            .Invoking(x => x.SetOverPowerThreshold(65530))
+        await _socket
+            .Awaiting(x => x.SetOverPowerThresholdAsync(65530))
             .Should()
-            .Throw<ArgumentOutOfRangeException>();
+            .ThrowAsync<ArgumentOutOfRangeException>();
     }
 }

@@ -23,14 +23,14 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     private bool _availabilityTimeoutSet;
     private DateTime? _addedUtc;
     private int _isAvailable = 1;
-    protected bool IsDisposed => Volatile.Read(ref _disposed) != 0;
-    protected bool BeginDispose() => Interlocked.Exchange(ref _disposed, 1) == 0;
+    private protected bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+    private protected bool BeginDispose() => Interlocked.Exchange(ref _disposed, 1) == 0;
     public virtual void Dispose() => BeginDispose();
 
     // Category is the concrete device type, so logging can be tuned per device
-    protected readonly ILogger _logger;
+    private protected readonly ILogger _logger;
 
-    protected GatewaySubDeviceBase(ILoggerFactory loggerFactory) => _logger = loggerFactory.CreateLogger(GetType());
+    private protected GatewaySubDeviceBase(ILoggerFactory loggerFactory) => _logger = loggerFactory.CreateLogger(GetType());
 
     /// <summary>
     /// Primary device identifier (Did for MqttGateway devices, Sid for XiaomiGateway2 devices)
@@ -45,8 +45,8 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     /// <summary>UTC time supplied by the source of the last message, null when the message has no source timestamp.</summary>
     public DateTime? LastMessageSourceTimeUtc { get; internal set; }
 
-    internal Func<DeviceEvent, Task> EventSink { get; set; }
-    internal object EventOwner { get; set; }
+    internal Func<DeviceEvent, Task>? EventSink { get; set; }
+    internal object? EventOwner { get; set; }
 
     internal Task WhenEventsCompleted() => Task.WhenAll(_pendingEvents.Keys.ToArray());
 
@@ -75,16 +75,13 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
         }
     }
 
-    /// <summary>Raised when <see cref="IsAvailable"/> changes; the new value is passed as an argument.</summary>
-    public event Func<bool, Task> OnAvailabilityChangedAsync = _ => Task.CompletedTask;
+    /// <summary>Raised when <see cref="IsAvailable"/> changes.</summary>
+    public event Func<ValueChange<bool>, Task> OnAvailabilityChangedAsync = _ => Task.CompletedTask;
 
     /// <summary>
     /// Parse incoming data payload from the gateway
     /// </summary>
     internal abstract void ParseData(string command);
-
-    private protected static void RunSync(Func<Task> asyncFunc) =>
-        asyncFunc().ConfigureAwait(false).GetAwaiter().GetResult();
 
     // Borrowed elements are consumed synchronously while the gateway's JsonDocument is alive.
     // The string fallback preserves the contract of other GatewaySubDeviceBase implementations.
@@ -119,7 +116,8 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
 
         if (!becameAvailable) return;
         MiHomeMetrics.RecordDeviceAvailabilityChanged(true);
-        RaiseEvent(nameof(OnAvailabilityChangedAsync), OnAvailabilityChangedAsync, true);
+        RaiseEvent(nameof(OnAvailabilityChangedAsync), OnAvailabilityChangedAsync,
+            new ValueChange<bool>(false, true, MessageReception.UtcNow));
     }
 
     internal void MarkAdded(DateTime utc)
@@ -144,21 +142,22 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
 
         if (!becameUnavailable) return;
         MiHomeMetrics.RecordDeviceAvailabilityChanged(false);
-        RaiseEvent(nameof(OnAvailabilityChangedAsync), OnAvailabilityChangedAsync, false);
+        RaiseEvent(nameof(OnAvailabilityChangedAsync), OnAvailabilityChangedAsync,
+            new ValueChange<bool>(true, false, MessageReception.UtcNow));
     }
 
     /// <summary>
     /// Format base device info string with market model, model and device identifier
     /// </summary>
-    protected virtual string GetBaseInfo(string marketModel, string model) => $"Device: {marketModel} {model} {DeviceId}, ";
+    private protected virtual string GetBaseInfo(string marketModel, string model) => $"Device: {marketModel} {model} {DeviceId}, ";
 
     /// <summary>
-    /// Assigns the value through <paramref name="assign"/> and raises the change event with the previous value
+    /// Assigns the value through <paramref name="assign"/> and raises the change event with the previous and the new value
     /// </summary>
-    private protected void SetAndRaise<T>(string eventName, T oldValue, Action assign, Func<T, Task> handlers)
+    private protected void SetAndRaise<T>(string eventName, T previous, Func<T> assign, Func<ValueChange<T>, Task> handlers)
     {
-        assign();
-        RaiseEvent(eventName, handlers, oldValue);
+        var current = assign();
+        RaiseEvent(eventName, handlers, new ValueChange<T>(previous, current, MessageReception.UtcNow));
     }
 
     private protected void RaiseEvent(string eventName, Func<Task> handlers) => TrackEvent(RaiseEventAsync(eventName, handlers));
@@ -169,21 +168,21 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     private protected Task RaiseEventAsync(string eventName, Func<Task> handlers) =>
         RaiseEventAsync(eventName, Array.Empty<object>(), () => AsyncEvents.InvokeAsync(handlers, handler => handler(), LogEventError, EventOwner ?? this));
     private protected Task RaiseEventAsync<T>(string eventName, Func<T, Task> handlers, T value) =>
-        RaiseEventAsync(eventName, new object[] { value }, () => AsyncEvents.InvokeAsync(handlers, handler => handler(value), LogEventError, EventOwner ?? this));
+        RaiseEventAsync(eventName, new object[] { value! }, () => AsyncEvents.InvokeAsync(handlers, handler => handler(value), LogEventError, EventOwner ?? this));
     private protected Task RaiseEventAsync<T1, T2>(string eventName, Func<T1, T2, Task> handlers, T1 first, T2 second) =>
-        RaiseEventAsync(eventName, new object[] { first, second }, () =>
+        RaiseEventAsync(eventName, new object[] { first!, second! }, () =>
             AsyncEvents.InvokeAsync(handlers, handler => handler(first, second), LogEventError, EventOwner ?? this));
 
-    protected void RaiseEvent(Func<Task> handlers) => TrackEvent(RaiseEventAsync(handlers));
-    protected void RaiseEvent<T>(Func<T, Task> handlers, T value) => TrackEvent(RaiseEventAsync(handlers, value));
-    protected void RaiseEvent<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
+    private protected void RaiseEvent(Func<Task> handlers) => TrackEvent(RaiseEventAsync(handlers));
+    private protected void RaiseEvent<T>(Func<T, Task> handlers, T value) => TrackEvent(RaiseEventAsync(handlers, value));
+    private protected void RaiseEvent<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
         TrackEvent(RaiseEventAsync(handlers, first, second));
 
-    protected Task RaiseEventAsync(Func<Task> handlers) =>
+    private protected Task RaiseEventAsync(Func<Task> handlers) =>
         IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(), LogEventError, EventOwner ?? this);
-    protected Task RaiseEventAsync<T>(Func<T, Task> handlers, T value) =>
+    private protected Task RaiseEventAsync<T>(Func<T, Task> handlers, T value) =>
         IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(value), LogEventError, EventOwner ?? this);
-    protected Task RaiseEventAsync<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
+    private protected Task RaiseEventAsync<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
         IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(first, second), LogEventError, EventOwner ?? this);
 
     private Task RaiseEventAsync(string eventName, IReadOnlyList<object> arguments, Func<Task> invokeDeviceHandlers)

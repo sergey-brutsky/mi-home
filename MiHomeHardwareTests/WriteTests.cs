@@ -65,10 +65,15 @@ public sealed class WriteTests(HardwareFixture fixture)
     public async Task Wall_Switch_Channels_Are_Reported_And_Restored()
     {
         var device = Writable<AqaraDualWallSwitch>();
-        Skip.If(device.StatusLeft is not ("on" or "off") || device.StatusRight is not ("on" or "off"), "Initial channel states are unknown");
-        static string Opposite(string value) => value == "on" ? "off" : "on";
-        await Flip(() => device.StatusLeft, Opposite, value => value == "on" ? device.ChannelLeftPowerOnAsync() : device.ChannelLeftPowerOffAsync());
-        await Flip(() => device.StatusRight, Opposite, value => value == "on" ? device.ChannelRightPowerOnAsync() : device.ChannelRightPowerOffAsync());
+        Skip.If(device.LeftChannel == AqaraDualWallSwitch.SwitchChannelState.Unknown
+            || device.RightChannel == AqaraDualWallSwitch.SwitchChannelState.Unknown, "Initial channel states are unknown");
+        static AqaraDualWallSwitch.SwitchChannelState Opposite(AqaraDualWallSwitch.SwitchChannelState value) =>
+            value == AqaraDualWallSwitch.SwitchChannelState.On
+                ? AqaraDualWallSwitch.SwitchChannelState.Off : AqaraDualWallSwitch.SwitchChannelState.On;
+        await Flip(() => device.LeftChannel, Opposite, value => value == AqaraDualWallSwitch.SwitchChannelState.On
+            ? device.ChannelLeftPowerOnAsync() : device.ChannelLeftPowerOffAsync());
+        await Flip(() => device.RightChannel, Opposite, value => value == AqaraDualWallSwitch.SwitchChannelState.On
+            ? device.ChannelRightPowerOnAsync() : device.ChannelRightPowerOffAsync());
     }
 
     [SkippableFact]

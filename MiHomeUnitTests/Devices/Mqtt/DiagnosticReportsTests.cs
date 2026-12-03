@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using MiHomeLib.Protocols;
 using Xunit;
 
@@ -54,24 +55,43 @@ public class DiagnosticReportsTests : ProtocolDeviceTestBase
             : $"[{{\"res_name\":\"{resource}\",\"value\":{value}}}]";
         device.ParseData(Report(firstRaw));
         var property = device.GetType().GetProperty(name);
-        var oldValues = new List<float>();
-        Task OnValue(float old)
-        {
-            oldValues.Add(old);
-            Convert.ToSingle(property.GetValue(device)).Should().BeApproximately(second, 0.00001f);
-            return Task.CompletedTask;
-        }
+        var changes = new List<(double Previous, double Current, DateTime TimestampUtc)>();
         var evt = device.GetType().GetEvent("On" + name + "ChangeAsync");
-        Delegate handler = name == "Voltage" ? new Func<float, Task>(OnValue) : new Func<byte, Task>(old => OnValue(old));
-        evt.AddEventHandler(device, handler);
-        device.ParseData(Report(secondRaw));
-        device.ParseData(Report(secondRaw));
-        oldValues.Should().HaveCount(2);
-        oldValues[0].Should().BeApproximately(first, 0.00001f);
-        oldValues[1].Should().BeApproximately(second, 0.00001f);
-        Convert.ToSingle(property.GetValue(device)).Should().BeApproximately(second, 0.00001f);
+        evt.Should().NotBeNull();
+        var valueType = name == "Voltage" ? typeof(float) : typeof(byte);
+        evt!.AddEventHandler(device, CreateChangeRecorder(valueType, changes, () => property!.GetValue(device)));
+        var firstReceivedAt = new DateTime(2026, 12, 2, 8, 0, 0, DateTimeKind.Utc);
+        var secondReceivedAt = firstReceivedAt.AddSeconds(1);
+
+        MessageReception.Run(firstReceivedAt, () => device.ParseData(Report(secondRaw)));
+        MessageReception.Run(secondReceivedAt, () => device.ParseData(Report(secondRaw)));
+
+        changes.Should().HaveCount(2);
+        changes[0].Previous.Should().BeApproximately(first, 0.00001);
+        changes[0].Current.Should().BeApproximately(second, 0.00001);
+        changes[0].TimestampUtc.Should().Be(firstReceivedAt);
+        changes[1].Previous.Should().BeApproximately(second, 0.00001);
+        changes[1].Current.Should().BeApproximately(second, 0.00001);
+        changes[1].TimestampUtc.Should().Be(secondReceivedAt);
+        Convert.ToSingle(property!.GetValue(device)).Should().BeApproximately(second, 0.00001f);
         ((ProtocolMappedDeviceBase)device).Model.Should().Be(model);
         device.ToString().Should().Contain(model);
         _loggerFactory.Entries.Should().NotContain(x => x.Level >= Microsoft.Extensions.Logging.LogLevel.Warning);
     }
+
+    private static Delegate CreateChangeRecorder(
+        Type valueType, List<(double Previous, double Current, DateTime TimestampUtc)> changes, Func<object> readProperty) =>
+        (Delegate)typeof(DiagnosticReportsTests)
+            .GetMethod(nameof(CreateChangeRecorderGeneric), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(valueType)
+            .Invoke(null, [changes, readProperty])!;
+
+    private static Delegate CreateChangeRecorderGeneric<T>(
+        List<(double Previous, double Current, DateTime TimestampUtc)> changes, Func<object> readProperty) =>
+        new Func<ValueChange<T>, Task>(change =>
+        {
+            changes.Add((Convert.ToDouble(change.Previous), Convert.ToDouble(change.Current), change.TimestampUtc));
+            Convert.ToSingle(readProperty()).Should().BeApproximately(Convert.ToSingle(change.Current), 0.00001f);
+            return Task.CompletedTask;
+        });
 }

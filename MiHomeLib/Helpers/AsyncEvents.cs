@@ -13,7 +13,7 @@ internal interface IEventTaskTracker
 internal static class AsyncEvents
 {
     private static readonly AsyncLocal<bool> _insideEventHandler = new();
-    private static readonly AsyncLocal<object> _eventOwner = new();
+    private static readonly AsyncLocal<object?> _eventOwner = new();
 
     public static bool InsideEventHandler => _insideEventHandler.Value;
 
@@ -21,7 +21,7 @@ internal static class AsyncEvents
         InsideEventHandler && ReferenceEquals(_eventOwner.Value, owner);
 
     public static async Task InvokeAsync<T>(T handlers, Func<T, Task> invoke, Action<Exception> onError,
-        CancellationToken cancellationToken, object eventOwner = null) where T : Delegate
+        CancellationToken cancellationToken, object? eventOwner = null) where T : Delegate
     {
         cancellationToken.ThrowIfCancellationRequested();
         var notification = InvokeAsync(handlers, invoke, onError, eventOwner);
@@ -36,7 +36,7 @@ internal static class AsyncEvents
     }
 
     public static Task InvokeAsync<T>(T handlers, Func<T, Task> invoke, Action<Exception> onError,
-        object eventOwner = null) where T : Delegate
+        object? eventOwner = null) where T : Delegate
     {
         if (handlers is null) return Task.CompletedTask;
         return Task.WhenAll(handlers.GetInvocationList().Cast<T>().Select(handler => InvokeOne(handler)));

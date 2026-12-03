@@ -115,6 +115,8 @@ public sealed class NetworkPacketFuzzTests
         };
         var delivered = Channel.CreateUnbounded<string>();
         transport.OnMessageReceived += (_, payload) => delivered.Writer.TryWrite(payload);
+        // 4.0 connects on the first call that needs the network, not in the constructor.
+        await transport.EnsureConnectedAsync(CancellationToken.None);
         await Gateway2IntegrationTests.WaitUntilAsync(() => broker.ConnectedClientCount > 0, TimeSpan.FromSeconds(5));
         await PublishUntilDeliveredAsync(broker, delivered.Reader, "{\"ready\":true}", TimeSpan.FromSeconds(5));
 
@@ -187,6 +189,10 @@ public sealed class NetworkPacketFuzzTests
         {
             ReconnectDelays = [TimeSpan.FromMilliseconds(20)],
         };
+
+        // 4.0 connects on the first call that needs the network, not in the constructor.
+        await transport.EnsureConnectedAsync(CancellationToken.None);
+        await Gateway2IntegrationTests.WaitUntilAsync(() => broker.ConnectedClientCount > 0, TimeSpan.FromSeconds(5));
 
         var connectionEvents = Channel.CreateUnbounded<bool>();
         transport.ConnectionLost += () => connectionEvents.Writer.TryWrite(false);

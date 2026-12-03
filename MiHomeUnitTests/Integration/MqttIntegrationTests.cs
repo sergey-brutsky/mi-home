@@ -57,6 +57,9 @@ public sealed class MqttIntegrationTests
             $"{{\"cmd\":\"report\",\"did\":\"{Did}\",\"time\":1794564562637,\"params\":[{{\"res_name\":\"4.1.85\",\"value\":1}}]}}");
         var deviceEvent = await events.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal("OnStateChangeAsync", deviceEvent.EventName);
+        var change = Assert.IsType<ValueChange<XiaomiMiSmartPowerPlugCN.PlugState>>(Assert.Single(deviceEvent.Arguments));
+        Assert.Equal(XiaomiMiSmartPowerPlugCN.PlugState.Off, change.Previous);
+        Assert.Equal(XiaomiMiSmartPowerPlugCN.PlugState.On, change.Current);
         Assert.Equal(XiaomiMiSmartPowerPlugCN.PlugState.On, device.State);
 
         await device.PowerOffAsync();
@@ -98,7 +101,7 @@ public sealed class MqttIntegrationTests
         await Gateway2IntegrationTests.WaitUntilAsync(() => broker.ConnectedClientCount > 0, TimeSpan.FromSeconds(5));
 
         var stateChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        plug!.OnStateChangeAsync += () =>
+        plug!.OnStateChangeAsync += _ =>
         {
             stateChanged.TrySetResult();
             return Task.CompletedTask;

@@ -64,8 +64,7 @@ public sealed class MiioResponseCorrelationTests : IAsyncLifetime
             "{\"id\":42,\"id\":41,\"result\":[\"stale\"]}",
             "not-json", "null", "[]", "17"
         }
-        from isAsync in new[] { false, true }
-        select new object[] { response, isAsync };
+        select new object[] { response };
 
     [Fact]
     public async Task Gateway2_Format_Uses_Small_Ids_And_Still_Rejects_A_Stale_Write_Response()
@@ -88,14 +87,13 @@ public sealed class MiioResponseCorrelationTests : IAsyncLifetime
 
     [Theory]
     [MemberData(nameof(InvalidResponses))]
-    public async Task Numbered_Request_Ignores_Invalid_Or_Unmatched_Response_And_Waits_For_Its_Own(string invalid, bool isAsync)
+    public async Task Numbered_Request_Ignores_Invalid_Or_Unmatched_Response_And_Waits_For_Its_Own(string invalid)
     {
         const string valid = "{\"id\":42,\"result\":[\"current\"]}";
         _responses = _ => [invalid, valid];
         const string request = "{\"id\":42,\"method\":\"get_prop\",\"params\":[]}";
 
-        var response = isAsync ? await _transport.SendMessageAsync(request)
-            : await Task.Run(() => _transport.SendMessage(request));
+        var response = await _transport.SendMessageAsync(request);
 
         response.Should().Be(valid);
         Volatile.Read(ref _commands).Should().Be(1);

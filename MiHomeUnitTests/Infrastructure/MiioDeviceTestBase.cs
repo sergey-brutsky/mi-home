@@ -11,11 +11,22 @@ namespace MiHomeUnitTests.Infrastructure;
 public abstract class MiioDeviceTestBase
 {
     private Mock<IMiioTransport> _transportMock;
-    protected Mock<IMiioTransport> _miioTransport
+    internal Mock<IMiioTransport> _miioTransport
     {
         get => _transportMock ??= new Mock<IMiioTransport>();
         set => _transportMock = value;
     }
+    /// <summary>
+    /// 4.0 defers the miIO.info request: the constructor no longer performs it. Tests that expect the request ids
+    /// to start after the initialization request, or the description to contain the device information, call this
+    /// explicitly after creating the device.
+    /// </summary>
+    protected T Initialize<T>(T device) where T : MiotGenericDevice
+    {
+        device.GetInfoAsync().GetAwaiter().GetResult();
+        return device;
+    }
+
     protected void SetupMiioInfo()
     {
         _miioTransport
@@ -45,12 +56,6 @@ public abstract class MiioDeviceTestBase
         _miioTransport
             .Verify(x => x.SendMessageAsync(new { id, method, @params = args}.ToJson()), Times.Once());
     }
-    protected static async Task Call(bool isAsync, Action sync, Func<Task> async)
-    {
-        if (isAsync) await async();
-        else sync();
-    }
-    protected static async Task<T> Call<T>(bool isAsync, Func<T> sync, Func<Task<T>> async) => isAsync ? await async() : sync();
     protected void SendResultMethod(string method, params object[] args)
     {
         _miioTransport

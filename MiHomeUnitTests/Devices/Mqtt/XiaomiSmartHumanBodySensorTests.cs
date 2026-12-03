@@ -9,6 +9,7 @@ using AutoFixture;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Moq;
 using Xunit;
 
@@ -112,12 +113,16 @@ public class XiaomiSmartHumanBodySensorTests: ProtocolDeviceTestBase
     {
         var sensor = CreateLumiProtocolDevice<XiaomiSmartHumanBodySensor>(XiaomiSmartHumanBodySensor.LUMI_MQTT_MODEL);
         sensor.SetInitialProperties([JsonValue.Create(3005), JsonValue.Create(95), JsonValue.Create(120), JsonValue.Create(25)]);
-        float? oldVoltage = null;
-        sensor.OnVoltageChangeAsync += x => { oldVoltage = x; return Task.CompletedTask; };
+        ValueChange<float>? change = null;
+        sensor.OnVoltageChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        sensor.ParseData("[{\"res_name\":\"8.0.2008\",\"value\":2955}]");
+        MessageReception.Run(receivedAt, () => sensor.ParseData("[{\"res_name\":\"8.0.2008\",\"value\":2955}]"));
 
         sensor.Voltage.Should().Be(2.955f);
-        oldVoltage.Should().Be(3.005f);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(3.005f);
+        change.Value.Current.Should().Be(2.955f);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 }

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 using static MiHomeLib.Devices.AqaraCubeSensor;
 
@@ -57,6 +59,32 @@ public class AqaraCubeSensorTests : ProtocolDeviceTestBase
         raised[0].Item1.Should().Be(CubeStatus.Rotated);
         raised[0].Item2.Shift.Should().Be(-45);
         raised[0].Item2.Value.Should().Be(500);
+    }
+
+    [Fact]
+    public void Voltage_And_Battery_Reports_Raise_ValueChange_With_Reception_Time()
+    {
+        var cube = CreateLumiProtocolDevice<AqaraCubeSensor>(LUMI_MQTT_MODEL);
+        cube.SetInitialProperties([JsonValue.Create(3005), JsonValue.Create(90)]);
+        ValueChange<float>? voltage = null;
+        ValueChange<byte>? battery = null;
+        cube.OnVoltageChangeAsync += x => { voltage = x; return Task.CompletedTask; };
+        cube.OnBatteryPercentChangeAsync += x => { battery = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+
+        MessageReception.Run(receivedAt, () => cube.ParseData(
+            "[{\"res_name\":\"8.0.2008\",\"value\":2995},{\"res_name\":\"8.0.2001\",\"value\":80}]"));
+
+        cube.Voltage.Should().Be(2.995f);
+        cube.BatteryPercent.Should().Be(80);
+        voltage.Should().NotBeNull();
+        voltage.Value.Previous.Should().Be(3.005f);
+        voltage.Value.Current.Should().Be(2.995f);
+        voltage.Value.TimestampUtc.Should().Be(receivedAt);
+        battery.Should().NotBeNull();
+        battery.Value.Previous.Should().Be(90);
+        battery.Value.Current.Should().Be(80);
+        battery.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]

@@ -83,7 +83,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<AqaraOppleTwoButtonsWirelessSwitch>();
         Skip.If(device is null, "No AqaraOppleTwoButtonsWirelessSwitch found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<AqaraOppleWirelesSwitch.ClickArg, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<AqaraOppleWirelessSwitch.ClickArg, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnButton1ClickAsync += handler;
         try
         {
@@ -100,7 +100,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<AqaraOppleFourButtonsWirelessSwitch>();
         Skip.If(device is null, "No AqaraOppleFourButtonsWirelessSwitch found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<AqaraOppleWirelesSwitch.ClickArg, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<AqaraOppleWirelessSwitch.ClickArg, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnButton1ClickAsync += handler;
         try
         {
@@ -151,7 +151,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<XiaomiSmartHumanBodySensor2>();
         Skip.If(device is null, "No XiaomiSmartHumanBodySensor2 found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<XiaomiSmartHumanBodySensor2.MotionState, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<ValueChange<XiaomiSmartHumanBodySensor2.MotionState>, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnMotionDetectedAsync += handler;
         try
         {

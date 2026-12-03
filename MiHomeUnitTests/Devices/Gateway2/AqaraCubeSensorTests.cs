@@ -1,9 +1,11 @@
 using MiHomeLib.Protocols;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using Xunit;
 using static MiHomeLib.Devices.AqaraCubeSensor;
 
@@ -73,6 +75,23 @@ public class AqaraCubeSensorTests : Gateway2DeviceTestBase
 
         _cube.Voltage.Should().Be(3.015f);
         _cube.ToString().Should().Be($"Device: MFKZQ01LM sensor_cube.aqgl01 {Sid}, Voltage: {3.015f}V, Rotate: [0,0], Status: Undefined");
+    }
+
+    [Fact]
+    public void Voltage_Report_Raises_ValueChange_With_Reception_Time()
+    {
+        _cube.ParseData("{\"voltage\":3015}");
+        ValueChange<float>? change = null;
+        _cube.OnVoltageChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+
+        MessageReception.Run(receivedAt, () => _cube.ParseData("{\"voltage\":2995}"));
+
+        _cube.Voltage.Should().Be(2.995f);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(3.015f);
+        change.Value.Current.Should().Be(2.995f);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]

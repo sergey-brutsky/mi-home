@@ -29,14 +29,14 @@ public sealed class LeakNotifier : BackgroundService
 
     private Task HandleDeviceEventAsync(string gateway, DeviceEvent deviceEvent)
     {
-        if (deviceEvent.Device is AqaraWaterLeakSensor sensor &&
+        if (deviceEvent.Device is AqaraWaterLeakSensor &&
             deviceEvent.EventName == nameof(AqaraWaterLeakSensor.OnMoistureChangeAsync) &&
-            sensor.Moisture)
+            deviceEvent.Arguments.LastOrDefault() is ValueChange<bool> { Current: true })
         {
-            _logger.LogWarning("Water leak detected by {DeviceId} on gateway {Gateway}", sensor.DeviceId, gateway);
+            _logger.LogWarning("Water leak detected by {DeviceId} on gateway {Gateway}", deviceEvent.Device.DeviceId, gateway);
         }
         else if (deviceEvent.EventName == nameof(GatewaySubDeviceBase.OnAvailabilityChangedAsync) &&
-                 deviceEvent.Arguments.LastOrDefault() is false)
+                 deviceEvent.Arguments.LastOrDefault() is ValueChange<bool> { Current: false })
         {
             _logger.LogWarning("Device {DeviceId} is unavailable on gateway {Gateway}",
                 deviceEvent.Device.DeviceId, gateway);

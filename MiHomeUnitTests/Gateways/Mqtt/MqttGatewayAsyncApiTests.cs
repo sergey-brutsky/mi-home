@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MiHomeLib.MqttGateway;
@@ -58,7 +59,7 @@ public class MqttGatewayAsyncApiTests : MqttDeviceTestBase
     {
         SetupGetProperties((siid, piid, Did, value));
         using var gateway = CreateGateway(kind);
-        var task = (Task)gateway.GetType().GetMethod("Get" + name + "Async").Invoke(gateway, null);
+        var task = (Task)gateway.GetType().GetMethod("Get" + name + "Async").Invoke(gateway, [CancellationToken.None]);
         await task;
         task.GetType().GetProperty("Result").GetValue(task).Should().BeEquivalentTo(expected);
         VerifyGetProperties(siid, piid, Did);
@@ -70,7 +71,7 @@ public class MqttGatewayAsyncApiTests : MqttDeviceTestBase
     {
         SetupSetProperties();
         using var gateway = CreateGateway(kind);
-        await (Task)gateway.GetType().GetMethod("Set" + name + "Async").Invoke(gateway, [value]);
+        await (Task)gateway.GetType().GetMethod("Set" + name + "Async").Invoke(gateway, [value, CancellationToken.None]);
         VerifySetProperties(siid, piid, Did, expected);
     }
 
@@ -82,7 +83,7 @@ public class MqttGatewayAsyncApiTests : MqttDeviceTestBase
     public void Network_Operations_Have_Async_Pairs_And_No_Network_Properties(Type type)
     {
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Should().BeEmpty();
-        var localReads = new[] { "GetDevices", "GetDeviceById", "GetDeviceByDid" };
+        var localReads = new[] { "GetDevices", "GetDeviceById", "GetDeviceById" };
         foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(method => (method.Name.StartsWith("Get") || method.Name.StartsWith("Set")) &&
                 !method.Name.EndsWith("Async") && !localReads.Contains(method.Name)))
@@ -108,10 +109,18 @@ public class MqttGatewayAsyncApiTests : MqttDeviceTestBase
         await finish.Should().ThrowAsync<TimeoutException>();
     }
 
-    private MqttGatewayBase CreateGateway(int kind) => kind switch
+    private MqttGatewayBase CreateGateway(int kind)
     {
-        1 => new AqaraHubE1China(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory),
-        2 => new MultimodeGateway(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory),
-        _ => new Mock<MultimodeGateway2Base>(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object) { CallBase = true }.Object
-    };
+        MqttGatewayBase gateway = kind switch
+        {
+            1 => new AqaraHubE1China(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory),
+            2 => new MultimodeGateway(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory),
+            _ => new Mock<MultimodeGateway2Base>(Did, _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object) { CallBase = true }.Object
+        };
+
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The tests were written for 3.x, where that request took id 1, so ask for the information explicitly.
+        gateway.GetInfoAsync().GetAwaiter().GetResult();
+        return gateway;
+    }
 }

@@ -19,12 +19,13 @@ public sealed class GatewayReadTests(HardwareFixture fixture)
     }
 
     [SkippableFact]
-    public void Mqtt_Discovery_And_Device_Information_Work()
+    public async Task Mqtt_Discovery_And_Device_Information_Work()
     {
         Skip.If(fixture.Mqtt is null, "MQTT gateway configuration is not set");
         var gateway = fixture.Mqtt!;
         gateway.GetDevices().Should().NotBeEmpty();
-        gateway.UptimeSeconds.Should().BeGreaterThan(0);
-        gateway.FirmwareVersion.Should().NotBeNullOrEmpty();
+        var info = await gateway.GetInfoAsync();
+        info.UptimeSeconds.Should().BeGreaterThan(0);
+        info.FirmwareVersion.Should().NotBeNullOrEmpty();
     }
 }

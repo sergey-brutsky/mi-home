@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace MiHomeLib.MqttGateway.Discovery;
 
-public interface IDevicesDiscoverer
+internal interface IDevicesDiscoverer
 {
     List<BleDeviceInfo> DiscoverBleDevices();
     List<MeshDeviceInfo> DiscoverMeshDevices();

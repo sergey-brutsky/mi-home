@@ -22,8 +22,8 @@ public sealed class DeviceEvent
     public string EventName { get; }
 
     /// <summary>
-    /// Arguments passed to the device event handlers. For value changes this is the previous value;
-    /// the new value is available from the device property.
+    /// Arguments passed to the device event handlers. For value changes this is a single <see cref="ValueChange{T}"/>
+    /// with the previous value, the new value and the time of the report.
     /// </summary>
     public IReadOnlyList<object> Arguments { get; }
 

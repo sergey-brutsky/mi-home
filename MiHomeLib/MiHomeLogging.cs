@@ -17,7 +17,7 @@ public static class MiHomeLogging
     /// </summary>
     internal static ILoggerFactory Default => _default;
 
-    internal static ILoggerFactory Resolve(ILoggerFactory loggerFactory) => loggerFactory ?? _default;
+    internal static ILoggerFactory Resolve(ILoggerFactory? loggerFactory) => loggerFactory ?? _default;
 
     /// <summary>
     /// Sets the logger factory for all gateways created afterwards without a factory of their own.

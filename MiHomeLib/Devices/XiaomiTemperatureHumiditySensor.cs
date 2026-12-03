@@ -20,15 +20,13 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
     public float Humidity { get; private set; }
 
     /// <summary>
-    /// Raised on every report of the temperature, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Temperature"/>
+    /// Raised on every report of the temperature, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnTemperatureChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnTemperatureChangeAsync = _ => Task.CompletedTask;
     /// <summary>
-    /// Raised on every report of the relative humidity, even if the value has not changed. The previous value is passed as an argument,
-    /// the new one is in <see cref="Humidity"/>
+    /// Raised on every report of the relative humidity, even if the value has not changed
     /// </summary>
-    public event Func<float, Task> OnHumidityChangeAsync = _ => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnHumidityChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiTemperatureHumiditySensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {

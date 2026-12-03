@@ -31,7 +31,6 @@ public sealed class DeviceEventSourceTests
                 if (lineEnd < 0) lineEnd = source.Length;
                 var line = source[(lineStart + 1)..lineEnd];
                 if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
-                if (line.Contains("// device-event: obsolete duplicate, not published", StringComparison.Ordinal)) continue;
                 if (line.Contains("// device-event: event name supplied by caller", StringComparison.Ordinal)) continue;
 
                 var arguments = source[(match.Index + match.Length)..];

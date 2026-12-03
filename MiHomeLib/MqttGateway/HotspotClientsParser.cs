@@ -38,7 +38,7 @@ internal static class HotspotClientsParser
     {
         if (!item.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
             throw new FormatException($"Hotspot client field '{name}' is missing or is not a string.");
-        return value.GetString();
+        return value.GetString()!;
     }
 
     // Some firmware returns single-quoted strings. Only string delimiters are converted.

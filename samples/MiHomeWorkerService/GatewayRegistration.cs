@@ -12,9 +12,13 @@ public enum GatewayKind
     AqaraHubE1China,
 }
 
-public sealed class GatewayOptions
+/// <summary>
+/// One entry of the "MiHome:Gateways" array. The connection settings are the library option
+/// objects, so the configuration binds directly to their properties.
+/// </summary>
+public sealed class GatewayRegistration
 {
-    public string Name { get; set; }
+    public string Name { get; set; } = "";
     public GatewayKind Kind { get; set; }
     public Gateway2Options Gateway2 { get; set; } = new();
     public MqttGatewayOptions Mqtt { get; set; } = new();
@@ -22,5 +26,5 @@ public sealed class GatewayOptions
 
 public sealed class MiHomeOptions
 {
-    public List<GatewayOptions> Gateways { get; set; } = new();
+    public List<GatewayRegistration> Gateways { get; set; } = new();
 }

@@ -44,7 +44,7 @@ public class GatewayCleanupTests : MqttGatewayTestBase
         var last = new ProbeDevice("last");
         var messages = new Mock<IGateway2Transport>();
         IDisposable gateway = gateway2
-            ? new XiaomiGateway2(_miioTransport.Object, messages.Object, "sid", 0, _loggerFactory)
+            ? new XiaomiGateway2(_miioTransport.Object, messages.Object, "sid", _loggerFactory)
             : Gateway;
         var owner = gateway2 ? typeof(XiaomiGateway2) : typeof(MqttGatewayBase);
         var devices = (GatewayDevices)owner.GetField("_devices", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(gateway);
@@ -69,34 +69,43 @@ public class GatewayCleanupTests : MqttGatewayTestBase
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Initialization_Failure_Is_Preserved_When_Transport_Cleanup_Fails(bool mqttGateway)
+    public void Deferred_Initialization_Reports_The_Failure_And_Dispose_Collects_Cleanup_Failures(bool mqttGateway)
     {
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        // The failure now comes from the first request, and the transports are released by Dispose.
         var failure = new TimeoutException("initialization failed");
         var miioFailure = new Exception("miio cleanup failed");
         var mqttFailure = new Exception("mqtt cleanup failed");
         _miioTransport.Setup(transport => transport.SendMessageAsync(It.IsAny<string>())).Throws(failure);
         _miioTransport.Setup(transport => transport.Dispose()).Throws(miioFailure);
         _mqttTransport.Setup(transport => transport.Dispose()).Throws(mqttFailure);
-        Action create = () =>
-        {
-            if (mqttGateway)
-                _ = new MultimodeGateway("failed", _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory);
-            else
-                _ = new MiotGenericDevice("failed", _miioTransport.Object, 0);
-        };
 
-        var error = create.Should().ThrowExactly<TimeoutException>().Which;
+        MiioDevice device = mqttGateway
+            ? new MultimodeGateway("failed", _miioTransport.Object, _mqttTransport.Object, _devicesDiscoverer.Object, _loggerFactory)
+            : new FailingMiotDevice("failed", _miioTransport.Object);
+
+        var error = FluentActions.Invoking(() => device.GetInfoAsync().GetAwaiter().GetResult())
+            .Should().ThrowExactly<TimeoutException>().Which;
 
         error.Should().BeSameAs(failure);
-        _miioTransport.Verify(transport => transport.Dispose(), Times.Once);
+        _miioTransport.Verify(transport => transport.Dispose(), Times.Never);
+
+        Action dispose = device.Dispose;
+
         if (mqttGateway)
-        {
-            _mqttTransport.Verify(transport => transport.Dispose(), Times.Once);
-            ((AggregateException)error.Data["ResourceCleanupException"]).Flatten().InnerExceptions
+            dispose.Should().ThrowExactly<AggregateException>().Which.Flatten().InnerExceptions
                 .Should().BeEquivalentTo(new[] { miioFailure, mqttFailure });
-        }
-        else error.Data["ResourceCleanupException"].Should().BeSameAs(miioFailure);
+        else
+            dispose.Should().ThrowExactly<Exception>().Which.Should().BeSameAs(miioFailure);
+
+        _miioTransport.Verify(transport => transport.Dispose(), Times.Once);
+        if (mqttGateway) _mqttTransport.Verify(transport => transport.Dispose(), Times.Once);
     }
+
+    // 4.0 removed the public 3-argument constructor of MiotGenericDevice; the private protected one
+    // is reachable through a derived type from this friend assembly.
+    private sealed class FailingMiotDevice(string did, IMiioTransport transport)
+        : MiotGenericDevice(did, transport);
 
     private sealed class ProbeDevice(string id, Exception failure = null) : GatewaySubDeviceBase(NullLoggerFactory.Instance)
     {

@@ -1,3 +1,4 @@
+using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.MqttGateway;
 using MiHomeLib.XiaomiGateway2;
@@ -16,6 +17,13 @@ public sealed class HardwareFixture : IAsyncLifetime
     private HardwareLoggerFactory? _logger;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<GatewaySubDeviceBase, byte> _stateReports = new();
     internal bool HasStateReport(GatewaySubDeviceBase device) => _stateReports.ContainsKey(device);
+    private MqttGatewayOptions MqttOptions(string did) => new()
+    {
+        Ip = Config.MqttIp!,
+        Token = Config.MqttToken!,
+        Did = did,
+        LoggerFactory = _logger,
+    };
     private Task Observe(GatewaySubDeviceBase device)
     {
         if (device is XiaomiMeshWallSwitchSingleOpen mesh)
@@ -29,7 +37,12 @@ public sealed class HardwareFixture : IAsyncLifetime
         {
             if (Config.HasGateway2)
             {
-                Gateway2 = new XiaomiGateway2(Config.Gateway2Ip!, Config.Gateway2Token!, null, _logger);
+                Gateway2 = new XiaomiGateway2(new Gateway2Options
+                {
+                    Ip = Config.Gateway2Ip!,
+                    Token = Config.Gateway2Token!,
+                    LoggerFactory = _logger,
+                });
                 Gateway2.OnDeviceDiscoveredAsync += Observe;
                 await Gateway2.DiscoverDevicesAsync();
             }
@@ -39,10 +52,10 @@ public sealed class HardwareFixture : IAsyncLifetime
                     throw new InvalidOperationException("MIHOME_MQTT_DID is required for the selected gateway kind.");
                 Mqtt = Config.MqttKind switch
                 {
-                    "MultimodeGateway" => new MultimodeGateway(Config.MqttIp!, Config.MqttToken!, Config.MqttDid ?? "", 1883, _logger),
-                    "MultimodeGateway2China" => new MultimodeGateway2China(Config.MqttIp!, Config.MqttToken!, Config.MqttDid!, 1883, _logger),
-                    "MultimodeGateway2Global" => new MultimodeGateway2Global(Config.MqttIp!, Config.MqttToken!, Config.MqttDid!, 1883, _logger),
-                    "AqaraHubE1China" => new AqaraHubE1China(Config.MqttIp!, Config.MqttToken!, Config.MqttDid!, 1883, _logger),
+                    "MultimodeGateway" => new MultimodeGateway(MqttOptions(Config.MqttDid ?? "")),
+                    "MultimodeGateway2China" => new MultimodeGateway2China(MqttOptions(Config.MqttDid!)),
+                    "MultimodeGateway2Global" => new MultimodeGateway2Global(MqttOptions(Config.MqttDid!)),
+                    "AqaraHubE1China" => new AqaraHubE1China(MqttOptions(Config.MqttDid!)),
                     _ => throw new InvalidOperationException("Unsupported MIHOME_MQTT_KIND.")
                 };
                 Mqtt.OnDeviceDiscoveredAsync += Observe;

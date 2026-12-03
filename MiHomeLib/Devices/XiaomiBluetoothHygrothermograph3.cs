@@ -27,7 +27,7 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
     private bool _hasBatteryReport;
 
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
 
     public XiaomiBluetoothHygrothermograph3(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -40,38 +40,38 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
     {
         map.LumiBleMiSpec(BATTERY_SIID, BATTERY_PIID, value =>
         {
-            var oldBatteryPercent = BatteryPercent;
+            if (!byte.TryParse(value.ToString(), out var result)) return;
 
-            if (byte.TryParse(value.ToString(), out var result))
+            SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () =>
             {
                 BatteryPercent = result;
                 _hasBatteryReport = true;
-                RaiseEvent(nameof(OnBatteryPercentChangeAsync), OnBatteryPercentChangeAsync, oldBatteryPercent);
-            }
+                return BatteryPercent;
+            }, OnBatteryPercentChangeAsync);
         });
 
         map.LumiBleMiSpec(SENSOR_SIID, TEMPERATURE_PIID, value =>
         {
-            var oldTemperature = Temperature;
+            if (!float.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var result)) return;
 
-            if (float.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var result))
+            SetAndRaise(nameof(OnTemperatureChangeAsync), Temperature, () =>
             {
                 Temperature = result;
                 _hasTemperatureReport = true;
-                RaiseEvent(nameof(OnTemperatureChangeAsync), OnTemperatureChangeAsync, oldTemperature);
-            }
+                return Temperature;
+            }, OnTemperatureChangeAsync);
         });
 
         map.LumiBleMiSpec(SENSOR_SIID, HUMIDITY_PIID, value =>
         {
-            var oldHumidity = Humidity;
+            if (!byte.TryParse(value.ToString(), out var result)) return;
 
-            if (byte.TryParse(value.ToString(), out var result))
+            SetAndRaise(nameof(OnHumidityChangeAsync), Humidity, () =>
             {
                 Humidity = result;
                 _hasHumidityReport = true;
-                RaiseEvent(nameof(OnHumidityChangeAsync), OnHumidityChangeAsync, oldHumidity);
-            }
+                return Humidity;
+            }, OnHumidityChangeAsync);
         });
     }
 
@@ -81,19 +81,19 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
     float IHumiditySensor.Humidity => Humidity;
 
     /// <summary>
-    /// Raised on every report, including unchanged values. The previous value is passed as an argument; the new value is in the property.
+    /// Raised on every report, including unchanged values
     /// </summary>
-    public event Func<float, Task> OnTemperatureChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<float>, Task> OnTemperatureChangeAsync = (_) => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report, including unchanged values. The previous value is passed as an argument; the new value is in the property.
+    /// Raised on every report, including unchanged values
     /// </summary>
-    public event Func<byte, Task> OnHumidityChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnHumidityChangeAsync = (_) => Task.CompletedTask;
 
     /// <summary>
-    /// Raised on every report, including unchanged values. The previous value is passed as an argument; the new value is in the property.
+    /// Raised on every report, including unchanged values
     /// </summary>
-    public event Func<byte, Task> OnBatteryPercentChangeAsync = (_) => Task.CompletedTask;
+    public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = (_) => Task.CompletedTask;
 
     public override string ToString()
     {

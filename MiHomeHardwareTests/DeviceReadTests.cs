@@ -41,26 +41,10 @@ public sealed class DeviceReadTests(HardwareFixture fixture)
     }
 
     [SkippableFact]
-    public void AqaraOppleFourButtonsWirelesSwitch_Reports_Plausible_Values()
-    {
-        var device = fixture.Find<AqaraOppleFourButtonsWirelesSwitch>();
-        Skip.If(device is null, "No AqaraOppleFourButtonsWirelesSwitch found on the configured gateways");
-        Check(device!);
-    }
-
-    [SkippableFact]
     public void AqaraOppleFourButtonsWirelessSwitch_Reports_Plausible_Values()
     {
         var device = fixture.Find<AqaraOppleFourButtonsWirelessSwitch>();
         Skip.If(device is null, "No AqaraOppleFourButtonsWirelessSwitch found on the configured gateways");
-        Check(device!);
-    }
-
-    [SkippableFact]
-    public void AqaraOppleTwoButtonsWirelesSwitch_Reports_Plausible_Values()
-    {
-        var device = fixture.Find<AqaraOppleTwoButtonsWirelesSwitch>();
-        Skip.If(device is null, "No AqaraOppleTwoButtonsWirelesSwitch found on the configured gateways");
         Check(device!);
     }
 

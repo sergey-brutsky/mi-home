@@ -19,29 +19,16 @@ namespace MiHomeLib.XiaomiGateway2;
 
 public partial class XiaomiGateway2
 {
-    /// <summary>
-    /// Returns when every sub-device has answered the read request, or has not after 3 attempts.
-    /// Sub-devices are reported through OnDeviceDiscoveredAsync as their answers arrive;
-    /// one that never answered appears later, with its next report or heartbeat.
-    /// Throws TimeoutException if the gateway does not answer within 10 seconds
-    /// </summary>
-    [Obsolete("Use DiscoverDevicesAsync. Synchronous methods will be removed in 4.0; from synchronous code call DiscoverDevicesAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void DiscoverDevices() => RunSync(DiscoverDevicesAsync);
 
     /// <summary>
     /// Completes when every sub-device has answered the read request, or has not after 3 attempts.
     /// Sub-devices are reported through OnDeviceDiscoveredAsync as their answers arrive;
     /// one that never answered appears later, with its next report or heartbeat.
-    /// Throws TimeoutException if the gateway does not answer within 10 seconds
+    /// Throws TimeoutException if the gateway does not answer within 10 seconds,
+    /// or OperationCanceledException when the token is canceled.
     /// </summary>
-    public Task DiscoverDevicesAsync() => DiscoverDevicesAsync(CancellationToken.None);
-
-    /// <summary>Discovers sub-devices, or stops waiting when the supplied token is canceled.</summary>
-    public async Task DiscoverDevicesAsync(CancellationToken cancellationToken)
+    /// <param name="cancellationToken">Token used to cancel discovery.</param>
+    public async Task DiscoverDevicesAsync(CancellationToken cancellationToken = default)
     {
         using var discoveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
         var acquired = false;
@@ -187,9 +174,9 @@ public partial class XiaomiGateway2
                     if (!_messages.TryDequeue(out message)) continue;
                     _messageBytes -= message.Bytes;
                 }
-                Task processing = null;
+                Task? processing = null;
                 MessageReception.Run(message.ReceivedAt, () => processing = HandleMessageAsync(message.Text));
-                await processing.ConfigureAwait(false);
+                await processing!.ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
@@ -217,7 +204,7 @@ public partial class XiaomiGateway2
 
             if (cmd.Type == Gateway2MessageType.WriteAck)
             {
-                using var acknowledgement = JsonDocument.Parse(cmd.Data);
+                using var acknowledgement = JsonDocument.Parse(cmd.Data!);
                 var data = acknowledgement.RootElement;
                 if (data.ValueKind != JsonValueKind.Object)
                     throw new JsonException($"Write acknowledgement for device '{cmd.Sid}' must contain an object.");
@@ -248,7 +235,7 @@ public partial class XiaomiGateway2
                     Sid = cmd.Sid;
 
                     // the gateway itself is read first, then its sub-devices
-                    List<string> sids = [cmd.Sid, .. JsonNode.Parse(cmd.Data).AsArray().Select(x => x.ToString())];
+                    List<string> sids = [cmd.Sid!, .. JsonNode.Parse(cmd.Data!)!.AsArray().Select(x => x!.ToString()!)];
                     readingDevices = ReadDevicesAsync(sids, discoveryCancellation?.Token ?? _lifetimeToken);
                 }
                 catch (Exception e)
@@ -265,7 +252,7 @@ public partial class XiaomiGateway2
             // State is applied synchronously. Gateway events and discovery subscribers may await
             // other reports, so their completion must not hold up the message queue.
             if (processing.IsCompleted)
-                await processing.ConfigureAwait(false);
+                await processing!.ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
         catch (JsonException e)
@@ -294,7 +281,7 @@ public partial class XiaomiGateway2
         catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
         finally
         {
-            if (cmd.Type == Gateway2MessageType.ReadAck) OnReadAnswered(cmd.Sid);
+            if (cmd.Type == Gateway2MessageType.ReadAck) OnReadAnswered(cmd.Sid!);
         }
     }
 
@@ -314,23 +301,23 @@ public partial class XiaomiGateway2
         }
 
         _lifetimeToken.ThrowIfCancellationRequested();
-        _devices.TryGet(cmd.Sid, out var device);
+        _devices.TryGet(cmd.Sid!, out var device);
         var discovered = device is null;
         if (discovered)
         {
-            if (!ProtocolDeviceRegistry.TryCreate(DeviceProtocol.XiaomiGateway2, cmd.Model, cmd.Sid,
+            if (!ProtocolDeviceRegistry.TryCreate(DeviceProtocol.XiaomiGateway2, cmd.Model, cmd.Sid!,
                 cmd.ShortId, _gatewayLoggerFactory, out device))
                 throw new InvalidOperationException($"No XiaomiGateway2 adapter is registered for model '{cmd.Model}'.");
             try
             {
                 device.MarkMessageReceived(MessageReception.UtcNow);
-                device.ParseData(cmd.Data);
+                device.ParseData(cmd.Data!);
                 if (device is IProtocolMappedGateway2ManageableDevice manageable)
                     manageable.SetGateway2Writer(this);
                 device.EventSink = RaiseDeviceEventAsync;
                 device.EventOwner = this;
                 device.MarkAdded(MessageReception.UtcNow);
-                _devices.Add(cmd.Sid, device, _lifetimeToken);
+                _devices.Add(cmd.Sid!, device, _lifetimeToken);
             }
             catch (Exception failure)
             {
@@ -340,8 +327,8 @@ public partial class XiaomiGateway2
         }
         else
         {
-            device.MarkMessageReceived(MessageReception.UtcNow);
-            device.ParseData(cmd.Data);
+            device!.MarkMessageReceived(MessageReception.UtcNow);
+            device.ParseData(cmd.Data!);
         }
         if (!discovered) return Task.CompletedTask;
         var handlers = OnDeviceDiscoveredAsync;
@@ -386,7 +373,8 @@ public partial class XiaomiGateway2
         }
 
         if (becameUnavailable)
-            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync, handler => handler(false),
+            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+                handler => handler(new ValueChange<bool>(true, false, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
     }
 
@@ -422,13 +410,14 @@ public partial class XiaomiGateway2
                 raiseAvailabilityEvent = Interlocked.CompareExchange(ref _gatewayAvailabilityState, 1, 0) == 0;
         }
         if (raiseAvailabilityEvent)
-            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync, handler => handler(true),
+            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+                handler => handler(new ValueChange<bool>(false, true, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
 
         // The heartbeat carries the token for write commands
         if (cmd.Token is not null) _messageTransport.Token = cmd.Token;
 
-        using var data = JsonDocument.Parse(cmd.Data);
+        using var data = JsonDocument.Parse(cmd.Data!);
         foreach (var property in data.RootElement.EnumerateObject())
         {
             var value = property.Value;
@@ -437,12 +426,12 @@ public partial class XiaomiGateway2
                 case "illumination" when value.TryGetInt32(out var illumination):
                     var oldIllumination = Illumination;
                     Illumination = illumination;
-                    _ = RaiseGatewayEvent(OnIlluminationChangeAsync, oldIllumination);
+                    _ = RaiseGatewayEvent(OnIlluminationChangeAsync, new ValueChange<int>(oldIllumination, illumination, MessageReception.UtcNow));
                     break;
                 case "rgb" when value.TryGetInt32(out var rgb):
                     var oldRgb = Rgb;
                     Rgb = rgb;
-                    _ = RaiseGatewayEvent(OnRgbChangeAsync, oldRgb);
+                    _ = RaiseGatewayEvent(OnRgbChangeAsync, new ValueChange<int>(oldRgb, rgb, MessageReception.UtcNow));
                     break;
                 case "proto_version":
                     ProtoVersion = value.GetString();

@@ -91,7 +91,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void ZigbeeReportCommand_Works()
+    public async Task ZigbeeReportCommand_Works()
     {
         // Arrange
         var eventRaised = false;
@@ -120,7 +120,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         RaiseZigbeeReportEvent(did, time, [("13.1.85", 1)]);
 
@@ -130,7 +130,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void ZigbeeReportCommandWithMiSpec_Works()
+    public async Task ZigbeeReportCommandWithMiSpec_Works()
     {
         // Arrange
         var eventRaised = false;
@@ -160,7 +160,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         RaiseZigbeeMiSpecReportEvent(did, time, [(3, 2, 42.2)]);
 
@@ -170,7 +170,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void ZigbeeHeartbeatCommand_Works()
+    public async Task ZigbeeHeartbeatCommand_Works()
     {
         // Arrange
         var voltageEventRaised = false;
@@ -199,14 +199,14 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
             sw.OnVoltageChangeAsync += value =>
             {
                 voltageEventRaised = true;
-                reportedVoltage = value;
+                reportedVoltage = value.Previous;
                 return Task.CompletedTask;
             };
 
             sw.OnBatteryPercentChangeAsync += value =>
             {
                 batteryEventRaised = true;
-                reportedBattery = value;
+                reportedBattery = value.Previous;
                 return Task.CompletedTask;
             };
 
@@ -214,7 +214,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         RaiseZigbeeHeartbeatEvent(did, time, [("8.0.2008", newVoltage), ("8.0.2001", newBatteryPerent)]);
 
@@ -229,7 +229,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void AsyncBleEventMethod_Works()
+    public async Task AsyncBleEventMethod_Works()
     {
         // Arrange
         var temperatureEventRaised = false;
@@ -250,7 +250,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
 
             var th = device as XiaomiBluetoothHygrothermograph2;
 
-            th.OnTemperatureChangeAsync += oldValue =>
+            th.OnTemperatureChangeAsync += change =>
             {
                 temperatureEventRaised = true;
                 receivedAt = th.LastMessageSourceTimeUtc;
@@ -261,7 +261,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
         };
 
         // Act
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         RaiseBleAsyncEvent(XiaomiBluetoothHygrothermograph2.PDID, did, mac, time, [(4100, "e500")]);
 
@@ -271,7 +271,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public void Message_From_Unsupported_Topic_Is_Not_Dispatched_To_Previous_Processor()
+    public async Task Message_From_Unsupported_Topic_Is_Not_Dispatched_To_Previous_Processor()
     {
         // Arrange
         var clicks = 0;
@@ -292,7 +292,7 @@ public class MqttGatewayMessageProcessingTests : MqttGatewayTestBase
             return Task.CompletedTask;
         };
 
-        Gateway.DiscoverDevices();
+        await Gateway.DiscoverDevicesAsync();
 
         RaiseZigbeeReportEvent(did, time, [("13.1.85", 1)]);
 

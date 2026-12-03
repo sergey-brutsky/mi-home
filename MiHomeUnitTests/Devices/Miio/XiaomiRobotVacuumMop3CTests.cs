@@ -21,17 +21,16 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
 
         SetupMiioInfo();
 
-        _miRobot = new XiaomiRobotVacuumMop3C(_miioTransport.Object);
+        // 4.0 defers the miIO.info request: the constructor no longer performs it.
+        _miRobot = Initialize(new XiaomiRobotVacuumMop3C(_miioTransport.Object));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Status_Snapshot_Reads_State_Battery_And_Settings_In_One_Request(bool isAsync)
+    [Fact]
+    public async Task Status_Snapshot_Reads_State_Battery_And_Settings_In_One_Request()
     {
         SetupGetProperties((2, 1, 5), (3, 1, 75), (2, 4, 1), (2, 8, 0), (4, 2, 8));
 
-        var result = await Call(isAsync, _miRobot.GetStatus, _miRobot.GetStatusAsync);
+        var result = await _miRobot.GetStatusAsync();
 
         result.Should().Be(new XiaomiRobotVacuumMop3C.DeviceStatus(XiaomiRobotVacuumMop3C.Status.Sweeping,
             75, XiaomiRobotVacuumMop3C.CleaningMode.SweepAndMop, XiaomiRobotVacuumMop3C.SweepType.Global, 8));
@@ -58,14 +57,14 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetBatteryPercent_Show_Return_Correct_Percentage()
+    public async Task GetBatteryPercent_Show_Return_Correct_Percentage()
     {
         // Arrange
         var expected = (ushort)(_fixture.Create<ushort>() % 100);
         SetupGetProperties((3,1, expected));
 
         // Act
-        var percentage = _miRobot.GetBatteryPercent();
+        var percentage = await _miRobot.GetBatteryPercentAsync();
 
         // Assert
         VerifyGetProperties(3, 1);
@@ -73,14 +72,14 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetStatus_Should_Return_Correct_Status()
+    public async Task GetStatus_Should_Return_Correct_Status()
     {
         // Arrange
         var expected = (ushort)(_fixture.Create<ushort>() % 9);
         SetupGetProperties((2, 1, expected));
 
         // Act
-        var status = (ushort)_miRobot.GetState();
+        var status = (ushort)await _miRobot.GetStateAsync();
 
         // Assert
         VerifyGetProperties(2, 1);
@@ -88,28 +87,28 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void SetCleaningMode_Should_Work_As_Expected()
+    public async Task SetCleaningMode_Should_Work_As_Expected()
     {
         // Arrange
         var expected = XiaomiRobotVacuumMop3C.CleaningMode.SweepAndMop;
         SetupSetProperties();
 
         // Act
-        _miRobot.SetCleaningMode(expected);
+        await _miRobot.SetCleaningModeAsync(expected);
 
         // Assert
         VerifySetProperties(2, 4, (int)expected);
     }
 
     [Fact]
-    public void GetCleaningMode_Should_Return_Correct_Mode()
+    public async Task GetCleaningMode_Should_Return_Correct_Mode()
     {
         // Arrange
         var expected = (ushort)(_fixture.Create<ushort>() % 3);
         SetupGetProperties((2,4,expected));
 
         // Act
-        var cleaningMode = (ushort)_miRobot.GetCleaningMode();
+        var cleaningMode = (ushort)await _miRobot.GetCleaningModeAsync();
 
         // Assert
         VerifyGetProperties(2, 4);
@@ -117,28 +116,28 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void SetSweepType_Should_Work_As_Expected()
+    public async Task SetSweepType_Should_Work_As_Expected()
     {
         // Arrange
         var expected = XiaomiRobotVacuumMop3C.SweepType.Mop;
         SetupSetProperties();
 
         // Act
-        _miRobot.SetSweepType(expected);
+        await _miRobot.SetSweepTypeAsync(expected);
 
         // Assert
         VerifySetProperties(2, 8, (int)expected);
     }
 
     [Fact]
-    public void GetSweepType_Should_Return_Correct_SweepType()
+    public async Task GetSweepType_Should_Return_Correct_SweepType()
     {
         // Arrange
         var expected = (ushort)(_fixture.Create<ushort>() % 9);
         SetupGetProperties((2,8,expected));
 
         // Act
-        var sweepType = (ushort)_miRobot.GetSweepType();
+        var sweepType = (ushort)await _miRobot.GetSweepTypeAsync();
 
         // Assert
         VerifyGetProperties(2, 8);
@@ -146,94 +145,92 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void FindMe_Should_Work_As_Expected()
+    public async Task FindMe_Should_Work_As_Expected()
     {
         // Arrange
         SetupSetProperties();
 
         // Act
-        _miRobot.FindMe();
+        await _miRobot.FindMeAsync();
 
         // Assert
         VerifySetProperties(4, 1, null);
     }
 
     [Fact]
-    public void StartCleaning_Should_Work_As_Expected()
+    public async Task StartCleaning_Should_Work_As_Expected()
     {
         // Arrange
         var expected = XiaomiRobotVacuumMop3C.CleaningType.SweepAndMop;
         SetupCallAction();
 
         // Act
-        _miRobot.StartCleaning(expected);
+        await _miRobot.StartCleaningAsync(expected);
 
         // Assert
         VerifyCallAction(2, (int)expected);
     }
 
     [Fact]
-    public void StopCleaning_Should_Work_As_Expected()
+    public async Task StopCleaning_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _miRobot.StopCleaning();
+        await _miRobot.StopCleaningAsync();
 
         // Assert
         VerifyCallAction(2, 2);
     }
 
     [Fact]
-    public void GoHome_Should_Work_As_Expected()
+    public async Task GoHome_Should_Work_As_Expected()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        _miRobot.GoHome();
+        await _miRobot.GoHomeAsync();
 
         // Assert
         VerifyCallAction(3, 1);
     }
 
     [Fact]
-    public void SetVoiceLevel_With_Wrong_Input_Should_Throws_Exception()
+    public async Task SetVoiceLevel_With_Wrong_Input_Should_Throws_Exception()
     {
         // Arrange
         SetupCallAction();
 
         // Act
-        var call = _miRobot.Invoking(x => x.SetVoiceLevel(25));
-
         // Assert
-        call.Should().Throw<ArgumentOutOfRangeException>();
+        await _miRobot.Awaiting(x => x.SetVoiceLevelAsync(25)).Should().ThrowAsync<ArgumentOutOfRangeException>();
     }
 
     [Fact]
-    public void SetVoiceLevel_Should_Work_As_Expected()
+    public async Task SetVoiceLevel_Should_Work_As_Expected()
     {
         // Arrange
         ushort expected = 5;
         SetupSetProperties();
 
         // Act
-        _miRobot.SetVoiceLevel(expected);
+        await _miRobot.SetVoiceLevelAsync(expected);
 
         // Assert
         VerifySetProperties(4, 2, expected);
     }
 
     [Fact]
-    public void GetVoiceLevel_Should_Return_Correct_Level()
+    public async Task GetVoiceLevel_Should_Return_Correct_Level()
     {
         // Arrange
         var expected = (ushort)(_fixture.Create<ushort>() % 11);
         SetupGetProperties([(4, 2, expected)]);
 
         // Act
-        var voiceLevel = _miRobot.GetVoiceLevel();
+        var voiceLevel = await _miRobot.GetVoiceLevelAsync();
 
         // Assert
         VerifyGetProperties(4, 2);
@@ -241,13 +238,13 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetDndSettings_Should_Return_Correct_Settings()
+    public async Task GetDndSettings_Should_Return_Correct_Settings()
     {
         // Arrange
         SetupGetProperties((12, 7, new[] { 1, 23, 05, 08, 10 }));
 
         // Act
-        var settings = _miRobot.GetDndSettings();
+        var settings = await _miRobot.GetDndSettingsAsync();
 
         // Assert
         VerifyGetProperties(12, 7);
@@ -259,7 +256,7 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
     }
 
     [Fact]
-    public void GetConsumables_Should_Return_Correct_Data()
+    public async Task GetConsumables_Should_Return_Correct_Data()
     {
         // Arrange
         SetupGetProperties(
@@ -274,7 +271,7 @@ public class XiaomiRobotVacuumMop3CTests : MiioDeviceTestBase
         );
 
         // // Act
-        var consumablesInfo = _miRobot.GetConsumables();
+        var consumablesInfo = await _miRobot.GetConsumablesAsync();
 
         // // Assert
         VerifyGetProperties(2,(7,8),(7,9),(7,10),(7,11),(7,12),(7,13),(7,14),(7,15));

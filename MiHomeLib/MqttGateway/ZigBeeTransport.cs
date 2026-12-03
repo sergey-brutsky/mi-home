@@ -2,6 +2,7 @@ using MiHomeLib.Helpers;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiHomeLib.MqttGateway;
@@ -9,7 +10,7 @@ namespace MiHomeLib.MqttGateway;
 internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
 {
     private readonly IMqttTransport _mqttTransport = mqttTransport;
-    public Task SendConfirmedWriteCommandAsync(string did, string resName, int value)
+    public Task SendConfirmedWriteCommandAsync(string did, string resName, int value, CancellationToken cancellationToken = default)
     {
         if (_mqttTransport is not IMqttCommandTransport commands)
             throw new System.NotSupportedException("This MQTT transport does not support device write acknowledgements.");
@@ -18,7 +19,7 @@ internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
             Did = did,
             Params = [new() { ResName = resName, Value = value }]
         }, MiHomeJsonContext.Default.ZigbeeWriteCommand);
-        return commands.SendCommandAsync(message);
+        return commands.SendCommandAsync(message, cancellationToken);
     }
     public void SendWriteCommand(string did, string resName, int value)
     {
@@ -47,17 +48,17 @@ internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
     internal class ZigbeeWriteCommand
     {
         public string Cmd { get; } = "write";
-        public string Did { get; internal set; }
+        public string? Did { get; internal set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public List<ZigbeeWriteItem> Params { get; internal set; }
+        public List<ZigbeeWriteItem>? Params { get; internal set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("mi_spec")]
-        public List<ZigbeeMiSpecWriteItem> MiSpec { get; internal set; }
+        public List<ZigbeeMiSpecWriteItem>? MiSpec { get; internal set; }
 
         public class ZigbeeWriteItem
         {
             [JsonPropertyName("res_name")]
-            public string ResName { get; set; }
+            public string? ResName { get; set; }
             public int Value { get; set; }
         }
 

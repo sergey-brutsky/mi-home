@@ -41,7 +41,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     private const int RETRY_ID_STEP = 1_000_000;
     private const string HELLO_REQUEST = "21310020ffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 
-    private MiioPacket initialPacket = null;
+    private MiioPacket? initialPacket;
     // Ids of requests sent through RequestAsync. They start far from the small ids devices number their own messages with
     private int _requestId = 100_000;
     private int _gateway2RequestId;
@@ -66,7 +66,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     private uint _deviceStamp;
     private readonly System.Diagnostics.Stopwatch _sinceDeviceStamp = new();
     // A receive that outlived the wait of an earlier attempt; it is reused, so its datagram is not lost
-    private Task<UdpReceiveResult> _pendingReceive;
+    private Task<UdpReceiveResult>? _pendingReceive;
     internal uint? DeviceId => initialPacket?.DeviceId;
     public string Ip => _ip;
     public string Token => _token;
@@ -120,7 +120,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         var deadline = Task.Delay(receiveTimeout, timeoutCancellation.Token);
         var devices = new List<(string ip, string type, string serial, string token)>();
         var seen = new HashSet<(string, string, string, string)>();
-        Task<UdpReceiveResult> pendingReceive = null;
+        Task<UdpReceiveResult>? pendingReceive = null;
         try
         {
             while (true)
@@ -194,7 +194,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         return SendRequestAsync(UseGateway2RequestFormat ? FormatGateway2Request(request) : request.ToJsonString(), request, id, null, retryPolicy, cancellationToken);
     }
 
-    private async Task<string> SendRequestAsync(string msg, JsonObject request, int? requestId, int? attemptLimit,
+    private async Task<string> SendRequestAsync(string msg, JsonObject? request, int? requestId, int? attemptLimit,
         MiioRetryPolicy retryPolicy, CancellationToken cancellationToken)
     {
         using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
@@ -232,7 +232,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         }
     }
 
-    private async Task<string> ExchangeAsync(string msg, JsonObject request, int? requestId, int? attemptLimit,
+    private async Task<string> ExchangeAsync(string msg, JsonObject? request, int? requestId, int? attemptLimit,
         MiioRetryPolicy retryPolicy, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -250,7 +250,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             var attempts = 0;
             // A response that fails the checksum usually means a wrong token. It is kept to be reported
             // if no valid response arrives, so a single corrupted datagram does not fail the request.
-            Exception invalidResponse = null;
+            Exception? invalidResponse = null;
 
             while (GetUtcNow() < deadline && (!attemptLimit.HasValue || attempts < attemptLimit.Value))
             {
@@ -264,15 +264,15 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                     // The first attempt is sent as it is, only a repeated one gets a new id
                     if (attempts > 0)
                     {
-                        request["id"] = attemptId;
-                        text = UseGateway2RequestFormat ? FormatGateway2Request(request) : request.ToJsonString();
+                        request!["id"] = attemptId;
+                        text = UseGateway2RequestFormat ? FormatGateway2Request(request!) : request.ToJsonString();
                     }
                 }
 
                 if (attempts > 0)
                     MiHomeMetrics.RecordMiioRetry(method);
                 attempts++;
-                var bytes = initialPacket.BuildMessage(text, _cipher, CurrentDeviceStamp());
+                var bytes = initialPacket!.BuildMessage(text, _cipher, CurrentDeviceStamp());
                 await _udpClient.SendAsync(bytes, bytes.Length, _endpoint).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -359,7 +359,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     /// <summary>
     /// Returns the next datagram, or null if none arrives until the given time
     /// </summary>
-    private async Task<byte[]> ReceiveUntilAsync(DateTime until, CancellationToken cancellationToken)
+    private async Task<byte[]?> ReceiveUntilAsync(DateTime until, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -393,14 +393,6 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                 continue;
             }
         }
-    }
-
-    public string SendMessageRepeated(string msg, int times)
-    {
-        if (times < 1) throw new ArgumentOutOfRangeException(nameof(times));
-        var request = JsonNode.Parse(msg) as JsonObject;
-        var requestId = request?["id"] is JsonValue idValue && idValue.TryGetValue<int>(out var id) ? id : (int?)null;
-        return SendRequestAsync(msg, request, requestId, times, MiioRetryPolicy.SafeToRepeat, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     public void Dispose()

@@ -139,16 +139,16 @@ public sealed class MiotPropertyGenerator : IIncrementalGenerator
             var parser = wireType is null ? null : GetParser(wireType);
             return parser is null
                 ? null
-                : $"({property.ValueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => {parser}).ConfigureAwait(false)";
+                : $"({property.ValueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => {parser}, cancellationToken).ConfigureAwait(false)";
         }
 
         if (property.ValueType.SpecialType == SpecialType.System_String)
-            return $"await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => value).ConfigureAwait(false)";
+            return $"await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => value, cancellationToken).ConfigureAwait(false)";
 
         var valueParser = GetParser(property.ValueType);
         return valueParser is null
             ? null
-            : $"await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => {valueParser}).ConfigureAwait(false)";
+            : $"await ReadMiotValueAsync({property.Siid}, {property.Piid}, value => {valueParser}, cancellationToken).ConfigureAwait(false)";
     }
 
     private static string? GetParser(ITypeSymbol type)
@@ -174,23 +174,18 @@ public sealed class MiotPropertyGenerator : IIncrementalGenerator
         var typeName = property.ValueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var summary = EscapeXml(property.Summary ?? property.Name);
         source.Append("    /// <summary>").Append(summary).AppendLine("</summary>");
-        source.Append("    public ").Append(typeName).Append(" Get").Append(property.Name)
-            .Append("() => RunSync(Get").Append(property.Name).AppendLine("Async);");
-        source.Append("    /// <inheritdoc cref=\"Get").Append(property.Name).AppendLine("\"/>");
         source.Append("    public async global::System.Threading.Tasks.Task<").Append(typeName).Append("> Get")
-            .Append(property.Name).Append("Async() => ").Append(parseExpression).AppendLine(";");
+            .Append(property.Name).Append("Async(global::System.Threading.CancellationToken cancellationToken = default) => ")
+            .Append(parseExpression).AppendLine(";");
 
         if (!property.Writable) return;
 
         source.Append("    /// <summary>Sets ").Append(EscapeXml(property.Name)).AppendLine(" on the device.</summary>");
-        source.Append("    public void Set").Append(property.Name).Append('(').Append(typeName)
-            .Append(" value) => RunSync(() => Set").Append(property.Name).AppendLine("Async(value));");
-        source.Append("    /// <inheritdoc cref=\"Set").Append(property.Name).AppendLine("\"/>");
         source.Append("    public async global::System.Threading.Tasks.Task Set").Append(property.Name).Append("Async")
-            .Append('(').Append(typeName).AppendLine(" value)");
+            .Append('(').Append(typeName).AppendLine(" value, global::System.Threading.CancellationToken cancellationToken = default)");
         source.AppendLine("    {");
         source.Append("        await SetMiotPropertyAsync(").Append(property.Siid).Append(", ").Append(property.Piid)
-            .AppendLine(", value).ConfigureAwait(false);");
+            .AppendLine(", (object)value, cancellationToken).ConfigureAwait(false);");
         source.AppendLine("    }");
     }
 

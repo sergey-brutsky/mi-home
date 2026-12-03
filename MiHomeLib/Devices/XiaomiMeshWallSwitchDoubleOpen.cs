@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.Helpers;
@@ -36,10 +37,10 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
     private const int INDICATOR_SIID = 10;
     private const int INDICATOR_PIID = 1;
 
-    private IMqttTransport _mqttTransport;
+    private IMqttTransport? _mqttTransport;
 
     public override string DeviceId { get; }
-    public string Mac { get; private set; }
+    public string? Mac { get; private set; }
 
     /// <summary>Left channel state, updated when the gateway reports the property.</summary>
     public bool IsTurnedOnLeft { get; private set; }
@@ -47,11 +48,11 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
     /// <summary>Right channel state, updated when the gateway reports the property.</summary>
     public bool IsTurnedOnRight { get; private set; }
 
-    /// <summary>Raised on every left-channel state report; passes the previous state.</summary>
-    public event Func<bool, Task> OnStateChangeLeftAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every left-channel state report; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<bool>, Task> OnStateChangeLeftAsync = _ => Task.CompletedTask;
 
-    /// <summary>Raised on every right-channel state report; passes the previous state.</summary>
-    public event Func<bool, Task> OnStateChangeRightAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every right-channel state report; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<bool>, Task> OnStateChangeRightAsync = _ => Task.CompletedTask;
 
     /// <summary>Raised for the device-level click event.</summary>
     public event Func<Task> OnClickAsync = () => Task.CompletedTask;
@@ -65,8 +66,8 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
     /// <summary>Indicator light state, updated when the gateway reports the property.</summary>
     public bool IsIndicatorLightEnabled { get; private set; }
 
-    /// <summary>Raised on every indicator-light report; passes the previous state.</summary>
-    public event Func<bool, Task> OnIndicatorLightChangeAsync = _ => Task.CompletedTask;
+    /// <summary>Raised on every indicator-light report; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
+    public event Func<ValueChange<bool>, Task> OnIndicatorLightChangeAsync = _ => Task.CompletedTask;
 
     public XiaomiMeshWallSwitchDoubleOpen(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
@@ -107,94 +108,45 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
         Value25 = 2,
     }
 
-    [Obsolete("Use TurnOnLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnLeftAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOnLeft() => RunSync(TurnOnLeftAsync);
-    public Task TurnOnLeftAsync() => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, true);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOnLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
-    [Obsolete("Use TurnOffLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffLeftAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOffLeft() => RunSync(TurnOffLeftAsync);
-    public Task TurnOffLeftAsync() => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, false);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOffLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
-    [Obsolete("Use TurnOnRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOnRightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOnRight() => RunSync(TurnOnRightAsync);
-    public Task TurnOnRightAsync() => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, true);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOnRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
-    [Obsolete("Use TurnOffRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call TurnOffRightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void TurnOffRight() => RunSync(TurnOffRightAsync);
-    public Task TurnOffRightAsync() => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, false);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task TurnOffRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
-    [Obsolete("Use ToggleLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleLeftAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ToggleLeft() => RunSync(ToggleLeftAsync);
-    public Task ToggleLeftAsync() => SetChannelAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ToggleLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
-    [Obsolete("Use ToggleRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call ToggleRightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void ToggleRight() => RunSync(ToggleRightAsync);
-    public Task ToggleRightAsync() => SetChannelAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task ToggleRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
-    [Obsolete("Use SetModeLeftAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeLeftAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetModeLeft(WirelessMode mode) => RunSync(() => SetModeLeftAsync(mode));
-    public Task SetModeLeftAsync(WirelessMode mode) =>
-        SetChannelAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetModeLeftAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
+        SetChannelAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
-    [Obsolete("Use SetModeRightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetModeRightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetModeRight(WirelessMode mode) => RunSync(() => SetModeRightAsync(mode));
-    public Task SetModeRightAsync(WirelessMode mode) =>
-        SetChannelAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetModeRightAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
+        SetChannelAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
-    [Obsolete("Use SetIndicatorLightAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetIndicatorLightAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetIndicatorLight(bool enabled) => RunSync(() => SetIndicatorLightAsync(enabled));
-    public Task SetIndicatorLightAsync(bool enabled) =>
-        SetChannelAsync(INDICATOR_SIID, INDICATOR_PIID, enabled);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default) =>
+        SetChannelAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
 
-    [Obsolete("Use SetPowerChangeValueAsync. Synchronous methods will be removed in 4.0; from synchronous code call SetPowerChangeValueAsync().GetAwaiter().GetResult()"
-#if NET
-        , DiagnosticId = global::MiHomeLib.Helpers.SyncApiObsolete.DiagnosticId, UrlFormat = global::MiHomeLib.Helpers.SyncApiObsolete.UrlFormat
-#endif
-    )]
-    public void SetPowerChangeValue(PowerChangeValue value) => RunSync(() => SetPowerChangeValueAsync(value));
-    public Task SetPowerChangeValueAsync(PowerChangeValue value) =>
-        SetChannelAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value);
+    /// <remarks>The token is checked before the command is sent.</remarks>
+    public Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default) =>
+        SetChannelAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
 
-    private Task SetChannelAsync(int siid, int piid, object value)
+    private Task SetChannelAsync(int siid, int piid, object value, CancellationToken cancellationToken)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_mqttTransport is null)
                 throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
 

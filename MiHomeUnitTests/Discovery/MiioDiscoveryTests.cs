@@ -29,18 +29,14 @@ public class MiioDiscoveryTests
         MiioDevice.GetDeviceIdByIp("127.0.0.1", [("127.0.0.1", type, serial, "token")]).Should().Be(expected);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Discovery_Sends_Hello_And_Returns_Responding_Device_Metadata(bool isAsync)
+    [Fact]
+    public async Task Discovery_Sends_Hello_And_Returns_Responding_Device_Metadata()
     {
         using var device = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         const string hello = "21310020000000000404a850002e58735d3a2f018c90097a850558c35c953b77";
         var packet = new MiioTransport.MiioPacket(hello);
         var destination = (IPEndPoint)device.Client.LocalEndPoint;
-        var discover = isAsync
-            ? MiioTransport.SendDiscoverMessageAsync(destination, TimeSpan.FromMilliseconds(500))
-            : Task.Run(() => MiioTransport.SendDiscoverMessage(destination, 500));
+        var discover = MiioTransport.SendDiscoverMessageAsync(destination, TimeSpan.FromMilliseconds(500));
         var request = await device.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
         request.Buffer.ToHex().Should().Be("21310020ffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         await device.SendAsync(new byte[] { 0, 1, 2 }, 3, request.RemoteEndPoint);
@@ -93,10 +89,11 @@ public class MiioDiscoveryTests
     }
 
     [Fact]
-    public void Discovery_Without_Responses_Returns_Empty_List()
+    public async Task Discovery_Without_Responses_Returns_Empty_List()
     {
         using var silent = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        MiioTransport.SendDiscoverMessage((IPEndPoint)silent.Client.LocalEndPoint, 30).Should().BeEmpty();
+        (await MiioTransport.SendDiscoverMessageAsync(
+            (IPEndPoint)silent.Client.LocalEndPoint, TimeSpan.FromMilliseconds(30))).Should().BeEmpty();
     }
 
     [Fact]

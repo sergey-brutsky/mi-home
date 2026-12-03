@@ -39,7 +39,7 @@ public sealed class Gateway2AvailabilityTests : Gateway2TestBase
         var changes = new ConcurrentQueue<bool>();
         device.OnAvailabilityChangedAsync += available =>
         {
-            changes.Enqueue(available);
+            changes.Enqueue(available.Current);
             return Task.CompletedTask;
         };
         var now = DateTime.UtcNow.AddHours(3).AddSeconds(1);
@@ -55,9 +55,14 @@ public sealed class Gateway2AvailabilityTests : Gateway2TestBase
         await WaitForMessageAsync(() => device.IsAvailable && changes.Count == 2);
 
         changes.Should().Equal(false, true);
-        deviceEvents.Should().Contain(deviceEvent =>
-            deviceEvent.EventName == nameof(GatewaySubDeviceBase.OnAvailabilityChangedAsync) &&
-            deviceEvent.Arguments.SequenceEqual(new object[] { true }));
+        var availabilityChanges = deviceEvents
+            .Where(deviceEvent => deviceEvent.EventName == nameof(GatewaySubDeviceBase.OnAvailabilityChangedAsync))
+            .Select(deviceEvent => deviceEvent.Arguments.Should().ContainSingle().Which)
+            .OfType<ValueChange<bool>>()
+            .ToArray();
+        availabilityChanges.Should().HaveCount(2);
+        availabilityChanges[0].Should().Be(new ValueChange<bool>(true, false, availabilityChanges[0].TimestampUtc));
+        availabilityChanges[1].Should().Be(new ValueChange<bool>(false, true, availabilityChanges[1].TimestampUtc));
     }
 
     [Fact]
@@ -120,7 +125,7 @@ public sealed class MqttAvailabilityTests : MqttGatewayTestBase
         var changed = new ConcurrentQueue<bool>();
         device.OnAvailabilityChangedAsync += available =>
         {
-            changed.Enqueue(available);
+            changed.Enqueue(available.Current);
             return Task.CompletedTask;
         };
         var now = DateTime.UtcNow.AddHours(3).AddSeconds(1);
@@ -155,7 +160,7 @@ public sealed class Gateway2GatewayAvailabilityTests : Gateway2TestBase
         var changes = new ConcurrentQueue<bool>();
         _gateway.OnAvailabilityChangedAsync += available =>
         {
-            changes.Enqueue(available);
+            changes.Enqueue(available.Current);
             return Task.CompletedTask;
         };
 

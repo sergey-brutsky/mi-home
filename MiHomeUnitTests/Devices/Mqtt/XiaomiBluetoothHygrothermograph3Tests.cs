@@ -1,9 +1,11 @@
+using System;
 using MiHomeLib.Protocols;
 using Xunit;
 using AutoFixture;
 using FluentAssertions;
 using System.Threading.Tasks;
 using MiHomeLib.Devices;
+using MiHomeLib.Helpers;
 using System.Text.Json.Nodes;
 
 namespace MiHomeUnitTests.Devices.Mqtt;
@@ -19,40 +21,52 @@ public class XiaomiBluetoothHygrothermograph3Tests : ProtocolDeviceTestBase
     [Fact]
     public void Check_OnTemperatureChange_Event()
     {
-        float? oldValue = null;
+        ValueChange<float>? change = null;
         _th.ParseData(Property(3, 1001, 28.1f));
-        _th.OnTemperatureChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        _th.OnTemperatureChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _th.ParseData(Property(3, 1001, 28.79f));
+        MessageReception.Run(receivedAt, () => _th.ParseData(Property(3, 1001, 28.79f)));
 
-        oldValue.Should().Be(28.1f);
         _th.Temperature.Should().Be(28.79f);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(28.1f);
+        change.Value.Current.Should().Be(28.79f);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
     public void Check_OnHumidityChange_Event()
     {
-        byte? oldValue = null;
+        ValueChange<byte>? change = null;
         _th.ParseData(Property(3, 1002, 66));
-        _th.OnHumidityChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        _th.OnHumidityChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _th.ParseData(Property(3, 1002, (byte)55));
+        MessageReception.Run(receivedAt, () => _th.ParseData(Property(3, 1002, (byte)55)));
 
-        oldValue.Should().Be(66);
         _th.Humidity.Should().Be(55);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(66);
+        change.Value.Current.Should().Be(55);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Fact]
     public void Check_OnBatteryPercentChange_Event()
     {
-        byte? oldValue = null;
+        ValueChange<byte>? change = null;
         _th.ParseData(Property(2, 1003, 20));
-        _th.OnBatteryPercentChangeAsync += x => { oldValue = x; return Task.CompletedTask; };
+        _th.OnBatteryPercentChangeAsync += x => { change = x; return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
 
-        _th.ParseData(Property(2, 1003, (byte)10));
+        MessageReception.Run(receivedAt, () => _th.ParseData(Property(2, 1003, (byte)10)));
 
-        oldValue.Should().Be(20);
         _th.BatteryPercent.Should().Be(10);
+        change.Should().NotBeNull();
+        change.Value.Previous.Should().Be(20);
+        change.Value.Current.Should().Be(10);
+        change.Value.TimestampUtc.Should().Be(receivedAt);
     }
 
     [Theory]
@@ -105,12 +119,20 @@ public class XiaomiBluetoothHygrothermograph3Tests : ProtocolDeviceTestBase
     public void String_Values_Are_Parsed_And_Repeated_Reports_Pass_Previous_Value(int siid, int piid, string value, float expected)
     {
         var previous = new System.Collections.Generic.List<float>();
-        if (piid == 1001) _th.OnTemperatureChangeAsync += old => { _th.Temperature.Should().Be(expected); previous.Add(old); return Task.CompletedTask; };
-        else if (piid == 1002) _th.OnHumidityChangeAsync += old => { _th.Humidity.Should().Be((byte)expected); previous.Add(old); return Task.CompletedTask; };
-        else _th.OnBatteryPercentChangeAsync += old => { _th.BatteryPercent.Should().Be((byte)expected); previous.Add(old); return Task.CompletedTask; };
-        _th.ParseData(Property(siid, piid, value));
-        _th.ParseData(Property(siid, piid, value));
+        var current = new System.Collections.Generic.List<float>();
+        var timestamps = new System.Collections.Generic.List<DateTime>();
+        if (piid == 1001) _th.OnTemperatureChangeAsync += change => { _th.Temperature.Should().Be(expected); previous.Add(change.Previous); current.Add(change.Current); timestamps.Add(change.TimestampUtc); return Task.CompletedTask; };
+        else if (piid == 1002) _th.OnHumidityChangeAsync += change => { _th.Humidity.Should().Be((byte)expected); previous.Add(change.Previous); current.Add(change.Current); timestamps.Add(change.TimestampUtc); return Task.CompletedTask; };
+        else _th.OnBatteryPercentChangeAsync += change => { _th.BatteryPercent.Should().Be((byte)expected); previous.Add(change.Previous); current.Add(change.Current); timestamps.Add(change.TimestampUtc); return Task.CompletedTask; };
+        var receivedAt = new DateTime(2026, 11, 28, 12, 34, 56, DateTimeKind.Utc);
+        MessageReception.Run(receivedAt, () =>
+        {
+            _th.ParseData(Property(siid, piid, value));
+            _th.ParseData(Property(siid, piid, value));
+        });
         previous.Should().Equal(0, expected);
+        current.Should().Equal(expected, expected);
+        timestamps.Should().Equal(receivedAt, receivedAt);
     }
 
     [Theory]
