@@ -108,52 +108,42 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
 
 
     /// <inheritdoc cref="ChannelLeftPowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelLeftPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, true, cancellationToken);
 
     /// <inheritdoc cref="ChannelLeftPowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelLeftPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, false, cancellationToken);
 
     /// <inheritdoc cref="ChannelRightPowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelRightPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, true, cancellationToken);
 
     /// <inheritdoc cref="ChannelRightPowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelRightPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, false, cancellationToken);
 
 
     /// <inheritdoc cref="SetWirelessModeAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetWirelessModeAsync(Button button, bool wireless, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetWirelessModeAsync(Button button, bool wireless, CancellationToken cancellationToken = default)
     {
-        try
+        var resource = button switch
         {
-            var resource = button switch
-            {
-                Button.Left => LEFT_WIRELESS_RES_NAME,
-                Button.Right => RIGHT_WIRELESS_RES_NAME,
-                _ => throw new ArgumentException("Wireless mode is set for the left or the right button", nameof(button)),
-            };
+            Button.Left => LEFT_WIRELESS_RES_NAME,
+            Button.Right => RIGHT_WIRELESS_RES_NAME,
+            _ => throw new ArgumentException("Wireless mode is set for the left or the right button", nameof(button)),
+        };
 
-            SendMqttWriteCommand(resource, wireless ? 1 : 0, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendMqttWriteCommandAsync(resource, wireless ? 1 : 0, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetLedAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetLedAsync(bool enabled, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetLedAsync(bool enabled, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendMqttWriteCommand(LED_RES_NAME, enabled ? 1 : 0, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendMqttWriteCommandAsync(LED_RES_NAME, enabled ? 1 : 0, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SetChannelAsync(Button button, bool on, CancellationToken cancellationToken)
@@ -166,10 +156,11 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
             return;
         }
 
-        SendMqttWriteCommand(button == Button.Left ? LEFT_CHANNEL_RES_NAME : RIGHT_CHANNEL_RES_NAME, on ? 1 : 0, cancellationToken);
+        await SendMqttWriteCommandAsync(button == Button.Left ? LEFT_CHANNEL_RES_NAME : RIGHT_CHANNEL_RES_NAME, on ? 1 : 0,
+            cancellationToken).ConfigureAwait(false);
     }
 
-    private void SendMqttWriteCommand(string resource, int value, CancellationToken cancellationToken)
+    private async Task SendMqttWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
@@ -177,7 +168,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
                 ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
                 : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
 
-        _zigBeeTransport.SendWriteCommand(DeviceId, resource, value);
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     // The gateway may answer with "on"/"off" or with 1/0

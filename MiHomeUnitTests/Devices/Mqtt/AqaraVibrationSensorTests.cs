@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeLib.Protocols;
 using System;
 using System.Collections.Generic;
@@ -86,8 +87,8 @@ public class AqaraVibrationSensorTests : MqttDeviceTestBase
 
         sensor.SetSensitivityAsync(state);
 
-        _mqttTransport.Verify(x => x.SendMessage(
-            $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}"), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(
+            $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}", It.IsAny<CancellationToken>()), Times.Once);
     }
     [Theory]
     [InlineData(AqaraVibrationSensor.SensitivityState.Low, 21)]
@@ -99,7 +100,7 @@ public class AqaraVibrationSensorTests : MqttDeviceTestBase
 
         await sensor.SetSensitivityAsync(state);
 
-        _mqttTransport.Verify(x => x.SendMessage(
-            $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}"), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(
+            $"{{\"cmd\":\"write\",\"did\":\"{sensor.DeviceId}\",\"params\":[{{\"res_name\":\"14.1.85\",\"value\":{value}}}]}}", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

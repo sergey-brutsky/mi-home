@@ -6,6 +6,8 @@ using MiHomeLib.MqttGateway;
 using MiHomeLib.MqttGateway.Discovery;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace MiHomeBenchmarks;
 
@@ -59,16 +61,19 @@ public class MqttMessageBenchmarks
 
     private sealed class FixedDiscoverer(List<ZigBeeDeviceInfo> devices) : IDevicesDiscoverer
     {
-        public List<BleDeviceInfo> DiscoverBleDevices() => [];
-        public List<MeshDeviceInfo> DiscoverMeshDevices() => [];
-        public List<ZigBeeDeviceInfo> DiscoverZigBeeDevices() => devices;
+        public Task<List<BleDeviceInfo>> DiscoverBleDevicesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new List<BleDeviceInfo>());
+        public Task<List<MeshDeviceInfo>> DiscoverMeshDevicesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new List<MeshDeviceInfo>());
+        public Task<List<ZigBeeDeviceInfo>> DiscoverZigBeeDevicesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(devices);
     }
 
     private sealed class FakeMqttTransport : IMqttTransport
     {
         public event Action<string, string> OnMessageReceived;
-        public void SendMessage(string message) { }
-        public void Publish(string topic, string message) { }
+        public Task SendMessageAsync(string message, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task PublishAsync(string topic, string message, CancellationToken cancellationToken) => Task.CompletedTask;
         public void Raise(string topic, string message) => OnMessageReceived?.Invoke(topic, message);
         public void Dispose() { }
     }

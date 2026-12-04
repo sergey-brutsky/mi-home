@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeLib.Protocols;
 using AutoFixture;
 using Xunit;
@@ -89,7 +90,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await relay.PowerOffAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
     [Theory]
     [InlineData(AqaraT1WithNeutral.RelayState.Off, 1)]
@@ -106,7 +107,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await plug.ToggleStateAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -123,7 +124,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await plug.SetPowerMemoryStateAsync(state);
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -140,7 +141,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await plug.SetPowerModeAsync(mode);
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -156,7 +157,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await plug.SetPowerOverloadThresholdAsync(value);
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -219,7 +220,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     public async Task Toggle_Unknown_State_Does_Not_Send_Command()
     {
         await CreateRelay("relay").ToggleStateAsync();
-        _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
@@ -228,7 +229,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     public async Task Overload_Threshold_Boundaries_Are_Accepted(int threshold)
     {
         await CreateRelay("relay").SetPowerOverloadThresholdAsync(threshold);
-        _mqttTransport.Verify(x => x.SendMessage(It.Is<string>(s => s.Contains("\"value\":" + threshold))), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("\"value\":" + threshold)), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -239,7 +240,7 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         var relay = CreateRelay("relay");
         Func<Task> act = () => relay.SetPowerOverloadThresholdAsync(threshold);
         await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
-        _mqttTransport.Verify(x => x.SendMessage(It.IsAny<string>()), Times.Never);
+        _mqttTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -281,6 +282,6 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
         await relay.PowerOnAsync();
 
         // Assert
-        _mqttTransport.Verify(x => x.SendMessage(cmd), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

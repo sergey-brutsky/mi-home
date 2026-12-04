@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -42,9 +43,9 @@ public class MqttConnectionEventsTests : MqttDeviceTestBase
 
         lostCount.Should().Be(1);
         restoredCount.Should().Be(1);
-        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverZigBeeDevices(), Times.Never);
-        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverBleDevices(), Times.Never);
-        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverMeshDevices(), Times.Never);
+        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _devicesDiscoverer.Verify(discoverer => discoverer.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()), Times.Never);
         Gateway.Dispose();
         events.VerifyRemove(transport => transport.ConnectionLost -= It.IsAny<Action>(), Times.Once);
         events.VerifyRemove(transport => transport.ConnectionRestored -= It.IsAny<Action>(), Times.Once);

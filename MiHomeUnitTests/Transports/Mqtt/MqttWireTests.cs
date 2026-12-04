@@ -156,7 +156,7 @@ public class MqttWireTests
             if (index % 3 == 0) session.Transport.Dispose();
             else
             {
-                try { session.Transport.Publish("test", "value"); }
+                try { await session.Transport.PublishAsync("test", "value", CancellationToken.None); }
                 catch (ObjectDisposedException) { }
             }
         }).ToArray();
@@ -180,6 +180,58 @@ public class MqttWireTests
         session.Logs.TakeErrors().Where(error => error is not IOException).Should().BeEmpty();
     }
 
+    [Fact(Timeout = 30_000)]
+    public async Task Stalled_Write_Times_Out_And_Reports_The_Connection_Loss()
+    {
+        using var session = await Session.Open(operationTimeout: TimeSpan.FromMilliseconds(500));
+        session.PausePublishWrites();
+
+        Func<Task> publish = () => session.Transport.PublishAsync("test", "value", CancellationToken.None);
+        await publish.Should().ThrowAsync<TimeoutException>()
+            .WithMessage("Timed out while attempting to send an MQTT packet.");
+        await session.WaitForConnectionFailure();
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task Send_Waiting_Behind_A_Stalled_Write_Fails_When_The_Transport_Is_Disposed()
+    {
+        using var session = await Session.Open(operationTimeout: TimeSpan.FromSeconds(2));
+        var (started, _) = session.PausePublishWrites();
+        var stalled = session.Transport.PublishAsync("test", "first", CancellationToken.None);
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
+        var waiting = session.Transport.PublishAsync("test", "value", CancellationToken.None);
+        waiting.IsCompleted.Should().BeFalse("the second send waits for the stalled write");
+
+        await Task.Run(session.Transport.Dispose).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Func<Task> waitingSend = () => waiting.WaitAsync(TimeSpan.FromSeconds(5));
+        await waitingSend.Should().ThrowAsync<ObjectDisposedException>();
+        Func<Task> stalledSend = () => stalled;
+        await stalledSend.Should().ThrowAsync<Exception>().WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task Dispose_During_A_Write_Sends_Disconnect_After_The_Whole_Packet()
+    {
+        using var session = await Session.Open();
+        var (started, resume) = session.PausePublishWrites();
+        const string payload = "in-flight payload";
+        var publish = session.Transport.PublishAsync("test", payload, CancellationToken.None);
+        await started.WaitAsync(TimeSpan.FromSeconds(5));
+        var disposing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = session.Transport.LifetimeToken.Register(() => disposing.TrySetResult());
+        var dispose = Task.Run(session.Transport.Dispose);
+        await disposing.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        resume();
+
+        var packet = await session.Read();
+        packet.header.Should().Be(0x30);
+        packet.body.Should().Equal(new byte[] { 0, 4 }.Concat(Encoding.UTF8.GetBytes("test" + payload)));
+        (await session.Read()).header.Should().Be(0xE0);
+        await publish.WaitAsync(TimeSpan.FromSeconds(5));
+        await dispose.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     [Fact]
     public async Task Parallel_Dispose_After_Receive_Failure_Is_Idempotent()
     {
@@ -188,8 +240,8 @@ public class MqttWireTests
         await session.WaitForConnectionFailure();
         session.Logs.TakeErrors().Should().ContainSingle().Which.Should().BeAssignableTo<IOException>();
         await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(session.Transport.Dispose)));
-        Action publish = () => session.Transport.Publish("test", "value");
-        publish.Should().Throw<ObjectDisposedException>();
+        Func<Task> publish = () => session.Transport.PublishAsync("test", "value", CancellationToken.None);
+        await publish.Should().ThrowAsync<ObjectDisposedException>();
     }
 
     [Fact]
@@ -293,11 +345,11 @@ public class MqttWireTests
     public async Task Outgoing_Publish_Uses_Default_And_Explicit_Topics()
     {
         using var session = await Session.Open();
-        session.Transport.SendMessage("one");
+        await session.Transport.SendMessageAsync("one", CancellationToken.None);
         var first = await session.Read();
         first.header.Should().Be(0x30);
         first.body.Should().Equal(new byte[] { 0, 5, 119, 114, 105, 116, 101, 111, 110, 101 });
-        session.Transport.Publish("other", "два");
+        await session.Transport.PublishAsync("other", "два", CancellationToken.None);
         var second = await session.Read();
         Encoding.UTF8.GetString(second.body, 2, second.body.Length - 2).Should().Be("otherдва");
         session.Logs.ThrowIfAnyErrors();
@@ -359,6 +411,19 @@ public class MqttWireTests
         public ErrorRecordingLoggerFactory Logs = new();
         private readonly TaskCompletionSource<bool> _connectionLost = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        public (Task Started, Action Resume) PausePublishWrites()
+        {
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Transport.BeforePacketWriteAsync = (header, cancellationToken) =>
+            {
+                if (header != 0x30) return Task.CompletedTask;
+                started.TrySetResult();
+                return resume.Task.WaitAsync(cancellationToken);
+            };
+            return (started.Task, () => resume.TrySetResult());
+        }
+
         public async Task WaitForConnectionFailure()
         {
             // A lost connection now schedules a retry. Dispose after observing the loss to stop it.
@@ -367,13 +432,15 @@ public class MqttWireTests
             await Transport.Completion.WaitAsync(TimeSpan.FromSeconds(3));
         }
 
-        public static async Task<Session> Open(bool fastKeepAlive = false, int maxPacketBytes = 1024 * 1024)
+        public static async Task<Session> Open(bool fastKeepAlive = false, int maxPacketBytes = 1024 * 1024,
+            TimeSpan? operationTimeout = null)
         {
             var session = new Session();
             using var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
             var accept = listener.AcceptTcpClientAsync();
             var create = ConnectAsync(() => new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, ["test"], "write", session.Logs,
+                operationTimeout: operationTimeout,
                 pingInterval: fastKeepAlive ? TimeSpan.FromMilliseconds(200) : null,
                 pingResponseTimeout: fastKeepAlive ? TimeSpan.FromMilliseconds(600) : null, maxPacketBytes: maxPacketBytes));
             session.Broker = await accept.WaitAsync(TimeSpan.FromSeconds(3));

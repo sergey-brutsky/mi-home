@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MiHomeLib.MqttGateway.Discovery;
 using Xunit;
@@ -16,9 +18,12 @@ public sealed class IntegrationCollection
 internal sealed class FixedDevicesDiscoverer(
     List<ZigBeeDeviceInfo> zigbeeDevices = null) : IDevicesDiscoverer
 {
-    public List<BleDeviceInfo> DiscoverBleDevices() => [];
-    public List<MeshDeviceInfo> DiscoverMeshDevices() => [];
-    public List<ZigBeeDeviceInfo> DiscoverZigBeeDevices() => zigbeeDevices ?? [];
+    public Task<List<BleDeviceInfo>> DiscoverBleDevicesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new List<BleDeviceInfo>());
+    public Task<List<MeshDeviceInfo>> DiscoverMeshDevicesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new List<MeshDeviceInfo>());
+    public Task<List<ZigBeeDeviceInfo>> DiscoverZigBeeDevicesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(zigbeeDevices ?? new List<ZigBeeDeviceInfo>());
 }
 
 internal sealed class ErrorRecordingLoggerFactory : ILoggerFactory

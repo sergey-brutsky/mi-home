@@ -35,7 +35,6 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     private readonly CancellationToken _lifetimeToken;
     private int _disposed;
     private readonly IPEndPoint _endpoint;
-    private const int MESSAGES_TIMEOUT_MS = 5000;
     private const int HELLO_LENGTH = 32;
     // Added to the request id of every repeated attempt: some devices ignore a request whose id they have already seen
     private const int RETRY_ID_STEP = 1_000_000;
@@ -101,12 +100,6 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             $"Make sure the device is powered on, reachable from this machine (the same network/subnet) " +
             $"and UDP port {_endpoint.Port} is not blocked by a firewall or VPN.");
 
-    public static List<(string ip, string type, string serial, string token)> SendDiscoverMessage(int port = 54321) =>
-        SendDiscoverMessage(new IPEndPoint(IPAddress.Broadcast, port), MESSAGES_TIMEOUT_MS);
-
-    internal static List<(string ip, string type, string serial, string token)> SendDiscoverMessage(IPEndPoint destination, int receiveTimeoutMs) =>
-        SendDiscoverMessageAsync(destination, TimeSpan.FromMilliseconds(receiveTimeoutMs)).GetAwaiter().GetResult();
-
     internal static async Task<List<(string ip, string type, string serial, string token)>> SendDiscoverMessageAsync(
         IPEndPoint destination, TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
     {
@@ -164,10 +157,6 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         }
         return devices;
     }
-
-    // Both sync and async callers use the same receive, so a datagram never goes to a receive nobody waits for.
-    // The awaits do not capture a context, so blocking on them is safe
-    public string SendMessage(string msg) => SendMessageAsync(msg).GetAwaiter().GetResult();
 
     public Task<string> SendMessageAsync(string msg)
     {

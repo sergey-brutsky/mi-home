@@ -179,7 +179,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
 
 
     /// <inheritdoc cref="PowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task PowerOnAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.On, cancellationToken);
 
     /// <summary>Sets power through Lumi MQTT and waits for a matching device write_ack. A timeout means the outcome is unknown.</summary>
@@ -195,51 +195,36 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
 
 
     /// <inheritdoc cref="PowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task PowerOffAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.Off, cancellationToken);
 
 
     /// <inheritdoc cref="ToggleStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ToggleStateAsync(CancellationToken cancellationToken = default) => SetStateAsync(State == PlugState.On ? PlugState.Off : PlugState.On, cancellationToken);
 
 
     /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendMqttWriteCommand(POWER_ON_STATE_RES_NAME, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendMqttWriteCommandAsync(POWER_ON_STATE_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetChargeProtectionAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetChargeProtectionAsync(ChargeProtect state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetChargeProtectionAsync(ChargeProtect state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendMqttWriteCommand(CHARGE_PROTECTION_RES_NAME, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendMqttWriteCommandAsync(CHARGE_PROTECTION_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetLedStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetLedStateAsync(LedState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetLedStateAsync(LedState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendMqttWriteCommand(LED_STATE_RES_NAME, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendMqttWriteCommandAsync(LED_STATE_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SetStateAsync(PlugState state, CancellationToken cancellationToken)
@@ -251,10 +236,10 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
             return;
         }
 
-        SendMqttWriteCommand(STATE_RES_NAME, (int)state, cancellationToken);
+        await SendMqttWriteCommandAsync(STATE_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
-    private void SendMqttWriteCommand(string resource, int value, CancellationToken cancellationToken)
+    private async Task SendMqttWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
@@ -262,7 +247,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
                 ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
                 : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
 
-        _zigBeeTransport.SendWriteCommand(DeviceId, resource, value);
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
 

@@ -21,7 +21,7 @@ internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
         }, MiHomeJsonContext.Default.ZigbeeWriteCommand);
         return commands.SendCommandAsync(message, cancellationToken);
     }
-    public void SendWriteCommand(string did, string resName, int value)
+    public Task SendWriteCommandAsync(string did, string resName, int value, CancellationToken cancellationToken)
     {
         var cmd = JsonSerializer.Serialize(new ZigbeeWriteCommand
         {
@@ -31,9 +31,9 @@ internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
             ]
         }, MiHomeJsonContext.Default.ZigbeeWriteCommand);
 
-        _mqttTransport.SendMessage(cmd);
+        return _mqttTransport.SendMessageAsync(cmd, cancellationToken);
     }
-    public void SendWriteCommand(string did, (int siid, int piid) res, int value)
+    public Task SendWriteCommandAsync(string did, (int siid, int piid) res, int value, CancellationToken cancellationToken)
     {
         var cmd = JsonSerializer.Serialize(new ZigbeeWriteCommand
         {
@@ -43,7 +43,7 @@ internal sealed class ZigBeeTransport(IMqttTransport mqttTransport)
             ]
         }, MiHomeJsonContext.Default.ZigbeeWriteCommand);
 
-        _mqttTransport.SendMessage(cmd);
+        return _mqttTransport.SendMessageAsync(cmd, cancellationToken);
     }
     internal class ZigbeeWriteCommand
     {

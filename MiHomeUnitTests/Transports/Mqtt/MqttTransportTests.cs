@@ -55,7 +55,8 @@ public class MqttTransportTests
         transport.OnMessageReceived += (_, message) =>
         {
             messages.Add(message);
-            transport.Publish("test", "reply-" + message);
+            // The subscriber callback is synchronous; keep the ring order of the previous sync API.
+            transport.PublishAsync("test", "reply-" + message, CancellationToken.None).GetAwaiter().GetResult();
             if (messages.Count == (rejectHandshake ? 1 : 2)) received.TrySetResult(true);
         };
         broker.Close();
@@ -145,7 +146,7 @@ public class MqttTransportTests
         await reconnected.GetStream().WriteAsync(new byte[] { 0x30, 5, 0, 1, (byte)'t', (byte)'o', (byte)'k' });
 
         (await received.Task.WaitAsync(TimeSpan.FromSeconds(3))).Should().Be("ok");
-        transport.Publish("test", "command");
+        await transport.PublishAsync("test", "command", CancellationToken.None);
         var written = await ReadPacket(reconnected.GetStream());
         System.Text.Encoding.UTF8.GetString(written).Should().EndWith("testcommand");
         lostCount.Should().Be(1);
@@ -265,7 +266,7 @@ public class MqttTransportTests
             ["test"], "write", logs);
         accepted.IsCompleted.Should().BeFalse();
 
-        var publish = Task.Run(() => transport.Publish("test", "value"));
+        var publish = Task.Run(() => transport.PublishAsync("test", "value", CancellationToken.None));
         using var broker = await accepted.WaitAsync(TimeSpan.FromSeconds(3));
         await CompleteHandshake(broker, 1);
         var written = await ReadPacket(broker.GetStream());
@@ -300,8 +301,8 @@ public class MqttTransportTests
         transport.Dispose();
         transport.Dispose();
         await transport.Completion.WaitAsync(TimeSpan.FromSeconds(3));
-        Action send = () => transport.SendMessage("test");
-        send.Should().Throw<ObjectDisposedException>();
+        Func<Task> send = () => transport.SendMessageAsync("test", CancellationToken.None);
+        await send.Should().ThrowAsync<ObjectDisposedException>();
     }
 
     [Fact]

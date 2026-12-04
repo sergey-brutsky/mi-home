@@ -121,9 +121,11 @@ public abstract class MiotGenericDevice : MiioDevice
                 $" Gateway: {_network?.Gateway}";
     }
 
-    private protected Task<string> GetMiotPropertyAsync(int siid, int piid, string? did = null, CancellationToken cancellationToken = default) =>
-        GetMiotPropertiesAsync([(siid, piid, did ?? $"{siid}-{piid}")], cancellationToken).ContinueWith(
-            task => task.GetAwaiter().GetResult()[0], cancellationToken, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    private protected async Task<string> GetMiotPropertyAsync(int siid, int piid, string? did = null, CancellationToken cancellationToken = default)
+    {
+        var properties = await GetMiotPropertiesAsync([(siid, piid, did ?? $"{siid}-{piid}")], cancellationToken).ConfigureAwait(false);
+        return properties[0];
+    }
 
     private protected async Task<T> ReadMiotValueAsync<T>(int siid, int piid, Func<string, T> parse, CancellationToken cancellationToken = default)
     {

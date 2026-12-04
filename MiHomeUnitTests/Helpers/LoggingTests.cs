@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeUnitTests.Devices.Mqtt;
 using MiHomeUnitTests.Infrastructure;
 using MiHomeLib.MqttGateway.Discovery;
@@ -26,9 +27,9 @@ public class LoggingTests : MqttDeviceTestBase
 {
     private MultimodeGateway CreateGateway(ILoggerFactory loggerFactory)
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([new ZigBeeDeviceInfo("switch-did", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL)]);
-        _devicesDiscoverer.Setup(x => x.DiscoverBleDevices()).Returns([]);
-        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices()).Returns([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([new ZigBeeDeviceInfo("switch-did", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL)]);
+        _devicesDiscoverer.Setup(x => x.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _miioTransport
             .Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("get_device_prop"))))
             .ReturnsAsync("{\"code\":0,\"result\":[3032,100,192,88]}");

@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeUnitTests.Devices.Mqtt;
 using MiHomeUnitTests.Infrastructure.Messages;
 using MiHomeLib.Devices;
@@ -37,9 +38,9 @@ public abstract class MqttGatewayTestBase : MqttDeviceTestBase
 
     protected MqttGatewayTestBase()
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([]);
-        _devicesDiscoverer.Setup(x => x.DiscoverBleDevices()).Returns([]);
-        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevices()).Returns([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _gw = new Mock<MqttGatewayBase>(_gwDid, _miioTransport.Object, _mqttTransport.Object,
             _devicesDiscoverer.Object, _loggerFactory) { CallBase = true };
 
@@ -71,8 +72,8 @@ public abstract class MqttGatewayTestBase : MqttDeviceTestBase
         }
 
         _devicesDiscoverer
-            .Setup(x => x.DiscoverZigBeeDevices())
-            .Returns(devices.Select(x => new ZigBeeDeviceInfo(x.did, x.model)).ToList());
+            .Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(devices.Select(x => new ZigBeeDeviceInfo(x.did, x.model)).ToList());
     }
     protected void SetupZigBeeMiSpecDevices(List<(string did, string model)> devices)
     {
@@ -91,14 +92,14 @@ public abstract class MqttGatewayTestBase : MqttDeviceTestBase
         }
 
         _devicesDiscoverer
-            .Setup(x => x.DiscoverZigBeeDevices())
-            .Returns(devices.Select(x => new ZigBeeDeviceInfo(x.did, x.model)).ToList());
+            .Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(devices.Select(x => new ZigBeeDeviceInfo(x.did, x.model)).ToList());
     }
     protected void SetupBleDevices(List<(string did, int pdid, string mac)> devices)
     {
         _devicesDiscoverer
-            .Setup(x => x.DiscoverBleDevices())
-            .Returns(devices.Select(x => new BleDeviceInfo(x.did, x.pdid, x.mac)).ToList());
+            .Setup(x => x.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(devices.Select(x => new BleDeviceInfo(x.did, x.pdid, x.mac)).ToList());
     }
     protected void RaiseZigbeeReportEvent(string did, double time, List<(string res, int value)> props)
     {

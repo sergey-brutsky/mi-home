@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeUnitTests.Devices.Mqtt;
 using Xunit;
 using FluentAssertions;
@@ -26,7 +27,7 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [Fact]
     public async Task Dispose_Unsubscribes_And_Disposes_Both_Transports()
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         await _gw.DiscoverDevicesAsync();
         _gw.Dispose();
         _mqttTransport.VerifyRemove(x => x.OnMessageReceived -= It.IsAny<Action<string, string>>(), Times.Once);
@@ -296,10 +297,10 @@ public class AqaraHubE1ChinaTests : MqttDeviceTestBase
     [Fact]
     public async Task Discovery_Only_Reads_Zigbee()
     {
-        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevices()).Returns([]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         await _gw.DiscoverDevicesAsync();
-        _devicesDiscoverer.Verify(x => x.DiscoverZigBeeDevices(), Times.Once);
-        _devicesDiscoverer.Verify(x => x.DiscoverBleDevices(), Times.Never);
-        _devicesDiscoverer.Verify(x => x.DiscoverMeshDevices(), Times.Never);
+        _devicesDiscoverer.Verify(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _devicesDiscoverer.Verify(x => x.DiscoverBleDevicesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _devicesDiscoverer.Verify(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -111,19 +111,14 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
         MapBattery(map);
     }
     /// <summary>Sets the detector sensitivity mode.</summary>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetSensitivityAsync(SensitivityState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetSensitivityAsync(SensitivityState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (_zigBeeTransport is null)
-                throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_zigBeeTransport is null)
+            throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
 
-            _zigBeeTransport.SendWriteCommand(DeviceId, SENSIVITY_RES_NAME, (int)state);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, SENSIVITY_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
 

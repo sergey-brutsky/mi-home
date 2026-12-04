@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.IO;
 using System.Linq;
@@ -105,8 +106,8 @@ public sealed class ProtocolFuzzTransportTests
     private sealed class FakeMqttTransport : IMqttTransport
     {
         public event Action<string, string> OnMessageReceived;
-        public void SendMessage(string message) { }
-        public void Publish(string topic, string message) { }
+        public Task SendMessageAsync(string message, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task PublishAsync(string topic, string message, CancellationToken cancellationToken) => Task.CompletedTask;
         public void Raise(string topic, string message) => OnMessageReceived?.Invoke(topic, message);
         public void Dispose() { }
     }

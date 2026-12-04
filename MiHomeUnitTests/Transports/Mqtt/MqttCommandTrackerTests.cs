@@ -17,9 +17,9 @@ public class MqttCommandTrackerTests
         var tracker = new MqttCommandTracker();
         var firstId = 0;
         var secondId = 0;
-        var first = tracker.SendAsync(Request, message => firstId = JsonNode.Parse(message)["id"].GetValue<int>(),
+        var first = tracker.SendAsync(Request, (message, _) => { firstId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromSeconds(2), CancellationToken.None);
-        var second = tracker.SendAsync(Request.Replace("4.1.85", "4.2.85"), message => secondId = JsonNode.Parse(message)["id"].GetValue<int>(),
+        var second = tracker.SendAsync(Request.Replace("4.1.85", "4.2.85"), (message, _) => { secondId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromSeconds(2), CancellationToken.None);
         void Ack(int id, string resource) => tracker.Receive($$"""{"cmd":"write_ack","id":{{id}},"did":"plug","params":[{"res_name":"{{resource}}","value":1}]}""");
         Ack(firstId, "4.2.85");
@@ -39,7 +39,7 @@ public class MqttCommandTrackerTests
     {
         var tracker = new MqttCommandTracker();
         var id = 0;
-        var command = tracker.SendAsync(Request, message => id = JsonNode.Parse(message)["id"].GetValue<int>(),
+        var command = tracker.SendAsync(Request, (message, _) => { id = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromSeconds(2), CancellationToken.None);
         void Receive(string action, int responseId, string did, int value, int error = 0) =>
             tracker.Receive($$"""{"cmd":"{{action}}","id":{{responseId}},"did":"{{did}}","params":[{"res_name":"4.1.85","value":{{value}},"error_code":{{error}}}],"results":[{"res_name":"4.1.85","value":{{value}},"error_code":{{error}}}]}""");
@@ -59,7 +59,7 @@ public class MqttCommandTrackerTests
     {
         var tracker = new MqttCommandTracker();
         var id = 0;
-        var command = tracker.SendAsync(Request, message => id = JsonNode.Parse(message)["id"].GetValue<int>(),
+        var command = tracker.SendAsync(Request, (message, _) => { id = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromSeconds(2), CancellationToken.None);
         if (disconnect) tracker.Disconnect();
         else tracker.Receive($$"""{"cmd":"write_rsp","id":{{id}},"did":"plug","results":[{"res_name":"4.1.85","error_code":-4003}]}""");
@@ -76,7 +76,7 @@ public class MqttCommandTrackerTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Func<Task> command = () => tracker.SendAsync(Request, _ => sent = true, TimeSpan.FromSeconds(2), cancellation.Token);
+        Func<Task> command = () => tracker.SendAsync(Request, (_, _) => { sent = true; return Task.CompletedTask; }, TimeSpan.FromSeconds(2), cancellation.Token);
 
         await command.Should().ThrowAsync<OperationCanceledException>();
         sent.Should().BeFalse();
@@ -87,7 +87,7 @@ public class MqttCommandTrackerTests
     {
         var tracker = new MqttCommandTracker();
         using var cancellation = new CancellationTokenSource();
-        var command = tracker.SendAsync(Request, _ => { }, TimeSpan.FromSeconds(30), cancellation.Token);
+        var command = tracker.SendAsync(Request, (_, _) => Task.CompletedTask, TimeSpan.FromSeconds(30), cancellation.Token);
         cancellation.Cancel();
 
         Func<Task> finish = () => command;
@@ -101,11 +101,11 @@ public class MqttCommandTrackerTests
         var tracker = new MqttCommandTracker();
         var sent = 0;
         var oldId = 0;
-        Func<Task> first = () => tracker.SendAsync(Request, message => { sent++; oldId = JsonNode.Parse(message)["id"].GetValue<int>(); },
+        Func<Task> first = () => tracker.SendAsync(Request, (message, _) => { sent++; oldId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromMilliseconds(30), CancellationToken.None);
         await first.Should().ThrowAsync<TimeoutException>().WithMessage("*unknown*");
         var newId = 0;
-        var next = tracker.SendAsync(Request, message => { sent++; newId = JsonNode.Parse(message)["id"].GetValue<int>(); },
+        var next = tracker.SendAsync(Request, (message, _) => { sent++; newId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
             TimeSpan.FromSeconds(2), CancellationToken.None);
         tracker.Receive($$"""{"cmd":"write_ack","id":{{oldId}},"did":"plug","params":[{"res_name":"4.1.85","value":1}]}""");
         next.IsCompleted.Should().BeFalse();

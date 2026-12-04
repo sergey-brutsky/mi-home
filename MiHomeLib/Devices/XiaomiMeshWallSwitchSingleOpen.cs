@@ -60,13 +60,14 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
         map.LumiMeshMiSpecEvent(CLICK_SIID, CLICK_EIID, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync));
     }
 
-    private void SetProperty(int siid, int piid, object value, CancellationToken cancellationToken)
+    private async Task SetPropertyAsync(int siid, int piid, object value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_mqttTransport is null)
             throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
-        _mqttTransport.Publish("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
-            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]), MiHomeJsonContext.Default.MeshCommand));
+        await _mqttTransport.PublishAsync("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
+            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]), MiHomeJsonContext.Default.MeshCommand),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public enum WirelessMode
@@ -112,80 +113,50 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
 
 
     /// <inheritdoc cref="TurnOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task TurnOnAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task TurnOnAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(SWITCH_SIID, ON_PIID, true, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(SWITCH_SIID, ON_PIID, true, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="TurnOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task TurnOffAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task TurnOffAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(SWITCH_SIID, ON_PIID, false, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(SWITCH_SIID, ON_PIID, false, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="ToggleAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task ToggleAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task ToggleAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetModeAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetModeAsync(WirelessMode mode, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetModeAsync(WirelessMode mode, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetIndicatorLightAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken).ConfigureAwait(false);
     }
 
 
     /// <inheritdoc cref="SetPowerChangeValueAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SetProperty(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SetPropertyAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken).ConfigureAwait(false);
     }
 
 

@@ -142,12 +142,12 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
 
 
 
-    private void SendWriteCommand(string resource, int value, CancellationToken cancellationToken)
+    private async Task SendWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_zigBeeTransport is null)
             throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
-        _zigBeeTransport.SendWriteCommand(DeviceId, resource, value);
+        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     private ChannelState StringToState(string state)
@@ -188,114 +188,74 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
 
 
     /// <inheritdoc cref="Channel1PowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel1PowerOnAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel1PowerOnAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(CHANNEL1_RES_NAME, 1, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(CHANNEL1_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Channel1PowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel1PowerOffAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel1PowerOffAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(CHANNEL1_RES_NAME, 0, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(CHANNEL1_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Channel1ToggleStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel1ToggleStateAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel1ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        try
+        switch (Channel1)
         {
-            switch (Channel1)
-            {
-                case ChannelState.Off:
-                    SendWriteCommand(CHANNEL1_RES_NAME, 1, cancellationToken);
-                    break;
-                case ChannelState.On:
-                    SendWriteCommand(CHANNEL1_RES_NAME, 0, cancellationToken);
-                    break;
-            };
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+            case ChannelState.Off:
+                await SendWriteCommandAsync(CHANNEL1_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
+                break;
+            case ChannelState.On:
+                await SendWriteCommandAsync(CHANNEL1_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
+                break;
+        };
     }
 
     /// <inheritdoc cref="Channel2PowerOnAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel2PowerOnAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel2PowerOnAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(CHANNEL2_RES_NAME, 1, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(CHANNEL2_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Channel2PowerOffAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel2PowerOffAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel2PowerOffAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(CHANNEL2_RES_NAME, 0, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(CHANNEL2_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Channel2ToggleStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task Channel2ToggleStateAsync(CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task Channel2ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        try
+        switch (Channel2)
         {
-            switch (Channel2)
-            {
-                case ChannelState.Off:
-                    SendWriteCommand(CHANNEL2_RES_NAME, 1, cancellationToken);
-                    break;
-                case ChannelState.On:
-                    SendWriteCommand(CHANNEL2_RES_NAME, 0, cancellationToken);
-                    break;
-            };
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+            case ChannelState.Off:
+                await SendWriteCommandAsync(CHANNEL2_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
+                break;
+            case ChannelState.On:
+                await SendWriteCommandAsync(CHANNEL2_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
+                break;
+        };
     }
 
     /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(POWER_MEMORY_RES_NAME, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(POWER_MEMORY_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="SetInterlockAsync"/>
-    /// <remarks>The token is checked before the command is sent.</remarks>
-    public Task SetInterlockAsync(InterlockState state, CancellationToken cancellationToken = default)
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    public async Task SetInterlockAsync(InterlockState state, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            SendWriteCommand(INTERLOCK_RES_NAME, (int)state, cancellationToken);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception) { return Task.FromException(exception); }
+        await SendWriteCommandAsync(INTERLOCK_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 }

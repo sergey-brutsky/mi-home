@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,7 +17,7 @@ public class SensitivityAsyncApiTests : MqttDeviceTestBase
         using var sensor = CreateLumiProtocolDevice<XiaomiHoneywellSmokeDetector>(XiaomiHoneywellSmokeDetector.LUMI_MQTT_MODEL);
         ((IProtocolMappedManageableDevice)sensor).SetMqttTransport(_mqttTransport.Object);
         await sensor.SetSensitivityAsync(XiaomiHoneywellSmokeDetector.SensitivityMode.LowSmoke);
-        _mqttTransport.Verify(x => x.SendMessage("{\"cmd\":\"write\",\"did\":\"" + sensor.DeviceId + "\",\"params\":[{\"res_name\":\"14.1.85\",\"value\":67239936}]}"), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync("{\"cmd\":\"write\",\"did\":\"" + sensor.DeviceId + "\",\"params\":[{\"res_name\":\"14.1.85\",\"value\":67239936}]}", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -25,7 +26,7 @@ public class SensitivityAsyncApiTests : MqttDeviceTestBase
         using var sensor = CreateLumiProtocolDevice<AqaraVibrationSensor>(AqaraVibrationSensor.LUMI_MQTT_MODEL);
         ((IProtocolMappedManageableDevice)sensor).SetMqttTransport(_mqttTransport.Object);
         await sensor.SetSensitivityAsync(AqaraVibrationSensor.SensitivityState.Low);
-        _mqttTransport.Verify(x => x.SendMessage("{\"cmd\":\"write\",\"did\":\"" + sensor.DeviceId + "\",\"params\":[{\"res_name\":\"14.1.85\",\"value\":21}]}"), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync("{\"cmd\":\"write\",\"did\":\"" + sensor.DeviceId + "\",\"params\":[{\"res_name\":\"14.1.85\",\"value\":21}]}", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Threading;
 using MiHomeLib.Protocols;
 using System;
 using System.Collections.Generic;
@@ -123,8 +124,8 @@ public class XiaomiMiSmartPowerPlugCNTests : MqttDeviceTestBase
         plug.PowerOnAsync();
         plug.PowerOffAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "4.1.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "4.1.85", 0)), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "4.1.85", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "4.1.85", 0), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -137,7 +138,7 @@ public class XiaomiMiSmartPowerPlugCNTests : MqttDeviceTestBase
 
         plug.ToggleStateAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "4.1.85", value)), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "4.1.85", value), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -149,9 +150,9 @@ public class XiaomiMiSmartPowerPlugCNTests : MqttDeviceTestBase
         plug.SetChargeProtectionAsync(XiaomiMiSmartPowerPlugCN.ChargeProtect.On);
         plug.SetLedStateAsync(XiaomiMiSmartPowerPlugCN.LedState.TurnOffAtNightTime);
 
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "8.0.2030", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "8.0.2031", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "8.0.2032", 0)), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "8.0.2030", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "8.0.2031", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "8.0.2032", 0), It.IsAny<CancellationToken>()), Times.Once);
     }
     [Fact]
     public async Task Check_PowerOn_And_PowerOff_Work_Async()
@@ -161,7 +162,7 @@ public class XiaomiMiSmartPowerPlugCNTests : MqttDeviceTestBase
         await plug.PowerOnAsync();
         await plug.PowerOffAsync();
 
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "4.1.85", 1)), Times.Once);
-        _mqttTransport.Verify(x => x.SendMessage(WriteCommand(plug.DeviceId, "4.1.85", 0)), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "4.1.85", 1), It.IsAny<CancellationToken>()), Times.Once);
+        _mqttTransport.Verify(x => x.SendMessageAsync(WriteCommand(plug.DeviceId, "4.1.85", 0), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

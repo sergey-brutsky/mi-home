@@ -43,6 +43,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         get { lock (_initializationLock) return _initializingDevices.Count; }
     }
     private TaskCompletionSource<Exception> _initializationFailure = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Exception? _initializationException;
     private int _initializingMessages;
     private int _initializingBytes;
     internal int MaxInitializationMessages { get; set; } = 256;
@@ -148,7 +149,10 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             Volatile.Write(ref _discoveryCancellation, discoveryCancellation);
             discoveryCancellation.Token.ThrowIfCancellationRequested();
             lock (_initializationLock)
+            {
                 _initializationFailure = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                _initializationException = null;
+            }
             // The subscription and the found devices are kept for the gateway lifetime, so a repeated
             // discovery neither doubles every incoming message nor fails on devices it already knows
             if (!_subscribed)
@@ -236,7 +240,9 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
                     if (_initializingMessages >= MaxInitializationMessages || bytes > MaxInitializationBytes - _initializingBytes)
                     {
                         MiHomeMetrics.RecordMessageDropped("Mqtt", "buffer_full");
-                        _initializationFailure.TrySetResult(new IOException("MQTT discovery buffer is full. Reports were lost; retry discovery."));
+                        var failure = new IOException("MQTT discovery buffer is full. Reports were lost; retry discovery.");
+                        _initializationException = failure;
+                        _initializationFailure.TrySetResult(failure);
                         foreach (var queue in _initializingDevices.Values) queue.Clear();
                         _initializingMessages = 0;
                         _initializingBytes = 0;
@@ -255,9 +261,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private protected virtual async Task DiscoverZigbeeDevices()
     {
         var cancellationToken = GetDiscoveryToken();
-        var zigbeeDeviceList = await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
-            ? asyncDiscoverer.DiscoverZigBeeDevicesAsync(cancellationToken)
-            : RunBlockingAsync(_devicesDiscoverer.DiscoverZigBeeDevices, cancellationToken)).ConfigureAwait(false);
+        var zigbeeDeviceList = await _devicesDiscoverer.DiscoverZigBeeDevicesAsync(cancellationToken).ConfigureAwait(false);
 
         if (zigbeeDeviceList.Count == 0)
         {
@@ -340,7 +344,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
     private void ThrowIfInitializationFailed()
     {
-        if (_initializationFailure.Task.IsCompleted) throw _initializationFailure.Task.Result;
+        // The failure is stored beside the completion source so reacting to it never blocks on a task.
+        if (Volatile.Read(ref _initializationException) is { } failure) throw failure;
     }
 
     // Caller holds _initializationLock.
@@ -351,11 +356,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         _initializingBytes = 0;
     }
 
-    // Custom synchronous discoverers run on the thread pool to keep the caller responsive.
     private CancellationToken GetDiscoveryToken() =>
         Volatile.Read(ref _discoveryCancellation)?.Token ?? _lifetimeToken;
-
-    private Task<T> RunBlockingAsync<T>(Func<T> read, CancellationToken cancellationToken) => Task.Run(read, cancellationToken);
 
     private async Task ReadInitialDevicePropertiesAsync(string did, string[] properties, Action<string, JsonNode> setProperty,
         CancellationToken cancellationToken)
@@ -442,9 +444,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private protected virtual async Task DiscoverBleDevices()
     {
         var cancellationToken = GetDiscoveryToken();
-        foreach (var device in await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
-            ? asyncDiscoverer.DiscoverBleDevicesAsync(cancellationToken)
-            : RunBlockingAsync(_devicesDiscoverer.DiscoverBleDevices, cancellationToken)).ConfigureAwait(false))
+        foreach (var device in await _devicesDiscoverer.DiscoverBleDevicesAsync(cancellationToken).ConfigureAwait(false))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsKnownDevice(device.Did)) continue;
@@ -470,9 +470,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private protected virtual async Task DiscoverMeshDevices()
     {
         var cancellationToken = GetDiscoveryToken();
-        foreach (var device in await (_devicesDiscoverer is IAsyncDevicesDiscoverer asyncDiscoverer
-            ? asyncDiscoverer.DiscoverMeshDevicesAsync(cancellationToken)
-            : RunBlockingAsync(_devicesDiscoverer.DiscoverMeshDevices, cancellationToken)).ConfigureAwait(false))
+        foreach (var device in await _devicesDiscoverer.DiscoverMeshDevicesAsync(cancellationToken).ConfigureAwait(false))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsKnownDevice(device.Did)) continue;

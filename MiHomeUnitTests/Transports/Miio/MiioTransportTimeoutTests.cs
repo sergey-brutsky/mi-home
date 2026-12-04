@@ -40,17 +40,6 @@ public class MiioTransportTimeoutTests : IDisposable
     }
 
     [Fact]
-    public void SendMessage_Throws_TimeoutException_When_Device_Does_Not_Respond()
-    {
-        // The concrete transport still has the internal sync helper used by legacy discovery;
-        // IMiioTransport.SendMessage was removed in 4.0.
-        var act = () => _transport.SendMessage("{}");
-
-        act.Should().Throw<TimeoutException>()
-            .WithMessage("*127.0.0.1*did not respond within*");
-    }
-
-    [Fact]
     public async Task SendMessageAsync_Times_Out_Again_On_Repeated_Call()
     {
         var act = () => _transport.SendMessageAsync("{}");
