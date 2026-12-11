@@ -28,6 +28,46 @@ namespace MiHomeUnitTests.Gateways.Mqtt;
 
 public class MqttGatewayCommandTests : MqttGatewayTestBase
 {
+    [Theory]
+    [InlineData(1012, XiaomiWirelessButtonBle.ClickArg.SingleClick)]
+    [InlineData(1013, XiaomiWirelessButtonBle.ClickArg.DoubleClick)]
+    [InlineData(1014, XiaomiWirelessButtonBle.ClickArg.LongPressClick)]
+    public async Task Xiaomi_Ble_Button_Receives_Miot_Click_And_Battery_Reports(
+        int miotEvent, XiaomiWirelessButtonBle.ClickArg expectedClick)
+    {
+        const string did = "blt.3.testbutton";
+        const string mac = "aabbccddeeff";
+        SetupBleDevices([(did, 9095, mac)]);
+        await Gateway.DiscoverDevicesAsync();
+
+        var button = Assert.IsType<XiaomiWirelessButtonBle>(Gateway.GetDeviceById<XiaomiWirelessButtonBle>(did));
+        Assert.Equal("lumi.remote.mcn001", button.Model);
+        Assert.Equal("ff:ee:dd:cc:bb:aa", button.Mac);
+        Assert.Null(button.LastClick);
+        Assert.Contains("Battery Percent: Unknown", button.ToString());
+        var clicks = new List<XiaomiWirelessButtonBle.ClickArg>();
+        var batteries = new List<ValueChange<byte>>();
+        button.OnClickAsync += click => { clicks.Add(click); return Task.CompletedTask; };
+        button.OnBatteryPercentChangeAsync += battery => { batteries.Add(battery); return Task.CompletedTask; };
+
+        _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
+            $$$"""{"id":1,"_to":128,"type":6,"method":"event_occured","params":{"did":"{{{did}}}","siid":3,"eiid":{{{miotEvent}}},"tid":185,"arguments":[]}}""");
+        _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
+            $$"""
+            {"method":"properties_changed","params":[
+                {"did":"{{did}}","siid":2,"piid":1003,"value":100},
+                {"did":"{{did}}","siid":2,"piid":1003,"value":101},
+                {"did":"{{did}}","siid":2,"piid":1003,"value":0}
+            ]}
+            """);
+
+        Assert.Equal(expectedClick, Assert.Single(clicks));
+        Assert.Equal(expectedClick, button.LastClick);
+        batteries.Select(change => (change.Previous, change.Current)).Should().Equal(((byte)0, (byte)100), ((byte)100, (byte)0));
+        Assert.Equal(0, button.BatteryPercent);
+        Assert.Contains("Battery Percent: 0%", button.ToString());
+    }
+
     [Fact]
     public async Task PropertiesChanged_Reaches_Miot_Ble_Device()
     {
