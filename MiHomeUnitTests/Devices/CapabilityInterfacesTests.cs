@@ -29,6 +29,7 @@ public class CapabilityInterfacesTests : MqttDeviceTestBase
                 typeof(XiaomiDoorWindowSensor2),
                 typeof(XiaomiSmartHumanBodySensor2),
                 typeof(XiaomiSmokeSensorGuard),
+                typeof(XiaomiWirelessButtonBle),
             ]).ToArray();
         var linkQualityDevices = lumiBatteryDevices.Concat(
         [
