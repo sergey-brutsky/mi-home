@@ -42,6 +42,7 @@ public class SupportedDevicesTests
         (DeviceProtocol.LumiMqtt, "lumi.remote.b1acn01", 0, typeof(AqaraWirelessMiniSwitchCN)),
         (DeviceProtocol.LumiMqtt, "lumi.remote.acn007", 0, typeof(AqaraWirelessMiniSwitchCN2)),
         (DeviceProtocol.LumiBle, "090615.remote.btsw1", 14523, typeof(PtxWirelessSwitchBle)),
+        (DeviceProtocol.LumiBle, "lumi.remote.mcn001", 9095, typeof(XiaomiWirelessButtonBle)),
         (DeviceProtocol.LumiBle, "miaomiaoce.sensor_ht", 1371, typeof(XiaomiBluetoothHygrothermograph2)),
         (DeviceProtocol.LumiBle, "miaomiaoce.sensor_ht.t9", 10290, typeof(XiaomiBluetoothHygrothermograph3)),
         (DeviceProtocol.LumiBle, "isa.magnet.dw2hl", 2443, typeof(XiaomiDoorWindowSensor2)),

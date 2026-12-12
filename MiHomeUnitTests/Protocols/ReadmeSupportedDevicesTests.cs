@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using MiHomeLib.Devices;
 using MiHomeLib.MiioDevices;
 using MiHomeLib.Protocols;
@@ -23,7 +24,7 @@ public sealed class ReadmeSupportedDevicesTests
         foreach (var deviceType in deviceTypes)
         {
             var marketModel = GetConstant(deviceType, "MARKET_MODEL");
-            var matches = rows.Where(row => row.Contains(marketModel, StringComparison.Ordinal)).ToArray();
+            var matches = rows.Where(row => ContainsMarketModel(row, marketModel)).ToArray();
             Assert.True(matches.Length == 1,
                 $"{deviceType.Name} ({marketModel}) must have exactly one README row; found {matches.Length}.");
 
@@ -44,7 +45,7 @@ public sealed class ReadmeSupportedDevicesTests
 
         var expectedMarketModels = deviceTypes.Select(type => GetConstant(type, "MARKET_MODEL")).ToArray();
         foreach (var row in rows)
-            Assert.True(expectedMarketModels.Any(model => row.Contains(model, StringComparison.Ordinal)),
+            Assert.True(expectedMarketModels.Any(model => ContainsMarketModel(row, model)),
                 $"README row has no matching supported device: {row}");
     }
 
@@ -74,6 +75,9 @@ public sealed class ReadmeSupportedDevicesTests
 
     private static bool HasProtocol((DeviceProtocol Protocol, string Model, int Pdid, Type Type)[] registrations,
         DeviceProtocol protocol) => registrations.Any(entry => entry.Protocol == protocol);
+
+    private static bool ContainsMarketModel(string row, string model) =>
+        Regex.IsMatch(row, $@"(?<![A-Za-z0-9]){Regex.Escape(model)}(?![A-Za-z0-9])");
 
     private static bool HasConstant(Type type, string name) => type.GetField(name, PublicStatic) is not null;
 

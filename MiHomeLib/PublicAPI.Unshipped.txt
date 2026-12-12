@@ -1,1 +1,17 @@
 #nullable enable
+MiHomeLib.Devices.XiaomiWirelessButtonBle
+MiHomeLib.Devices.XiaomiWirelessButtonBle.BatteryPercent.get -> byte
+MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg
+MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg.DoubleClick = 1013 -> MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg
+MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg.LongPressClick = 1014 -> MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg
+MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg.SingleClick = 1012 -> MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg
+MiHomeLib.Devices.XiaomiWirelessButtonBle.LastClick.get -> MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg?
+MiHomeLib.Devices.XiaomiWirelessButtonBle.Mac.get -> string?
+MiHomeLib.Devices.XiaomiWirelessButtonBle.OnBatteryPercentChangeAsync -> System.Func<MiHomeLib.Devices.ValueChange<byte>, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiWirelessButtonBle.OnClickAsync -> System.Func<MiHomeLib.Devices.XiaomiWirelessButtonBle.ClickArg, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.XiaomiWirelessButtonBle.XiaomiWirelessButtonBle(string! deviceId, Microsoft.Extensions.Logging.ILoggerFactory! loggerFactory) -> void
+const MiHomeLib.Devices.XiaomiWirelessButtonBle.MARKET_MODEL = "XMWXKG01LM" -> string!
+const MiHomeLib.Devices.XiaomiWirelessButtonBle.MODEL = "lumi.remote.mcn001" -> string!
+const MiHomeLib.Devices.XiaomiWirelessButtonBle.PDID = 9095 -> int
+override MiHomeLib.Devices.XiaomiWirelessButtonBle.DeviceId.get -> string!
+override MiHomeLib.Devices.XiaomiWirelessButtonBle.ToString() -> string!
