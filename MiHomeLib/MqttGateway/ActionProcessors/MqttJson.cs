@@ -20,6 +20,20 @@ internal static class MqttJson
     public static bool HasValue(JsonElement node) =>
         node.ValueKind is not JsonValueKind.Undefined and not JsonValueKind.Null;
 
+    public static string DeviceId(JsonElement item) => String(Object(item).GetProperty("did"));
+
+    public static JsonElement Parameters(JsonElement message) => Object(Object(message).GetProperty("params"));
+
+    public static JsonElement BleDevice(JsonElement parameters) => Object(parameters.GetProperty("dev"));
+
+    public static JsonElement HeartbeatItem(JsonElement message)
+    {
+        var items = Array(Object(message).GetProperty("params"));
+        if (items.GetArrayLength() != 1)
+            throw new FormatException("Expected exactly one heartbeat item.");
+        return Object(items[0]);
+    }
+
     public static string String(JsonElement node)
     {
         var text = node.GetString();

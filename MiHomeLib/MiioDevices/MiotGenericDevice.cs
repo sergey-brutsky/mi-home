@@ -186,7 +186,13 @@ public abstract class MiotGenericDevice : MiioDevice
 
         var operation = $"Unable to set property {siid}/{piid} for {did}";
         using var document = MiioResponseReader.Parse(response, operation);
-        MiioResponseReader.CheckStatus(MiioResponseReader.First(document.RootElement.GetProperty("result"), operation), operation);
+        var result = document.RootElement.GetProperty("result");
+        if (result.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException($"{operation}: expected result array.");
+        var matches = result.EnumerateArray().Where(item => MatchesReply(item, did, siid, "piid", piid)).ToArray();
+        if (matches.Length != 1)
+            throw new InvalidOperationException($"{operation}: expected one matching result.");
+        MiioResponseReader.CheckStatus(matches[0], operation);
     }
 
     private protected Task CallMiotActionAsync(
@@ -195,10 +201,24 @@ public abstract class MiotGenericDevice : MiioDevice
 
     private async Task CallMiotActionCoreAsync(int siid, int aiid, IReadOnlyList<object> args, CancellationToken cancellationToken)
     {
-        var response = await RequestObjectAsync("action", new MiotAction($"call-{siid}-{aiid}", siid, aiid, MiioParameters.ToNode(args)), MiioRetry.ForMethod("action"), cancellationToken).ConfigureAwait(false);
+        var did = $"call-{siid}-{aiid}";
+        var response = await RequestObjectAsync("action", new MiotAction(did, siid, aiid, MiioParameters.ToNode(args)), MiioRetry.ForMethod("action"), cancellationToken).ConfigureAwait(false);
 
         var operation = $"Unable to call action siid: {siid}, aiid: {aiid} for {_did}";
         using var document = MiioResponseReader.Parse(response, operation);
-        MiioResponseReader.CheckStatus(document.RootElement.GetProperty("result"), operation);
+        var result = document.RootElement.GetProperty("result");
+        if (!MatchesReply(result, did, siid, "aiid", aiid))
+            throw new InvalidOperationException($"{operation}: response does not match the requested action.");
+        MiioResponseReader.CheckStatus(result, operation);
     }
+
+    // Older firmware may omit identifiers. Validate every identifier that it does return.
+    private static bool MatchesReply(JsonElement item, string did, int siid, string member, int iid) =>
+        item.ValueKind == JsonValueKind.Object &&
+        (!item.TryGetProperty("did", out var id) || id.ValueKind == JsonValueKind.String && id.GetString() == did) &&
+        MatchesNumber(item, "siid", siid) && MatchesNumber(item, member, iid);
+
+    private static bool MatchesNumber(JsonElement item, string name, int expected) =>
+        !item.TryGetProperty(name, out var value) ||
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number == expected;
 }

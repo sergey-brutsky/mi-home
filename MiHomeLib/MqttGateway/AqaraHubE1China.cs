@@ -53,11 +53,8 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     {
     }
 
-    // This gateway doesn't suppport BLE devices, no need to discover them
-    private protected sealed override Task DiscoverBleDevices() => Task.CompletedTask;
-
-    // Mesh devices are not supported by this gateway either
-    private protected sealed override Task DiscoverMeshDevices() => Task.CompletedTask;
+    // This gateway has no BLE or Mesh devices.
+    private protected sealed override Task DiscoverBleAndMeshDevices() => Task.CompletedTask;
 
 
     /// <inheritdoc cref="GetNightModeEnabledAsync"/>

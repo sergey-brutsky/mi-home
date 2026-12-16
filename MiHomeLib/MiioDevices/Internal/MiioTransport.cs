@@ -415,7 +415,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                 // hello response message must be 32 bytes, anything else is a late answer to an earlier request
                 if (received.Length != HELLO_LENGTH) continue;
 
-                initialPacket = new MiioPacket(received);
+                try { initialPacket = new MiioPacket(received); }
+                catch (InvalidDataException) { continue; }
                 RememberDeviceStamp(initialPacket.Stamp);
                 return;
             }

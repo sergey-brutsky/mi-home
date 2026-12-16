@@ -188,6 +188,19 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Invalid_Hello_Before_Valid_Reply_Is_Ignored()
+    {
+        _beforeReply = async received =>
+        {
+            if (received.Buffer.Length == 32)
+                await _device.SendAsync(new byte[32], 32, received.RemoteEndPoint);
+        };
+        var response = await _transport.SendMessageAsync("""{"id":7,"method":"get_prop","params":[]}""");
+        JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(7);
+        _hellos.Should().Be(1);
+    }
+
+    [Fact]
     public async Task Answer_To_Another_Request_Is_Skipped()
     {
         // A late answer to an earlier request arrives before the right one

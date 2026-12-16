@@ -80,6 +80,33 @@ public class MiioHardeningTests : MiioDeviceTestBase
     }
 
     [Theory]
+    [InlineData("""{"result":[{"did":"another-device","siid":2,"piid":1,"code":0}]}""", false)]
+    [InlineData("""{"result":[{"did":"set-2-1","siid":9,"piid":1,"code":0}]}""", false)]
+    [InlineData("""{"result":[{"did":"set-2-1","siid":2,"piid":2,"code":0}]}""", false)]
+    [InlineData("""{"result":[{"code":0}]}""", true)]
+    [InlineData("""{"result":[{"did":"other","code":0},{"did":"set-2-1","siid":2,"piid":1,"code":0}]}""", true)]
+    public async Task Miot_Write_Validates_Reply_Identifiers(string response, bool success)
+    {
+        using var plug = new XiaomiSmartPlug2Euro(_miioTransport.Object);
+        _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response);
+        Func<Task> write = () => plug.TurnOnAsync();
+        if (success) await write();
+        else await write.Should().ThrowAsync<InvalidOperationException>().WithMessage("*matching result*");
+    }
+
+    [Theory]
+    [InlineData("""{"result":{"code":0,"siid":2,"aiid":9}}""", false)]
+    [InlineData("""{"result":{"code":0}}""", true)]
+    public async Task Miot_Action_Validates_Reply_Identifiers(string response, bool success)
+    {
+        using var plug = new XiaomiSmartPlug2Euro(_miioTransport.Object);
+        _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response);
+        Func<Task> action = () => plug.TogglePowerAsync();
+        if (success) await action();
+        else await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("*requested action*");
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("1;2")]
     [InlineData("1;2;0;3;4")]

@@ -15,6 +15,33 @@ namespace MiHomeUnitTests.Transports.Mqtt;
 [Xunit.Trait("Category", "Integration")]
 public class MqttTransportTests
 {
+    [Fact]
+    public async Task Connect_Waits_For_Resubscription_And_Cancellation_Only_Stops_One_Caller()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var logs = new ErrorRecordingLoggerFactory();
+        using var transport = new MqttTransport("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port,
+            ["test"], "write", logs, reconnectDelays: [TimeSpan.FromMilliseconds(20)]);
+        var first = transport.EnsureConnectedAsync(CancellationToken.None);
+        using var broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        await CompleteHandshake(broker, 1);
+        await first.WaitAsync(TimeSpan.FromSeconds(3));
+        broker.Close();
+        using var reconnect = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
+
+        using var cancellation = new CancellationTokenSource();
+        var cancelled = transport.EnsureConnectedAsync(cancellation.Token);
+        var concurrent = transport.EnsureConnectedAsync(CancellationToken.None);
+        concurrent.IsCompleted.Should().BeFalse();
+        cancellation.Cancel();
+        Func<Task> wait = () => cancelled.WaitAsync(TimeSpan.FromSeconds(3));
+        await wait.Should().ThrowAsync<OperationCanceledException>();
+        await CompleteHandshake(reconnect, 1);
+        await concurrent.WaitAsync(TimeSpan.FromSeconds(3));
+        listener.Pending().Should().BeFalse();
+    }
+
     /// <summary>
     /// 4.0 defers the MQTT connection to the first call that needs it, so tests that exercise the handshake open
     /// the connection explicitly.

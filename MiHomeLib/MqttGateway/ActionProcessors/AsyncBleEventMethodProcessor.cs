@@ -27,8 +27,8 @@ internal sealed class AsyncBleEventMethodProcessor : IActionProcessor
 
     private static (string Did, JsonElement Payload, DateTime Time) ReadMessage(JsonElement json)
     {
-        var parameters = MqttJson.Object(MqttJson.Object(json).GetProperty("params"));
-        var did = MqttJson.String(MqttJson.Object(parameters.GetProperty("dev")).GetProperty("did"));
+        var parameters = MqttJson.Parameters(json);
+        var did = MqttJson.DeviceId(MqttJson.BleDevice(parameters));
         var time = MqttJson.Number(parameters.GetProperty("gwts")).UnixSecondsToDateTime();
         // ProtocolMessageReader validates individual events without discarding the rest of the batch.
         return (did, parameters, time);

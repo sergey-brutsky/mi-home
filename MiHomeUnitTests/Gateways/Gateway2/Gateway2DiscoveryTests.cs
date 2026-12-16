@@ -25,6 +25,41 @@ namespace MiHomeUnitTests.Gateways.Gateway2;
 public class Gateway2DiscoveryTests : Gateway2TestBase
 {
     [Fact]
+    public async Task Discovery_Subscribes_Before_The_Next_Queued_Button_Report()
+    {
+        SetupIdList();
+        SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
+        await _gateway.DiscoverDevicesAsync();
+        const int count = 100;
+        var delivered = 0;
+        var processed = 0;
+        _gateway.OnDeviceDiscoveredAsync += device =>
+        {
+            ((UnifiedXiaomiSmartWirelessSwitch)device).OnClickAsync += _ =>
+            {
+                System.Threading.Interlocked.Increment(ref delivered);
+                return Task.CompletedTask;
+            };
+            return Task.CompletedTask;
+        };
+        _gateway.OnDeviceEventAsync += evt =>
+        {
+            if (evt.EventName == nameof(UnifiedXiaomiSmartWirelessSwitch.OnClickAsync))
+                System.Threading.Interlocked.Increment(ref processed);
+            return Task.CompletedTask;
+        };
+        for (var i = 0; i < count; i++)
+        {
+            var sid = $"switch-{i}";
+            _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck(sid, "switch", """{"voltage":3032}"""));
+            _messageTransport.Raise(x => x.OnMessageReceived += null,
+                ReadAck(sid, "switch", """{"status":"click"}""").Replace("read_ack", "report"));
+        }
+        await WaitForMessageAsync(() => System.Threading.Volatile.Read(ref processed) == count);
+        delivered.Should().Be(count);
+    }
+
+    [Fact]
     public async Task Invalid_First_Report_Does_Not_Prevent_Later_Discovery()
     {
         SetupIdList();

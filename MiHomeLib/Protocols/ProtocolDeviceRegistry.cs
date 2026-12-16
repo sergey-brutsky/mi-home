@@ -50,6 +50,8 @@ internal static class ProtocolDeviceRegistry
     internal static bool IsSupported(DeviceProtocol protocol, string? model) =>
         model is not null && Models.ContainsKey((protocol, model));
 
+    internal static bool IsSupported(DeviceProtocol protocol, int pdid) => Pdids.ContainsKey((protocol, pdid));
+
     public static bool TryCreateBle(
         int pdid,
         string id,

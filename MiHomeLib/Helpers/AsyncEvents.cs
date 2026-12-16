@@ -7,25 +7,37 @@ namespace MiHomeLib.Helpers;
 
 internal interface IEventTaskTracker
 {
-    void TrackEvent(Task task);
+    EventTaskTracker EventTasks { get; }
 }
 
 internal static class AsyncEvents
 {
-    private static readonly AsyncLocal<bool> _insideEventHandler = new();
-    private static readonly AsyncLocal<object?> _eventOwner = new();
+    private static readonly AsyncLocal<HandlerScope?> _handlerScope = new();
 
-    public static bool InsideEventHandler => _insideEventHandler.Value;
+    private sealed class HandlerScope(object? owner, HandlerScope? parent)
+    {
+        public readonly object? Owner = owner;
+        public readonly HandlerScope? Parent = parent;
+        public volatile bool Active = true;
+    }
 
-    public static bool IsInsideEventHandlerFor(object owner) =>
-        InsideEventHandler && ReferenceEquals(_eventOwner.Value, owner);
+    public static bool IsInsideEventHandlerFor(object owner)
+    {
+        for (var scope = _handlerScope.Value; scope is not null; scope = scope.Parent)
+            if (scope.Active && ReferenceEquals(scope.Owner, owner)) return true;
+        return false;
+    }
 
     public static async Task InvokeAsync<T>(T handlers, Func<T, Task> invoke, Action<Exception> onError,
         CancellationToken cancellationToken, object? eventOwner = null) where T : Delegate
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var notification = InvokeAsync(handlers, invoke, onError, eventOwner);
-        if (eventOwner is IEventTaskTracker tracker) tracker.TrackEvent(notification);
+        // Gateway2 must run the subscription code before dequeuing the next report.
+        // The message loop can continue once the subscriber yields.
+        Task Notify() => InvokeAsync(handlers, invoke, onError, eventOwner);
+        var notification = eventOwner is IEventTaskTracker tracker
+            ? tracker.EventTasks.Run(Notify)
+            : Notify();
         var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
         {
@@ -43,10 +55,9 @@ internal static class AsyncEvents
 
         async Task InvokeOne(T handler)
         {
-            var previousInsideHandler = _insideEventHandler.Value;
-            var previousOwner = _eventOwner.Value;
-            _insideEventHandler.Value = true;
-            _eventOwner.Value = eventOwner ?? previousOwner;
+            var previous = _handlerScope.Value;
+            var scope = new HandlerScope(eventOwner, previous);
+            _handlerScope.Value = scope;
             try
             {
                 var task = invoke(handler);
@@ -55,8 +66,8 @@ internal static class AsyncEvents
             catch (Exception exception) { onError(exception); }
             finally
             {
-                _eventOwner.Value = previousOwner;
-                _insideEventHandler.Value = previousInsideHandler;
+                scope.Active = false;
+                _handlerScope.Value = previous;
             }
         }
     }
