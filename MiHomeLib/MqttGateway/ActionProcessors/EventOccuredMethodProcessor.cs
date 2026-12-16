@@ -26,8 +26,8 @@ internal sealed class EventOccuredMethodProcessor : IActionProcessor
 
     private static (string Did, JsonElement Payload, DateTime? Time) ReadMessage(JsonElement json)
     {
-        var parameters = MqttJson.Object(MqttJson.Object(json).GetProperty("params"));
-        var did = MqttJson.String(parameters.GetProperty("did"));
+        var parameters = MqttJson.Parameters(json);
+        var did = MqttJson.DeviceId(parameters);
         MqttJson.Number(parameters.GetProperty("siid"));
         MqttJson.Number(parameters.GetProperty("eiid"));
         return (did, parameters, null);

@@ -38,11 +38,15 @@ public sealed class ErrorRecordingLoggerFactory : ILoggerFactory
 
     public event Action<Exception> ErrorRecorded;
 
-    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _errors, _entries, error => ErrorRecorded?.Invoke(error));
+    public event Action<LogEntry> EntryRecorded;
+
+    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _errors, _entries,
+        error => ErrorRecorded?.Invoke(error), entry => EntryRecorded?.Invoke(entry));
     public void AddProvider(ILoggerProvider provider) { }
     public void Dispose() { }
 
-    private sealed class Logger(string category, ConcurrentQueue<Exception> errors, ConcurrentQueue<LogEntry> entries, Action<Exception> errorRecorded) : ILogger
+    private sealed class Logger(string category, ConcurrentQueue<Exception> errors, ConcurrentQueue<LogEntry> entries,
+        Action<Exception> errorRecorded, Action<LogEntry> entryRecorded) : ILogger
     {
         public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
@@ -50,7 +54,9 @@ public sealed class ErrorRecordingLoggerFactory : ILoggerFactory
         {
             var properties = state is IEnumerable<KeyValuePair<string, object>> values
                 ? Array.AsReadOnly(values.ToArray()) : Array.AsReadOnly(Array.Empty<KeyValuePair<string, object>>());
-            entries.Enqueue(new LogEntry(category, logLevel, formatter(state, exception)) { Properties = properties });
+            var entry = new LogEntry(category, logLevel, formatter(state, exception)) { Properties = properties };
+            entries.Enqueue(entry);
+            entryRecorded(entry);
             if (exception is not null)
             {
                 errors.Enqueue(exception);

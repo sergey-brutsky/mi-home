@@ -38,7 +38,7 @@ internal sealed class ZigbeeReadResponseCommandProcessor : IActionProcessor
     private static (string Did, JsonElement Results, DateTime? Time) ReadMessage(JsonElement json)
     {
         var message = MqttJson.Object(json);
-        var did = MqttJson.String(message.GetProperty("did"));
+        var did = MqttJson.DeviceId(message);
         var results = MqttJson.Optional(message, "results");
         if (MqttJson.HasValue(results)) MqttJson.Array(results);
         DateTime? timestamp = null;

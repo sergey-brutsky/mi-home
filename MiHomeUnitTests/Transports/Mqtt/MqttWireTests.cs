@@ -37,6 +37,46 @@ public class MqttWireTests
     });
 
     [Fact]
+    public async Task Dispose_After_First_Handshake_Closes_The_Unclaimed_Connection()
+    {
+        using var session = new Session();
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var transport = new MqttTransport("127.0.0.1", port, ["test"], "write", session.Logs);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.Logs.EntryRecorded += entry =>
+        {
+            if (entry.Message.StartsWith("MQTT client subscribed", StringComparison.Ordinal))
+            {
+                entered.SetResult();
+                release.Task.GetAwaiter().GetResult();
+            }
+        };
+        var connect = transport.EnsureConnectedAsync(CancellationToken.None);
+        try
+        {
+            session.Broker = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            session.Stream = session.Broker.GetStream();
+            await session.Read();
+            await session.Send(0x20, [0, 0]);
+            var subscribe = await session.Read();
+            await session.Send(0x90, [subscribe.body[0], subscribe.body[1], 0]);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            transport.Dispose();
+            transport.Completion.IsCompleted.Should().BeFalse();
+        }
+        finally { release.TrySetResult(); }
+
+        Func<Task> wait = () => connect.WaitAsync(TimeSpan.FromSeconds(3));
+        await wait.Should().ThrowAsync<ObjectDisposedException>();
+        await transport.Completion.ContinueWith(_ => { }).WaitAsync(TimeSpan.FromSeconds(3));
+        var read = await session.Stream.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        read.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Write_Ack_Completes_Command_While_Application_Subscriber_Is_Blocked()
     {
         using var session = await Session.Open();

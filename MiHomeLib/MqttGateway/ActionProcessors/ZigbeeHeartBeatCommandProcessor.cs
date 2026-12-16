@@ -27,11 +27,8 @@ internal sealed class ZigbeeHeartBeatCommandProcessor : IActionProcessor
 
     private static (string Did, JsonElement Payload, DateTime Time) ReadMessage(JsonElement json)
     {
-        var items = MqttJson.Array(MqttJson.Object(json).GetProperty("params"));
-        if (items.GetArrayLength() != 1)
-            throw new FormatException("Expected exactly one heartbeat item.");
-        var item = MqttJson.Object(items[0]);
-        var did = MqttJson.String(item.GetProperty("did"));
+        var item = MqttJson.HeartbeatItem(json);
+        var did = MqttJson.DeviceId(item);
         var time = MqttJson.Number(item.GetProperty("time")).UnixMilliSecondsToDateTime();
         return (did, MqttJson.Array(item.GetProperty("res_list")), time);
     }

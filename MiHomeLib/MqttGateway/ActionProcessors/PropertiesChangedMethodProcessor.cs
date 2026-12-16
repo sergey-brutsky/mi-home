@@ -18,7 +18,11 @@ internal sealed class PropertiesChangedMethodProcessor : IActionProcessor
         _dispatcher = new MqttDeviceDispatcher(devices, _logger, ACTION);
     }
 
-    public void ProcessMessage(JsonElement json)
+    public void ProcessMessage(JsonElement json) => ProcessMessage(json, DispatchProperty);
+
+    internal void DispatchProperty(string did, JsonElement property) => _dispatcher.Dispatch(did, property, null);
+
+    internal void ProcessMessage(JsonElement json, Action<string, JsonElement> dispatch)
     {
         if (!MqttJson.TryRead(() => MqttJson.Array(MqttJson.Object(json).GetProperty("params")),
                 _logger, ACTION, out var items)) return;
@@ -26,14 +30,14 @@ internal sealed class PropertiesChangedMethodProcessor : IActionProcessor
         {
             // One malformed property must not discard the rest of the batch.
             if (MqttJson.TryRead(() => ReadProperty(item), _logger, ACTION, out var did))
-                _dispatcher.Dispatch(did, item, null);
+                dispatch(did, item);
         }
     }
 
     private static string ReadProperty(JsonElement item)
     {
         var property = MqttJson.Object(item);
-        var did = MqttJson.String(property.GetProperty("did"));
+        var did = MqttJson.DeviceId(property);
         MqttJson.Number(property.GetProperty("siid"));
         MqttJson.Number(property.GetProperty("piid"));
         if (!MqttJson.HasValue(MqttJson.Optional(property, "value")))

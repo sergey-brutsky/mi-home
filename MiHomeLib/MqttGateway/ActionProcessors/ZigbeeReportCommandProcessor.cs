@@ -28,7 +28,7 @@ internal sealed class ZigbeeReportCommandProcessor : IActionProcessor
     private static (string Did, JsonElement Payload, DateTime Time) ReadMessage(JsonElement json)
     {
         var message = MqttJson.Object(json);
-        var did = MqttJson.String(message.GetProperty("did"));
+        var did = MqttJson.DeviceId(message);
         var time = MqttJson.Number(message.GetProperty("time")).UnixMilliSecondsToDateTime();
         var miSpec = MqttJson.Optional(message, "mi_spec");
         var values = MqttJson.Array(MqttJson.HasValue(miSpec) ? miSpec : message.GetProperty("params"));

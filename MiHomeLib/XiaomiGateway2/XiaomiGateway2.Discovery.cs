@@ -337,7 +337,7 @@ public partial class XiaomiGateway2
     }
 
     private Task RaiseDeviceEventAsync(DeviceEvent deviceEvent) =>
-        TrackAndReturn(AsyncEvents.InvokeAsync(OnDeviceEventAsync, handler => handler(deviceEvent),
+        _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnDeviceEventAsync, handler => handler(deviceEvent),
             exception => _logger.LogError(exception, "Device event subscriber failed."), this));
 
     internal void CheckAvailability()
@@ -373,7 +373,7 @@ public partial class XiaomiGateway2
         }
 
         if (becameUnavailable)
-            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+            _ = _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
                 handler => handler(new ValueChange<bool>(true, false, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
     }
@@ -410,7 +410,7 @@ public partial class XiaomiGateway2
                 raiseAvailabilityEvent = Interlocked.CompareExchange(ref _gatewayAvailabilityState, 1, 0) == 0;
         }
         if (raiseAvailabilityEvent)
-            TrackEvent(AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+            _ = _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
                 handler => handler(new ValueChange<bool>(false, true, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
 
@@ -448,12 +448,7 @@ public partial class XiaomiGateway2
 
     // A failing user handler must not stop processing the gateway messages
     private Task RaiseGatewayEvent<T>(Func<T, Task> handlers, T value) =>
-        TrackAndReturn(AsyncEvents.InvokeAsync(handlers, handler => handler(value),
+        _eventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(value),
             exception => _logger.LogError(exception, "Processing an event of the gateway failed"), this));
 
-    private Task TrackAndReturn(Task task)
-    {
-        TrackEvent(task);
-        return task;
-    }
 }

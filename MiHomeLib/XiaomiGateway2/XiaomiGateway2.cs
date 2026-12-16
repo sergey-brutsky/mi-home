@@ -93,7 +93,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     internal TimeSpan DiscoveryTimeout { get; set; } = TimeSpan.FromSeconds(10);
     private readonly IGateway2Transport _messageTransport;
     private readonly GatewayDevices _devices = new();
-    private readonly ConcurrentDictionary<Task, byte> _pendingEvents = new();
+    private readonly EventTaskTracker _eventTasks = new();
     private readonly object _gatewayAvailabilityLock = new();
     private DateTime? _lastGatewayMessageUtc;
     private int _gatewayAvailabilityState = -1;
@@ -219,6 +219,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _eventTasks.Stop();
         ResourceCleanup.DisposeAll(
             StopMessageProcessing,
             _lifetime.Dispose,
@@ -234,8 +235,8 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     /// </summary>
     public async ValueTask DisposeAsync()
     {
-            var devices = _devices.ToList();
             Dispose();
+        var devices = _devices.ToList();
 
             var backgroundTasks = new List<Task> { _messageLoop, _availabilityLoop };
             if (_messageTransport is UdpTransport udpTransport)
@@ -243,19 +244,11 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
             await WaitForTasksAsync(backgroundTasks).ConfigureAwait(false);
 
             if (AsyncEvents.IsInsideEventHandlerFor(this)) return;
-            await WaitForTasksAsync(_pendingEvents.Keys.ToArray().Concat(devices.Select(device => device.WhenEventsCompleted())))
+            await WaitForTasksAsync(new[] { _eventTasks.WhenCompleted() }.Concat(devices.Select(device => device.WhenEventsCompleted())))
                 .ConfigureAwait(false);
     }
 
-    void IEventTaskTracker.TrackEvent(Task task) => TrackEvent(task);
-
-    private void TrackEvent(Task task)
-    {
-            if (task.IsCompleted) return;
-            _pendingEvents.TryAdd(task, 0);
-            _ = task.ContinueWith(completed => _pendingEvents.TryRemove(completed, out _),
-                CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-    }
+    EventTaskTracker IEventTaskTracker.EventTasks => _eventTasks;
 
     private async Task WaitForTasksAsync(IEnumerable<Task> tasks)
     {

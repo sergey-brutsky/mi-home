@@ -71,6 +71,44 @@ public class LifecycleRegressionTests
     }
 
     [Fact]
+    public async Task Detached_Task_Loses_Handler_Scope_When_Callback_Returns()
+    {
+        var owner = new object();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool> detached = null;
+        Func<Task> subscriber = async () =>
+        {
+            await Task.Yield();
+            AsyncEvents.IsInsideEventHandlerFor(owner).Should().BeTrue();
+            detached = Task.Run(async () =>
+            {
+                await release.Task;
+                return AsyncEvents.IsInsideEventHandlerFor(owner);
+            });
+        };
+        await AsyncEvents.InvokeAsync(subscriber, handler => handler(), error => throw error, owner);
+        release.SetResult();
+        (await detached.WaitAsync(TimeSpan.FromSeconds(3))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Event_Tracker_Drains_Active_Work_And_Rejects_New_Invocations_After_Stop()
+    {
+        var tracker = new EventTaskTracker();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var quick = tracker.Run(() => Task.CompletedTask);
+        quick.Should().BeSameAs(Task.CompletedTask);
+        var active = tracker.Run(() => release.Task);
+        tracker.Stop();
+        var drained = tracker.WhenCompleted();
+        drained.IsCompleted.Should().BeFalse();
+        await tracker.Run(() => throw new InvalidOperationException("Tracker invoked work after Stop."));
+        release.SetResult();
+        await drained.WaitAsync(TimeSpan.FromSeconds(3));
+        await active.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
     public async Task Cancelled_Event_Wait_Still_Observes_Late_Subscriber_Failure()
     {
         using var cancellation = new CancellationTokenSource();

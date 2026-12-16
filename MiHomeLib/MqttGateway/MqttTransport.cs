@@ -54,9 +54,14 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     {
         get
         {
-            lock (_writeLock) return Task.WhenAll(_connectionCompletion, _reconnectTask, _deliveryTask);
+            lock (_writeLock) return GetCompletion();
         }
     }
+
+    // The caller of ConnectAsync receives its error. Shutdown only waits for the attempt to finish.
+    private Task GetCompletion() => Task.WhenAll(_connectionCompletion, _reconnectTask, _deliveryTask,
+        _connectTask?.ContinueWith(attempt => { _ = attempt.Exception; }, CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default) ?? Task.CompletedTask);
 
     public MqttTransport(string ip, int port, string[] listenTopics, string commandsTopic, ILoggerFactory loggerFactory,
         TimeSpan? operationTimeout = null, TimeSpan? pingInterval = null, TimeSpan? pingResponseTimeout = null,
@@ -93,26 +98,28 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         }
     }
 
-    private readonly object _connectLock = new();
     private Task? _connectTask;
+    private TaskCompletionSource<bool>? _connectionRestored;
     private int _connected;
 
     /// <summary>
-    /// Opens the MQTT connection once. Concurrent callers wait for the same attempt; a failed attempt is retried
-    /// by the next call. The constructor makes no network requests.
+    /// Opens the initial connection or waits for the automatic reconnect loop after a connection loss.
     /// </summary>
     internal Task EnsureConnectedAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
         cancellationToken.ThrowIfCancellationRequested();
         Task connect;
-        lock (_connectLock)
+        lock (_writeLock)
         {
-            // After the first successful connection the reconnect loop owns the connection. Opening another one
-            // here while it reconnects would leave two connections with two receive loops delivering every message.
-            if (Volatile.Read(ref _connected) == 1) return Task.CompletedTask;
-            if (_connectTask is not { IsCompleted: false }) _connectTask = ConnectAsync();
-            connect = _connectTask;
+            ThrowIfDisposed();
+            if (_connection is not null) return Task.CompletedTask;
+            if (_connectionRestored is { } restoring) connect = restoring.Task;
+            else
+            {
+                if (_connectTask is not { IsCompleted: false }) _connectTask = ConnectAsync();
+                connect = _connectTask;
+            }
         }
         return cancellationToken.CanBeCanceled ? WaitForConnectionAsync(connect, cancellationToken) : connect;
     }
@@ -137,13 +144,21 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     private async Task ConnectAsync()
     {
         var connection = await Connection.OpenAsync(this, _lifetimeToken).ConfigureAwait(false);
-        lock (_writeLock)
+        try
         {
-            ThrowIfDisposed();
-            _connection = connection;
-            connection.Start();
-            _connectionCompletion = connection.Completion;
-            Volatile.Write(ref _connected, 1);
+            lock (_writeLock)
+            {
+                ThrowIfDisposed();
+                _connection = connection;
+                connection.Start();
+                _connectionCompletion = connection.Completion;
+                Volatile.Write(ref _connected, 1);
+            }
+        }
+        catch
+        {
+            connection.Close();
+            throw;
         }
     }
 
@@ -195,9 +210,10 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
             _lifetime.Cancel();
+            _connectionRestored?.TrySetCanceled();
             _connection?.Close(sendDisconnect: true);
             _connection = null;
-            completion = Task.WhenAll(_connectionCompletion, _reconnectTask, _deliveryTask);
+            completion = GetCompletion();
         }
         lock (_deliveryLock) { _deliveries.Clear(); _pendingBytes = 0; }
         _ = completion.ContinueWith(_ =>
@@ -213,6 +229,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         {
             if (Volatile.Read(ref _disposed) != 0 || !ReferenceEquals(connection, _connection)) return;
             _connection = null;
+            _connectionRestored = new(TaskCreationOptions.RunContinuationsAsynchronously);
             connection.Close();
         }
         _logger.LogWarning(exception, "MQTT connection to the gateway is lost, reconnecting");
@@ -252,6 +269,8 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                         return;
                     }
                     _connection = connection;
+                    _connectionRestored?.TrySetResult(true);
+                    _connectionRestored = null;
                 }
                 _logger.LogInformation("MQTT connection to the gateway is restored");
                 MiHomeMetrics.RecordMqttConnectionRestored();

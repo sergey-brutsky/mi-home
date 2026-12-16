@@ -1,6 +1,5 @@
 using MiHomeLib.Helpers;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -17,14 +16,19 @@ namespace MiHomeLib.Devices;
 public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
 {
     private int _disposed;
-    private readonly ConcurrentDictionary<Task, byte> _pendingEvents = new();
+    private readonly EventTaskTracker _eventTasks = new();
     private readonly object _availabilityLock = new();
     private TimeSpan? _availabilityTimeout;
     private bool _availabilityTimeoutSet;
     private DateTime? _addedUtc;
     private int _isAvailable = 1;
     private protected bool IsDisposed => Volatile.Read(ref _disposed) != 0;
-    private protected bool BeginDispose() => Interlocked.Exchange(ref _disposed, 1) == 0;
+    private protected bool BeginDispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return false;
+        _eventTasks.Stop();
+        return true;
+    }
     public virtual void Dispose() => BeginDispose();
 
     // Category is the concrete device type, so logging can be tuned per device
@@ -48,7 +52,7 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     internal Func<DeviceEvent, Task>? EventSink { get; set; }
     internal object? EventOwner { get; set; }
 
-    internal Task WhenEventsCompleted() => Task.WhenAll(_pendingEvents.Keys.ToArray());
+    internal Task WhenEventsCompleted() => _eventTasks.WhenCompleted();
 
     /// <summary>
     /// False after no message has come from the device for <see cref="AvailabilityTimeout"/>;
@@ -160,10 +164,10 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
         RaiseEvent(eventName, handlers, new ValueChange<T>(previous, current, MessageReception.UtcNow));
     }
 
-    private protected void RaiseEvent(string eventName, Func<Task> handlers) => TrackEvent(RaiseEventAsync(eventName, handlers));
-    private protected void RaiseEvent<T>(string eventName, Func<T, Task> handlers, T value) => TrackEvent(RaiseEventAsync(eventName, handlers, value));
+    private protected void RaiseEvent(string eventName, Func<Task> handlers) => _ = RaiseEventAsync(eventName, handlers);
+    private protected void RaiseEvent<T>(string eventName, Func<T, Task> handlers, T value) => _ = RaiseEventAsync(eventName, handlers, value);
     private protected void RaiseEvent<T1, T2>(string eventName, Func<T1, T2, Task> handlers, T1 first, T2 second) =>
-        TrackEvent(RaiseEventAsync(eventName, handlers, first, second));
+        _ = RaiseEventAsync(eventName, handlers, first, second);
 
     private protected Task RaiseEventAsync(string eventName, Func<Task> handlers) =>
         RaiseEventAsync(eventName, Array.Empty<object>(), () => AsyncEvents.InvokeAsync(handlers, handler => handler(), LogEventError, EventOwner ?? this));
@@ -173,39 +177,30 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
         RaiseEventAsync(eventName, new object[] { first!, second! }, () =>
             AsyncEvents.InvokeAsync(handlers, handler => handler(first, second), LogEventError, EventOwner ?? this));
 
-    private protected void RaiseEvent(Func<Task> handlers) => TrackEvent(RaiseEventAsync(handlers));
-    private protected void RaiseEvent<T>(Func<T, Task> handlers, T value) => TrackEvent(RaiseEventAsync(handlers, value));
+    private protected void RaiseEvent(Func<Task> handlers) => _ = RaiseEventAsync(handlers);
+    private protected void RaiseEvent<T>(Func<T, Task> handlers, T value) => _ = RaiseEventAsync(handlers, value);
     private protected void RaiseEvent<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
-        TrackEvent(RaiseEventAsync(handlers, first, second));
+        _ = RaiseEventAsync(handlers, first, second);
 
     private protected Task RaiseEventAsync(Func<Task> handlers) =>
-        IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(), LogEventError, EventOwner ?? this);
+        _eventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(), LogEventError, EventOwner ?? this));
     private protected Task RaiseEventAsync<T>(Func<T, Task> handlers, T value) =>
-        IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(value), LogEventError, EventOwner ?? this);
+        _eventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(value), LogEventError, EventOwner ?? this));
     private protected Task RaiseEventAsync<T1, T2>(Func<T1, T2, Task> handlers, T1 first, T2 second) =>
-        IsDisposed ? Task.CompletedTask : AsyncEvents.InvokeAsync(handlers, handler => handler(first, second), LogEventError, EventOwner ?? this);
+        _eventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(first, second), LogEventError, EventOwner ?? this));
 
-    private Task RaiseEventAsync(string eventName, IReadOnlyList<object> arguments, Func<Task> invokeDeviceHandlers)
+    private Task RaiseEventAsync(string eventName, IReadOnlyList<object> arguments, Func<Task> invokeDeviceHandlers) =>
+        _eventTasks.Run(() =>
     {
-        if (IsDisposed) return Task.CompletedTask;
-
         var deviceNotification = invokeDeviceHandlers();
         if (EventSink is not { } eventSink) return deviceNotification;
 
         var deviceEvent = new DeviceEvent(this, eventName, arguments, MessageReception.UtcNow);
         var gatewayNotification = AsyncEvents.InvokeAsync(eventSink, handler => handler(deviceEvent), LogEventError, EventOwner ?? this);
         return Task.WhenAll(deviceNotification, gatewayNotification);
-    }
+    });
 
-    void IEventTaskTracker.TrackEvent(Task task) => TrackEvent(task);
-
-    private void TrackEvent(Task task)
-    {
-        if (task.IsCompleted) return;
-        _pendingEvents.TryAdd(task, 0);
-        _ = task.ContinueWith(completed => _pendingEvents.TryRemove(completed, out _),
-            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-    }
+    EventTaskTracker IEventTaskTracker.EventTasks => _eventTasks;
 
     private void LogEventError(Exception e) => _logger.LogError(e, "Processing an event of device '{DeviceId}' failed", DeviceId);
 }

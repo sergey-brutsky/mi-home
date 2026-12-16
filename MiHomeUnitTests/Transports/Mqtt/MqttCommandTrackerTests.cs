@@ -11,6 +11,46 @@ namespace MiHomeUnitTests.Transports.Mqtt;
 
 public class MqttCommandTrackerTests
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData("null,")]
+    [InlineData("{\"res_name\":\"4.1.85\",\"error_code\":\"bad\"},")]
+    [InlineData("{\"res_name\":\"4.1.85\",\"value\":\"bad\"},")]
+    public async Task Slow_Send_Leaves_Time_For_Device_Acknowledgement(string precedingItem)
+    {
+        var started = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tracker = new MqttCommandTracker
+        {
+            WaitForTimeoutAsync = (duration, token) =>
+            {
+                started.SetResult(duration);
+                return Task.Delay(Timeout.Infinite, token);
+            }
+        };
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var timeout = TimeSpan.FromMilliseconds(300);
+        var id = 0;
+        var command = tracker.SendAsync(Request, (message, _) =>
+        {
+            id = JsonNode.Parse(message)["id"].GetValue<int>();
+            return sent.Task;
+        }, timeout, CancellationToken.None);
+
+        started.Task.IsCompleted.Should().BeFalse();
+        sent.SetResult();
+        (await started.Task.WaitAsync(TimeSpan.FromSeconds(3))).Should().Be(timeout);
+        command.IsCompleted.Should().BeFalse();
+        tracker.Receive($$"""{"cmd":"write_ack","id":{{id}},"did":"plug","params":[{{precedingItem}}{"res_name":"4.1.85","value":1}]}""");
+        await command.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public void Idle_Tracker_Does_Not_Parse_Payload()
+    {
+        // Null would be rejected by JsonDocument.Parse if the idle path reached it.
+        new MqttCommandTracker().Receive(null!);
+    }
+
     [Fact]
     public async Task Parallel_Relay_Channels_Require_Their_Own_Id_And_Resource()
     {
@@ -98,11 +138,22 @@ public class MqttCommandTrackerTests
     [Fact]
     public async Task Timeout_Does_Not_Repeat_Command_Or_Complete_Next_Command_With_Late_Ack()
     {
-        var tracker = new MqttCommandTracker();
+        var deadlines = new System.Collections.Generic.Queue<TaskCompletionSource>();
+        var tracker = new MqttCommandTracker
+        {
+            WaitForTimeoutAsync = (_, token) =>
+            {
+                var deadline = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                deadlines.Enqueue(deadline);
+                return deadline.Task.WaitAsync(token);
+            }
+        };
         var sent = 0;
         var oldId = 0;
-        Func<Task> first = () => tracker.SendAsync(Request, (message, _) => { sent++; oldId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
-            TimeSpan.FromMilliseconds(30), CancellationToken.None);
+        var command = tracker.SendAsync(Request, (message, _) => { sent++; oldId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
+            TimeSpan.FromSeconds(2), CancellationToken.None);
+        deadlines.Dequeue().SetResult();
+        Func<Task> first = () => command.WaitAsync(TimeSpan.FromSeconds(3));
         await first.Should().ThrowAsync<TimeoutException>().WithMessage("*unknown*");
         var newId = 0;
         var next = tracker.SendAsync(Request, (message, _) => { sent++; newId = JsonNode.Parse(message)["id"].GetValue<int>(); return Task.CompletedTask; },
@@ -110,7 +161,7 @@ public class MqttCommandTrackerTests
         tracker.Receive($$"""{"cmd":"write_ack","id":{{oldId}},"did":"plug","params":[{"res_name":"4.1.85","value":1}]}""");
         next.IsCompleted.Should().BeFalse();
         tracker.Receive($$"""{"cmd":"write_ack","id":{{newId}},"did":"plug","params":[{"res_name":"4.1.85","value":1}]}""");
-        await next;
+        await next.WaitAsync(TimeSpan.FromSeconds(3));
         sent.Should().Be(2);
     }
 }

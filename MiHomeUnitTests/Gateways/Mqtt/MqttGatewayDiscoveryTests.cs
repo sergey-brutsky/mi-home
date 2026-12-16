@@ -29,6 +29,175 @@ namespace MiHomeUnitTests.Gateways.Mqtt;
 
 public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
 {
+    [Fact]
+    public async Task Retry_Awaits_The_Original_Subscriber_And_Replays_Pending_Clicks()
+    {
+        SetupBleDevices([("blt.123", XiaomiWirelessButtonBle.PDID, "112233445566")]);
+        using var cancellation = new CancellationTokenSource();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clicks = new List<XiaomiWirelessButtonBle.ClickArg>();
+        var notifications = 0;
+        Gateway.OnDeviceDiscoveredAsync += async device =>
+        {
+            Interlocked.Increment(ref notifications);
+            entered.TrySetResult();
+            await release.Task;
+            ((XiaomiWirelessButtonBle)device).OnClickAsync += click => { clicks.Add(click); return Task.CompletedTask; };
+        };
+        var first = Gateway.DiscoverDevicesAsync(cancellation.Token);
+        Task retry = Task.CompletedTask;
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            cancellation.Cancel();
+            Func<Task> wait = () => first.WaitAsync(TimeSpan.FromSeconds(3));
+            await wait.Should().ThrowAsync<OperationCanceledException>();
+            _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report",
+                """{"method":"event_occured","params":{"did":"blt.123","siid":3,"eiid":1012,"arguments":[]}}""");
+            retry = Gateway.DiscoverDevicesAsync();
+            retry.IsCompleted.Should().BeFalse();
+            clicks.Should().BeEmpty();
+        }
+        finally { release.TrySetResult(); }
+        await retry.WaitAsync(TimeSpan.FromSeconds(3));
+        notifications.Should().Be(1);
+        clicks.Should().Equal(XiaomiWirelessButtonBle.ClickArg.SingleClick);
+    }
+
+    [Fact]
+    public async Task Discovery_Cancellation_Stops_Waiting_But_Disposal_Waits_For_Synchronous_Subscriber()
+    {
+        SetupZigBeeDevices([("switch", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL, [3000, 90, 120, 25])]);
+        using var cancel = new CancellationTokenSource();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Gateway.OnDeviceDiscoveredAsync += _ =>
+        {
+            entered.SetResult();
+            release.Task.GetAwaiter().GetResult();
+            return Task.CompletedTask;
+        };
+        var discovery = Gateway.DiscoverDevicesAsync(cancel.Token);
+        Task disposal = Task.CompletedTask;
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            cancel.Cancel();
+            disposal = Gateway.DisposeAsync().AsTask();
+            Func<Task> wait = () => discovery.WaitAsync(TimeSpan.FromSeconds(3));
+            await wait.Should().ThrowAsync<OperationCanceledException>();
+            disposal.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            release.TrySetResult();
+            await disposal.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+    }
+
+    [Fact]
+    public async Task Zigbee_Reports_And_Heartbeat_Before_Device_List_Are_Replayed_After_Subscription()
+    {
+        const string did = "early-switch";
+        const string model = XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL;
+        SetupZigBeeDevices([(did, model, [3000, 90, 120, 25])]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                RaiseZigbeeReportEvent(did, 1794564562636, [("13.1.85", 1)]);
+                RaiseZigbeeHeartbeatEvent(did, 1794564562637, [("8.0.2008", 3200)]);
+                RaiseZigbeeReportEvent(did, 1794564562638, [("13.1.85", 2)]);
+                RaiseZigbeeReportEvent("unknown", 1794564562639, [("13.1.85", 1)]);
+            })
+            .ReturnsAsync([new ZigBeeDeviceInfo(did, model)]);
+        var clicks = new List<XiaomiSmartWirelessSwitch.ClickArg>();
+        Gateway.OnDeviceDiscoveredAsync += device =>
+        {
+            ((XiaomiSmartWirelessSwitch)device).OnClickAsync += click =>
+            {
+                clicks.Add(click);
+                return Task.CompletedTask;
+            };
+            return Task.CompletedTask;
+        };
+
+        await Gateway.DiscoverDevicesAsync().WaitAsync(TimeSpan.FromSeconds(3));
+
+        clicks.Should().Equal(XiaomiSmartWirelessSwitch.ClickArg.SingleClick, XiaomiSmartWirelessSwitch.ClickArg.DoubleClick);
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>(did).Voltage.Should().Be(3.2f);
+        Gateway.InitializingDeviceCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Unconfirmed_Button_Keeps_Latest_Battery_And_Click_When_Its_Queue_Fills()
+    {
+        SetupBleDevices([("blt.123", XiaomiWirelessButtonBle.PDID, "112233445566")]);
+        _devicesDiscoverer.Setup(x => x.DiscoverZigBeeDevicesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                void Report(string payload) =>
+                    _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report", payload);
+                for (var i = 0; i < 16; i++)
+                    Report("""{"method":"properties_changed","params":[{"did":"blt.123","siid":2,"piid":1003,"value":65}]}""");
+                Report("""{"method":"properties_changed","params":[{"did":"blt.123","siid":2,"piid":1003,"value":64}]}""");
+                Report("""{"method":"event_occured","did":"hub","params":{"did":"blt.123","siid":3,"eiid":1012,"arguments":[]}}""");
+            })
+            .ReturnsAsync([]);
+
+        await Gateway.DiscoverDevicesAsync().WaitAsync(TimeSpan.FromSeconds(3));
+
+        var button = Gateway.GetDeviceById<XiaomiWirelessButtonBle>("blt.123");
+        button.BatteryPercent.Should().Be(64);
+        button.LastClick.Should().Be(XiaomiWirelessButtonBle.ClickArg.SingleClick);
+    }
+
+    [Fact]
+    public async Task Ble_And_Mesh_Reports_During_Discovery_Are_Delivered_Once_After_Subscription()
+    {
+        var knownMesh = new MeshDeviceInfo("known", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:01");
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([knownMesh]);
+        await Gateway.DiscoverDevicesAsync();
+        SetupZigBeeDevices([("switch", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL, [3000, 90, 120, 25])]);
+        SetupBleDevices([("blt.123", XiaomiWirelessButtonBle.PDID, "112233445566")]);
+        _devicesDiscoverer.Setup(x => x.DiscoverMeshDevicesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([knownMesh, new MeshDeviceInfo("mesh", XiaomiMeshWallSwitchSingleOpen.PDID, "AA:BB:CC:DD:EE:FF")]);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clicks = new List<XiaomiWirelessButtonBle.ClickArg>();
+        Gateway.OnDeviceDiscoveredAsync += async device =>
+        {
+            if (device.DeviceId == "switch")
+            {
+                entered.SetResult();
+                await release.Task;
+            }
+            if (device is XiaomiWirelessButtonBle button)
+                button.OnClickAsync += click => { clicks.Add(click); return Task.CompletedTask; };
+        };
+
+        var discovery = Gateway.DiscoverDevicesAsync();
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            void Report(string payload) =>
+                _mqttTransport.Raise(x => x.OnMessageReceived += null, "central/report", payload);
+            Report("""{"method":"event_occured","params":{"did":"blt.123","siid":3,"eiid":1012,"arguments":[]}}""");
+            for (var i = 0; i < 300; i++)
+                Report("""{"method":"event_occured","params":{"did":"blt.unknown","siid":3,"eiid":1012,"arguments":[]}}""");
+            Report("""{"method":"properties_changed","params":[{"did":"blt.123","siid":2,"piid":1003,"value":72},{"did":"mesh","siid":2,"piid":1,"value":true},{"did":"known","siid":2,"piid":1,"value":true}]}""");
+            Gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("known").IsTurnedOn.Should().BeTrue();
+            Report("""{"method":"event_occured","params":{"did":"blt.123","siid":3,"eiid":1013,"arguments":[]}}""");
+        }
+        finally { release.TrySetResult(); }
+
+        await discovery.WaitAsync(TimeSpan.FromSeconds(3));
+        clicks.Should().Equal(XiaomiWirelessButtonBle.ClickArg.SingleClick, XiaomiWirelessButtonBle.ClickArg.DoubleClick);
+        Gateway.GetDeviceById<XiaomiWirelessButtonBle>("blt.123").BatteryPercent.Should().Be(72);
+        Gateway.GetDeviceById<XiaomiMeshWallSwitchSingleOpen>("mesh").IsTurnedOn.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -61,6 +230,22 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         await Gateway.DiscoverDevicesAsync();
         RaiseZigbeeReportEvent("buffer-switch", 1794564562639, [("8.0.2008", 3300)]);
         Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>("buffer-switch").Voltage.Should().Be(3.3f);
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(-1)]
+    public async Task Invalid_Initial_Battery_Does_Not_Stop_Discovery(int invalidBattery)
+    {
+        const string model = XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL;
+        SetupZigBeeDevices([("first", model, [3100, invalidBattery, 120, 25]), ("second", model, [3200, 90, 121, 26])]);
+
+        await Gateway.DiscoverDevicesAsync();
+
+        var first = Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>("first");
+        first.Voltage.Should().Be(3.1f);
+        first.LinkQuality.Should().Be(120);
+        Gateway.GetDeviceById<XiaomiSmartWirelessSwitch>("second").BatteryPercent.Should().Be(90);
     }
 
     [Theory]
