@@ -40,12 +40,11 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
         var ack = System.Text.Json.Nodes.JsonNode.Parse(ReadAck("ack-plug", "plug", "{\"status\":\"on\",\"load_power\":\"999\"}"));
         ack["cmd"] = "write_ack";
         if (omitModel) ack.AsObject().Remove("model");
-        void Acknowledge() => _messageTransport.Raise(x => x.OnMessageReceived += null, ack.ToJsonString());
+        void Acknowledge() => RaiseMessage(ack.ToJsonString());
         if (!late) Acknowledge();
-        _messageTransport.Raise(x => x.OnMessageReceived += null,
-            ReadAck("ack-plug", "plug", "{\"status\":\"off\",\"load_power\":\"0\"}").Replace("read_ack", "report"));
+        RaiseMessage(ReadAck("ack-plug", "plug", "{\"status\":\"off\",\"load_power\":\"0\"}").Replace("read_ack", "report"));
         if (late) Acknowledge();
-        _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck("ack-plug", "plug", "{\"status\":\"unknown\"}"));
+        RaiseMessage(ReadAck("ack-plug", "plug", "{\"status\":\"unknown\"}"));
         var processed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _gateway.OnRgbChangeAsync += _ => { processed.TrySetResult(true); return Task.CompletedTask; };
         RaiseGatewayMessage("report", _gatewaySid, "{\"rgb\":101}");
@@ -61,8 +60,7 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
     public async Task Write_Ack_Error_Without_Model_Is_Logged_With_Sid()
     {
         StartDiscovery();
-        _messageTransport.Raise(x => x.OnMessageReceived += null,
-            """{"cmd":"write_ack","sid":"failed-plug","data":"{\"error\":\"Invalid key\"}"}""");
+        RaiseMessage("""{"cmd":"write_ack","sid":"failed-plug","data":"{\"error\":\"Invalid key\"}"}""");
         var processed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _gateway.OnRgbChangeAsync += _ => { processed.TrySetResult(true); return Task.CompletedTask; };
         RaiseGatewayMessage("report", _gatewaySid, "{\"rgb\":102}");
@@ -158,10 +156,8 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
             return Task.CompletedTask;
         };
 
-        _messageTransport.Raise(transport => transport.OnMessageReceived += null,
-            ReadAck("ordered-sensor", "sensor_ht", "{\"temperature\":\"2100\"}").Replace("read_ack", "report"));
-        _messageTransport.Raise(transport => transport.OnMessageReceived += null,
-            ReadAck("ordered-sensor", "sensor_ht", "{\"temperature\":\"2200\"}").Replace("read_ack", "report"));
+        RaiseMessage(ReadAck("ordered-sensor", "sensor_ht", "{\"temperature\":\"2100\"}").Replace("read_ack", "report"));
+        RaiseMessage(ReadAck("ordered-sensor", "sensor_ht", "{\"temperature\":\"2200\"}").Replace("read_ack", "report"));
 
         await processed.Task.WaitAsync(TimeSpan.FromSeconds(2));
         received.Should().Equal((20f, 21f), (21f, 22f));
@@ -186,8 +182,7 @@ public class Gateway2MessageProcessingTests : Gateway2TestBase
             keyChanged.SetResult(true);
             return Task.CompletedTask;
         };
-        await Task.Run(() => _messageTransport.Raise(x => x.OnMessageReceived += null,
-            ReadAck("event-plug", "plug", "{\"status\":\"on\"}"))).WaitAsync(TimeSpan.FromSeconds(2));
+        await Task.Run(() => RaiseMessage(ReadAck("event-plug", "plug", "{\"status\":\"on\"}"))).WaitAsync(TimeSpan.FromSeconds(2));
         await keyChanged.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await plug.PowerOnAsync();
         _messageTransport.Verify(x => x.SendWrite("event-plug", "plug", "0123456789abcdef", It.IsAny<(string, string)[]>()), Times.Once);

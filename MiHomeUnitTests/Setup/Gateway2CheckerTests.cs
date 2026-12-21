@@ -79,7 +79,7 @@ public class Gateway2CheckerTests
         {
             if (++attempts == 2)
                 context.Udp.Raise(x => x.OnMessageReceived += null,
-                    JsonSerializer.Serialize(new { cmd = "get_id_list_ack", sid = Sid, token = DeveloperKey, data = "[]" }));
+                    JsonSerializer.Serialize(new { cmd = "get_id_list_ack", sid = Sid, token = DeveloperKey, data = "[]" }), System.Net.IPAddress.Loopback);
         });
         using var output = new StringWriter();
         var ready = await Gateway2Checker.CheckAsync(gateway, CancellationToken.None, output,
@@ -118,9 +118,9 @@ public class Gateway2CheckerTests
         var udp = new Mock<IGateway2Transport>();
         if (reply)
             udp.Setup(x => x.SendDiscover()).Callback(() => udp.Raise(x => x.OnMessageReceived += null,
-                JsonSerializer.Serialize(new { cmd = "get_id_list_ack", sid = replySid, token = DeveloperKey, data = "[]" })));
+                JsonSerializer.Serialize(new { cmd = "get_id_list_ack", sid = replySid, token = DeveloperKey, data = "[]" }), System.Net.IPAddress.Loopback));
         udp.Setup(x => x.SendRead(Sid)).Callback(() => udp.Raise(x => x.OnMessageReceived += null,
-            JsonSerializer.Serialize(new { cmd = "read_ack", sid = Sid, model = "gateway", data = "{}" })));
+            JsonSerializer.Serialize(new { cmd = "read_ack", sid = Sid, model = "gateway", data = "{}" }), System.Net.IPAddress.Loopback));
         var gateway = new XiaomiGateway2(miio.Object, udp.Object, Sid, loggerFactory: NullLoggerFactory.Instance)
         {
             // The mock delivers synchronously, but the gateway processes replies on a background task.

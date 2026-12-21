@@ -122,4 +122,54 @@ public class SqliteTableReaderTests
         Action read = () => SqliteTableReader.TryReadTable(db, "sample", ["n"], out _);
         read.Should().Throw<InvalidDataException>();
     }
+
+    [Fact]
+    public void SQLite412_Added_Column_Is_Null_In_Existing_Record()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "CREATE TABLE t(id INTEGER); INSERT INTO t VALUES(1); " +
+                    "ALTER TABLE t ADD COLUMN extra TEXT; INSERT INTO t VALUES(2, 'new');";
+                command.ExecuteNonQuery();
+            }
+            Assert.True(SqliteTableReader.TryReadTable(File.ReadAllBytes(path), "t", ["extra"], out var rows));
+            Assert.Null(rows[0][0]);
+            Assert.Equal("new", rows[1][0]);
+        }
+        finally { File.Delete(path); }
+    }
+
+    internal static byte[] CheckpointedDatabase()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA journal_mode=WAL; CREATE TABLE gateway_authed_table(mac TEXT, pid INTEGER, did TEXT); " +
+                    "INSERT INTO gateway_authed_table VALUES('79e0fe38c1a4', 1371, '1'); PRAGMA wal_checkpoint(TRUNCATE);";
+                command.ExecuteNonQuery();
+            }
+
+            return File.ReadAllBytes(path);
+        }
+        finally { File.Delete(path); }
+    }
+
+
+    [Fact]
+    public void Detects_Wal_After_Checkpoint()
+    {
+        Assert.True(SqliteTableReader.IsWalDatabase(CheckpointedDatabase()));
+        Assert.False(SqliteTableReader.IsWalDatabase(Database()));
+        Assert.False(SqliteTableReader.IsWalDatabase([]));
+    }
+
 }

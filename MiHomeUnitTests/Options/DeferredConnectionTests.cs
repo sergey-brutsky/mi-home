@@ -183,4 +183,31 @@ public sealed class DeferredConnectionTests
 
     private static ConstructorInfo ShortConstructor(Type type) => type.GetConstructors().First(constructor =>
         constructor.GetParameters().All(parameter => parameter.ParameterType == typeof(string)));
+
+    [Fact]
+    public async Task ConnectAsync_times_out_without_stopping_reconnect()
+    {
+        await using var broker = new MqttBrokerEmulator();
+        var timeout = TimeSpan.FromMilliseconds(400);
+        var transport = new MqttTransport("127.0.0.1", broker.Port, ["test"], "send",
+            NullLoggerFactory.Instance, timeout, reconnectDelays: [TimeSpan.FromMilliseconds(100)]);
+        await using var gateway = new MultimodeGateway(Did, Moq.Mock.Of<IMiioTransport>(), transport,
+            Moq.Mock.Of<MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer>());
+        var lost = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var restored = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.OnConnectionLostAsync += () => { lost.TrySetResult(true); return Task.CompletedTask; };
+        gateway.OnConnectionRestoredAsync += () => { restored.TrySetResult(true); return Task.CompletedTask; };
+        await gateway.ConnectAsync();
+        broker.RefuseConnections = true;
+        await broker.DropConnectionsAsync();
+        await lost.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var attempt = gateway.ConnectAsync();
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => attempt.WaitAsync(timeout + TimeSpan.FromSeconds(1)));
+        Assert.Contains("reconnecting continues in the background", error.Message);
+        broker.RefuseConnections = false;
+        await restored.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await gateway.ConnectAsync();
+    }
+
 }

@@ -85,7 +85,7 @@ public sealed class ProtocolFuzzTransportTests
     private sealed class FakeGateway2Transport(string deviceSid) : IGateway2Transport
     {
         public string Token { get; set; }
-        public event Action<string> OnMessageReceived;
+        public event Action<string, System.Net.IPAddress> OnMessageReceived;
 
         public void SendDiscover() => Raise(
             $"{{\"cmd\":\"get_id_list_ack\",\"sid\":\"gateway-sid\",\"token\":\"0123456789abcdef\",\"data\":\"[\\\"{deviceSid}\\\"]\"}}");
@@ -99,7 +99,7 @@ public sealed class ProtocolFuzzTransportTests
         }
 
         public void SendWrite(string sid, string model, string gatewayPassword, params (string Key, string Value)[] data) { }
-        public void Raise(string message) => OnMessageReceived?.Invoke(message);
+        public void Raise(string message) => OnMessageReceived?.Invoke(message, System.Net.IPAddress.Loopback);
         public void Dispose() { }
     }
 

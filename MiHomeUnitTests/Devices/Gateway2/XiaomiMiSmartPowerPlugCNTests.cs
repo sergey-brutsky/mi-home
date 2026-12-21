@@ -120,7 +120,7 @@ public class XiaomiMiSmartPowerPlugCNTests : Gateway2DeviceTestBase
 
         await _socketPlug.ToggleStateAsync();
 
-        _writer.Verify(x => x.WriteAsync(_sid, "plug",
+        _writer.Verify(x => x.WriteAsync(_sid, "plug", It.IsAny<System.Threading.CancellationToken>(),
             It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == "status" && d[0].Value == "on")), Times.Once());
     }
 
@@ -137,7 +137,7 @@ public class XiaomiMiSmartPowerPlugCNTests : Gateway2DeviceTestBase
     {
         if (on) await _socketPlug.PowerOnAsync(); else await _socketPlug.PowerOffAsync();
 
-        _writer.Verify(x => x.WriteAsync(_sid, XiaomiMiSmartPowerPlugCN.XIAOMI_GATEWAY2_MODEL,
+        _writer.Verify(x => x.WriteAsync(_sid, XiaomiMiSmartPowerPlugCN.XIAOMI_GATEWAY2_MODEL, It.IsAny<System.Threading.CancellationToken>(),
             It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == "status" && d[0].Value == status)), Times.Once());
     }
 }

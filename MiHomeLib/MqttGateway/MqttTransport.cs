@@ -36,10 +36,13 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
     private ushort _packetId;
     private readonly MqttCommandTracker _commands = new();
     private readonly object _deliveryLock = new();
-    private readonly Queue<PublishedMessage> _deliveries = new();
+    private readonly BoundedMessageQueue<PublishedMessage> _deliveries = new()
+    {
+        MaxCount = MAX_PENDING_MESSAGES,
+        MaxBytes = MAX_PENDING_BYTES
+    };
     private readonly SemaphoreSlim _deliveryAvailable = new(0);
     private Task _deliveryTask = Task.CompletedTask;
-    private int _pendingBytes;
     private const int MAX_PENDING_MESSAGES = 256;
     private const int MAX_PENDING_BYTES = 8 * 1024 * 1024;
 
@@ -114,7 +117,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         {
             ThrowIfDisposed();
             if (_connection is not null) return Task.CompletedTask;
-            if (_connectionRestored is { } restoring) connect = restoring.Task;
+            if (_connectionRestored is { } restoring) connect = WaitForRestoreAsync(restoring.Task);
             else
             {
                 if (_connectTask is not { IsCompleted: false }) _connectTask = ConnectAsync();
@@ -124,20 +127,17 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         return cancellationToken.CanBeCanceled ? WaitForConnectionAsync(connect, cancellationToken) : connect;
     }
 
+    private async Task WaitForRestoreAsync(Task restored)
+    {
+        if (!await restored.CompletesWithinAsync(_operationTimeout, CancellationToken.None).ConfigureAwait(false))
+            throw new TimeoutException($"MQTT connection to the gateway {_ip}:{_port} is lost and was not restored within {_operationTimeout.TotalSeconds} seconds; reconnecting continues in the background.");
+        await restored.ConfigureAwait(false);
+    }
+
     // The attempt is shared by every caller, so a canceled caller stops waiting without stopping the attempt.
     private static async Task WaitForConnectionAsync(Task connect, CancellationToken cancellationToken)
     {
-        var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using (cancellationToken.Register(() => canceled.TrySetResult(true)))
-        {
-            if (await Task.WhenAny(connect, canceled.Task).ConfigureAwait(false) != connect)
-            {
-                // Nobody may await the abandoned attempt any more; its failure is observed here.
-                _ = connect.ContinueWith(attempt => attempt.Exception, CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                throw new OperationCanceledException(cancellationToken);
-            }
-        }
+        await connect.CompletesWithinAsync(null, cancellationToken).ConfigureAwait(false);
         await connect.ConfigureAwait(false);
     }
 
@@ -205,17 +205,39 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
 
     public void Dispose()
     {
-        Task completion;
+        if (!BeginDispose(out var connection)) return;
+        try { connection?.Close(sendDisconnect: true); }
+        finally { FinishDispose(); }
+    }
+
+    internal async ValueTask DisposeAsync()
+    {
+        if (!BeginDispose(out var connection)) return;
+        try
+        {
+            if (connection is not null) await connection.CloseAsync(sendDisconnect: true).ConfigureAwait(false);
+        }
+        finally { FinishDispose(); }
+    }
+
+    private bool BeginDispose(out Connection? connection)
+    {
         lock (_writeLock)
         {
-            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+            connection = null;
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return false;
             _lifetime.Cancel();
             _connectionRestored?.TrySetCanceled();
-            _connection?.Close(sendDisconnect: true);
+            connection = _connection;
             _connection = null;
-            completion = GetCompletion();
+            return true;
         }
-        lock (_deliveryLock) { _deliveries.Clear(); _pendingBytes = 0; }
+    }
+
+    private void FinishDispose()
+    {
+        var completion = Completion;
+        lock (_deliveryLock) _deliveries.Clear();
         _ = completion.ContinueWith(_ =>
         {
             _deliveryAvailable.Dispose();
@@ -357,10 +379,8 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             if (_lifetimeToken.IsCancellationRequested) return;
             var size = Utf8.GetByteCount(message.Topic) + Utf8.GetByteCount(message.Payload);
             // Disconnect on overload so the loss is visible to the client.
-            if (_deliveries.Count >= MAX_PENDING_MESSAGES || size > MAX_PENDING_BYTES - _pendingBytes)
+            if (!_deliveries.TryEnqueue(message, size))
                 throw new IOException("MQTT application delivery queue is full. A subscriber is processing messages too slowly.");
-            _deliveries.Enqueue(message);
-            _pendingBytes += size;
             _deliveryAvailable.Release();
         }
     }
@@ -376,8 +396,7 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                 lock (_deliveryLock)
                 {
                     if (_lifetimeToken.IsCancellationRequested) return;
-                    message = _deliveries.Dequeue();
-                    _pendingBytes -= Utf8.GetByteCount(message.Topic) + Utf8.GetByteCount(message.Payload);
+                    if (!_deliveries.TryDequeue(out message)) continue;
                 }
                 MessageReception.Run(message.ReceivedAt, () => DeliverPublish(message));
             }
@@ -561,14 +580,43 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
             {
                 _owner._logger.LogDebug(exception, "MQTT connection was already closed.");
             }
-            finally
+            finally { FinishClose(); }
+        }
+
+        public async ValueTask CloseAsync(bool sendDisconnect)
+        {
+            if (Interlocked.Exchange(ref _stopped, 1) != 0) return;
+            try
             {
-                // Cancelling wakes every send still waiting for the gate. The gate itself is not disposed: a waiter
-                // or a finishing write may still release it, and SemaphoreSlim holds nothing that needs disposing.
-                _cancellation.Cancel();
-                _client.Close();
-                _ = Completion.ContinueWith(_ => _cancellation.Dispose(), TaskScheduler.Default);
+                if (sendDisconnect && await _sendGate.WaitAsync(_owner._operationTimeout).ConfigureAwait(false))
+                {
+                    try
+                    {
+                        using var timeout = new CancellationTokenSource(_owner._operationTimeout);
+                        // Older NetworkStream implementations ignore cancellation after the write starts.
+                        using (timeout.Token.Register(() => _client.Close()))
+                            await _stream.WriteAsync(new byte[] { 0xE0, 0 }, 0, 2, timeout.Token).ConfigureAwait(false);
+                    }
+                    finally { _sendGate.Release(); }
+                }
             }
+            catch (Exception exception) when (exception is IOException or OperationCanceledException)
+            {
+                _owner._logger.LogDebug(exception, "Could not send the MQTT disconnect packet.");
+            }
+            catch (ObjectDisposedException exception)
+            {
+                _owner._logger.LogDebug(exception, "MQTT connection was already closed.");
+            }
+            finally { FinishClose(); }
+        }
+
+        private void FinishClose()
+        {
+            // Wake pending sends. A waiter or a finishing write may still release the gate.
+            _cancellation.Cancel();
+            _client.Close();
+            _ = Completion.ContinueWith(_ => _cancellation.Dispose(), TaskScheduler.Default);
         }
 
         private async Task ReceiveLoopAsync()
@@ -798,16 +846,18 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         private async Task<T> WaitForAsync<T>(Task<T> task, string operation, TimeSpan? timeout,
             CancellationToken cancellationToken)
         {
-            using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(_owner._lifetimeToken, cancellationToken);
-            var delay = Task.Delay(timeout ?? _owner._operationTimeout, delayCancellation.Token);
-            if (await Task.WhenAny(task, delay).ConfigureAwait(false) != task)
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_owner._lifetimeToken, cancellationToken);
+            try
             {
-                _ = task.ContinueWith(failed => failed.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                if (!await task.CompletesWithinAsync(timeout ?? _owner._operationTimeout, linked.Token).ConfigureAwait(false))
+                    throw new TimeoutException($"Timed out while attempting to {operation}.");
+            }
+            catch (OperationCanceledException)
+            {
                 _owner._lifetimeToken.ThrowIfCancellationRequested();
                 cancellationToken.ThrowIfCancellationRequested();
-                throw new TimeoutException($"Timed out while attempting to {operation}.");
+                throw;
             }
-            delayCancellation.Cancel();
             return await task.ConfigureAwait(false);
         }
     }

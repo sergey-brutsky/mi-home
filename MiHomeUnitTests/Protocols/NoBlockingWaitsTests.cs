@@ -16,7 +16,7 @@ public sealed class NoBlockingWaitsTests
     private static readonly Regex BlockingWait = new(@"\.GetAwaiter\(\)\.GetResult\(\)|\.Result\b|\.Wait\(");
 
     /// <summary>
-    /// The single allowed occurrence: the synchronous <c>Connection.Close</c> (called by <c>Dispose</c> under a lock)
+    /// The single allowed occurrence: the synchronous <c>Connection.Close</c> (called by <c>Dispose</c> outside the write lock)
     /// waits for a write in flight before it sends DISCONNECT, so the packet never lands inside another one. The wait
     /// is bounded by the operation timeout, the same bound as the write it waits for, and the write releases the gate
     /// before it reports a failure, so the two cannot wait for each other.

@@ -35,7 +35,6 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     private static readonly (int siid, int piid) POWER_MEMORY_RES = (5, 1);
     private static readonly (int siid, int piid) POWER_MODE_RES = (7, 2);
     private static readonly (int siid, int piid) POWER_OVERLOAD_RES = (5, 6);
-    private ZigBeeTransport? _zigBeeTransport;
     public override string DeviceId { get; }
     public int ShortId { get; }
 
@@ -46,7 +45,7 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     }
 
     void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) =>
-        _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+        AttachMqttTransport(mqttTransport);
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -65,9 +64,8 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     private async Task SendWriteCommandAsync((int siid, int piid) resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
+        await transport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     public float LoadPower { get; private set; }

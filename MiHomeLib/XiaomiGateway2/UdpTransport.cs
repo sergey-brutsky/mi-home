@@ -16,9 +16,11 @@ internal sealed class UdpTransport : IGateway2Transport
     private readonly IPEndPoint _destination;
     private readonly Microsoft.Extensions.Logging.ILogger _logger;
     private readonly Task _receiveTask;
+    private readonly CancellationTokenSource _stop = new();
     private int _disposed;
     public string? Token { get; set; }
     internal Task Completion => _receiveTask;
+    internal TimeSpan MaxReceiveErrorDelay { get; set; } = TimeSpan.FromSeconds(30);
     internal TimeSpan ReceiveErrorDelay { get; set; } = TimeSpan.FromSeconds(1);
     internal Func<Task<UdpReceiveResult>> Receive { get; set; }
 
@@ -52,29 +54,35 @@ internal sealed class UdpTransport : IGateway2Transport
     {
         try
         {
-            var consecutiveErrors = 0;
+            long consecutiveErrors = 0;
+            var delay = TimeSpan.Zero;
             while (Volatile.Read(ref _disposed) == 0)
             {
                 UdpReceiveResult packet;
                 try
                 {
                     packet = await Receive().ConfigureAwait(false);
+                    if (consecutiveErrors != 0)
+                        _logger.LogInformation("Gateway 2 UDP receiving is restored after {Count} errors", consecutiveErrors);
                     consecutiveErrors = 0;
                 }
                 catch (SocketException exception)
                 {
                     if (Volatile.Read(ref _disposed) != 0) break;
-                    if (++consecutiveErrors >= 10) throw;
-                    _logger.LogWarning(exception, "Gateway 2 UDP receive failed, receiving continues");
-                    await Task.Delay(ReceiveErrorDelay).ConfigureAwait(false);
+                    MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "receive_error");
+                    if (++consecutiveErrors == 1 || consecutiveErrors % 10 == 0)
+                        _logger.LogWarning(exception, "Gateway 2 UDP receive failed, receiving continues");
+                    delay = consecutiveErrors == 1 ? ReceiveErrorDelay :
+                        TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, MaxReceiveErrorDelay.Ticks));
+                    await Task.Delay(delay, _stop.Token).ConfigureAwait(false);
                     continue;
                 }
                 var message = Encoding.UTF8.GetString(packet.Buffer);
                 var handlers = OnMessageReceived;
                 if (handlers is null) continue;
-                foreach (Action<string> handler in handlers.GetInvocationList())
+                foreach (Action<string, IPAddress?> handler in handlers.GetInvocationList())
                 {
-                    try { handler(message); }
+                    try { handler(message, packet.RemoteEndPoint.Address); }
                     catch (Exception exception) { _logger.LogError(exception, "Gateway 2 UDP subscriber failed."); }
                 }
             }
@@ -82,8 +90,8 @@ internal sealed class UdpTransport : IGateway2Transport
         catch (Exception) when (Volatile.Read(ref _disposed) != 0) { }
         catch (Exception exception)
         {
+            MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "receive_error");
             _logger.LogError(exception, "Gateway 2 UDP receive loop stopped.");
-            Dispose();
         }
     }
 
@@ -113,11 +121,13 @@ internal sealed class UdpTransport : IGateway2Transport
         _udpClient.Send(buffer, buffer.Length, _destination);
     }
 
-    public event Action<string> OnMessageReceived = _ => { };
+    public event Action<string, IPAddress?> OnMessageReceived = (_, _) => { };
 
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _stop.Cancel();
         _udpClient.Dispose();
+        _ = _receiveTask.ContinueWith(_ => _stop.Dispose(), TaskScheduler.Default);
     }
 }

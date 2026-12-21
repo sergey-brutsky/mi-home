@@ -22,7 +22,8 @@ public abstract class MultimodeGateway2Base : MqttGatewayBase
     private protected MultimodeGateway2Base(string ip, string token, string did, int port, string endMarker, ILoggerFactory? loggerFactory,
         TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan>? reconnectDelays)
         : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: true, miioTimeout, reconnectDelays),
-            new CommonDevicesDiscoverer(ip, 23, "root", endMarker, "/data/zigbee/device.info", "/data/local/miio_bt/mible_local.db"), loggerFactory) { }
+            new CommonDevicesDiscoverer(ip, 23, "root", endMarker, "/data/zigbee/device.info", "/data/local/miio_bt/mible_local.db",
+                logger: MiHomeLogging.Resolve(loggerFactory).CreateLogger<CommonDevicesDiscoverer>()), loggerFactory) { }
 
     private MultimodeGateway2Base(string did, (IMiioTransport First, IMqttTransport Second) transports,
         IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory)

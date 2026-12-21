@@ -51,9 +51,8 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         for (var i = 0; i < count; i++)
         {
             var sid = $"switch-{i}";
-            _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck(sid, "switch", """{"voltage":3032}"""));
-            _messageTransport.Raise(x => x.OnMessageReceived += null,
-                ReadAck(sid, "switch", """{"status":"click"}""").Replace("read_ack", "report"));
+            RaiseMessage(ReadAck(sid, "switch", """{"voltage":3032}"""));
+            RaiseMessage(ReadAck(sid, "switch", """{"status":"click"}""").Replace("read_ack", "report"));
         }
         await WaitForMessageAsync(() => System.Threading.Volatile.Read(ref processed) == count);
         delivered.Should().Be(count);
@@ -67,8 +66,8 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         await _gateway.DiscoverDevicesAsync();
         var found = 0;
         _gateway.OnDeviceDiscoveredAsync += _ => { found++; return Task.CompletedTask; };
-        _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck("retry-device", "sensor_ht", "{"));
-        _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck("retry-device", "sensor_ht", "{\"temperature\":\"2246\"}"));
+        RaiseMessage(ReadAck("retry-device", "sensor_ht", "{"));
+        RaiseMessage(ReadAck("retry-device", "sensor_ht", "{\"temperature\":\"2246\"}"));
         await WaitForMessageAsync(() => found == 1);
         _loggerFactory.TakeErrors().Should().ContainSingle();
         found.Should().Be(1);
@@ -80,8 +79,8 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         var ack = new Gw2Response { Cmd = "get_id_list_ack", Sid = _gatewaySid, Token = "token", Data = "[]" }.ToString();
         _messageTransport.Setup(x => x.SendDiscover()).Callback(() =>
         {
-            _messageTransport.Raise(x => x.OnMessageReceived += null, ack);
-            _messageTransport.Raise(x => x.OnMessageReceived += null, ack);
+            RaiseMessage(ack);
+            RaiseMessage(ack);
         });
         SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
         await _gateway.DiscoverDevicesAsync();
@@ -93,7 +92,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     {
         SetupIdList();
         _messageTransport.Setup(x => x.SendRead(_gatewaySid)).Callback(() =>
-            _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck(_gatewaySid, "gateway", "{}")));
+            RaiseMessage(ReadAck(_gatewaySid, "gateway", "{}")));
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => _gateway.DiscoverDevicesAsync()));
         VerifyReads(_gatewaySid, 4);
     }
@@ -128,8 +127,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(1));
-            _messageTransport.Raise(x => x.OnMessageReceived += null,
-                ReadAck("slow-sensor", "sensor_ht", "{\"temperature\":\"2250\"}").Replace("read_ack", "report"));
+            RaiseMessage(ReadAck("slow-sensor", "sensor_ht", "{\"temperature\":\"2250\"}").Replace("read_ack", "report"));
             await WaitForMessageAsync(() => sensor.Temperature == 22.5f);
             sensor.Temperature.Should().Be(22.5f);
             calls.Should().Be(1);
@@ -148,17 +146,17 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack", Sid = _gatewaySid, Token = _fixture.Create<string>(), Data = "[]"
-            }.ToString());
+            }.ToString()));
         _messageTransport
             .Setup(x => x.SendRead(It.IsAny<string>()))
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "read_ack", Sid = _gatewaySid, Model = "gateway",
                 Data = $"{{\"rgb\":{rgb},\"illumination\":{illumination},\"proto_version\":\"1.1.1\"}}"
-            }.ToString());
+            }.ToString()));
         var reported = 0;
         _gateway.OnDeviceDiscoveredAsync += _ => { reported++; return Task.CompletedTask; };
 
@@ -184,7 +182,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, cmd.ToString());
+            .Callback(() => RaiseMessage(cmd.ToString()));
 
         _gateway.ReadAttempts = 1;
         await _gateway.DiscoverDevicesAsync();
@@ -242,15 +240,15 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, cmd1.ToString());
+            .Callback(() => RaiseMessage(cmd1.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(waterLeakSid))
-            .Raises(x => x.OnMessageReceived += null, cmd2.ToString());
+            .Callback(() => RaiseMessage(cmd2.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(thSensorSid))
-            .Raises(x => x.OnMessageReceived += null, cmd3.ToString());
+            .Callback(() => RaiseMessage(cmd3.ToString()));
 
         await _gateway.DiscoverDevicesAsync();
 
@@ -274,23 +272,23 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack",
                 Sid = _gatewaySid,
                 Token = _fixture.Create<string>(),
                 Data = $"[\"{sensorSid}\"]"
-            }.ToString());
+            }.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(sensorSid))
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "read_ack",
                 Sid = sensorSid,
                 Model = UnifiedAqaraTemperatureHumiditySensor.XIAOMI_GATEWAY2_MODEL,
                 Data = "{\"temperature\":\"2363\",\"humidity\":\"2902\",\"pressure\":\"9912\"}"
-            }.ToString());
+            }.ToString()));
 
         await _gateway.DiscoverDevicesAsync();
 
@@ -321,27 +319,27 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack",
                 Sid = _gatewaySid,
                 Token = _fixture.Create<string>(),
                 Data = $"[\"{switchSid}\"]"
-            }.ToString());
+            }.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(switchSid))
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "read_ack",
                 Sid = switchSid,
                 Model = UnifiedXiaomiSmartWirelessSwitch.XIAOMI_GATEWAY2_MODEL,
                 Data = "{\"voltage\":3032,\"status\":\"click\"}"
-            }.ToString());
+            }.ToString()));
 
         await _gateway.DiscoverDevicesAsync();
 
-        _messageTransport.Raise(x => x.OnMessageReceived += null, new Gw2Response
+        RaiseMessage(new Gw2Response
         {
             Cmd = "report",
             Sid = switchSid,
@@ -379,21 +377,21 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack",
                 Sid = _gatewaySid,
                 Token = _fixture.Create<string>(),
                 Data = $"[\"{waterLeakSid}\",\"{thSensorSid}\"]"
-            }.ToString());
+            }.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(waterLeakSid))
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response { Cmd = "read_ack", Sid = waterLeakSid, Model = "sensor_wleak.aq1", Data = "{\"voltage\":3015}" }.ToString());
+            .Callback(() => RaiseMessage(new Gw2Response { Cmd = "read_ack", Sid = waterLeakSid, Model = "sensor_wleak.aq1", Data = "{\"voltage\":3015}" }.ToString()));
 
         _messageTransport
             .Setup(x => x.SendRead(thSensorSid))
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response { Cmd = "read_ack", Sid = thSensorSid, Model = "sensor_ht", Data = "{\"voltage\":3025}" }.ToString());
+            .Callback(() => RaiseMessage(new Gw2Response { Cmd = "read_ack", Sid = thSensorSid, Model = "sensor_ht", Data = "{\"voltage\":3025}" }.ToString()));
 
         await _gateway.DiscoverDevicesAsync();
 
@@ -532,13 +530,13 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
 
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack",
                 Sid = _gatewaySid,
                 Token = _fixture.Create<string>(),
                 Data = JsonSerializer.Serialize(sids)
-            }.ToString());
+            }.ToString()));
 
         _gateway.ReadAttempts = 1;
         _gateway.ReadDeviceInterval = TimeSpan.FromMilliseconds(100);
@@ -553,4 +551,120 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         returnedAfter.Should().BeLessThan(250, "DiscoverDevicesAsync must return to the caller before the pauses run");
         _messageTransport.Verify(x => x.SendRead(It.IsAny<string>()), Times.Exactly(sids.Length + 1));
     }
+
+    private static string DiscoveryAck(string sid) =>
+        new Gw2Response { Cmd = "get_id_list_ack", Sid = sid, Token = "token", Data = "[]" }.ToString();
+
+    [Fact]
+    public async Task GatewaySelection_Prefers_Configured_Address()
+    {
+        await using var gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, null, _loggerFactory);
+        SetupReadAnswers("foreign", ReadAck("foreign", "gateway", "{}"), 1);
+        SetupReadAnswers("local", ReadAck("local", "gateway", "{}"), 1);
+        var discovery = gateway.DiscoverDevicesAsync();
+        RaiseMessage(DiscoveryAck("foreign"), "192.168.1.11");
+        await Task.Delay(100);
+        RaiseMessage(DiscoveryAck("local"));
+        await discovery;
+        Assert.Equal("local", gateway.Sid);
+        Assert.DoesNotContain(_loggerFactory.Entries, x => x.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task GatewaySelection_Accepts_First_Foreign_Address_After_Grace()
+    {
+        await using var gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, null, _loggerFactory)
+        {
+            ForeignAckGracePeriod = TimeSpan.FromMilliseconds(200)
+        };
+        SetupReadAnswers("foreign", ReadAck("foreign", "gateway", "{}"), 1);
+        var discovery = gateway.DiscoverDevicesAsync();
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        RaiseMessage(DiscoveryAck("foreign"), "192.168.1.11");
+        RaiseMessage(DiscoveryAck("other"), "192.168.1.12");
+        await discovery;
+        Assert.True(elapsed.ElapsedMilliseconds >= 190);
+        Assert.Equal("foreign", gateway.Sid);
+        Assert.Contains(_loggerFactory.Entries, x => x.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
+            x.Message.Contains("192.168.1.11") && x.Message.Contains("192.168.1.10"));
+    }
+
+    [Fact]
+    public async Task GatewaySelection_Respects_Configured_Sid()
+    {
+        SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
+        var discovery = _gateway.DiscoverDevicesAsync();
+        RaiseMessage(DiscoveryAck("other"));
+        RaiseMessage(DiscoveryAck(_gatewaySid), "192.168.1.11");
+        await discovery;
+        Assert.Equal(_gatewaySid, _gateway.Sid);
+    }
+
+    [Fact]
+    public async Task GatewaySelection_Ignores_Heartbeat_Before_Identification()
+    {
+        await using var gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, null, _loggerFactory);
+        using var cancel = new CancellationTokenSource();
+        var discovery = gateway.DiscoverDevicesAsync(cancel.Token);
+        RaiseGatewayMessage("heartbeat", "foreign", "{}", "foreign-token");
+        RaiseMessage(ReadAck("barrier", "sensor_ht", "{}"));
+        await WaitForMessageAsync(() => gateway.GetDevices().Count == 1);
+        cancel.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => discovery);
+        Assert.Null(gateway.IsAvailable);
+        Assert.Null(_messageTransport.Object.Token);
+    }
+
+
+    [Fact]
+    public async Task Slow_Handler_Does_Not_Repeat_Read_And_Discovery_Waits_For_It()
+    {
+        const string sid = "slow-device";
+        _gateway.ReadAnswerTimeout = TimeSpan.FromMilliseconds(200);
+        SetupIdList(sid);
+        SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
+        SetupReadAnswers(sid, ReadAck(sid, "sensor_ht", "{\"temperature\":\"2200\"}"), 1);
+        var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _gateway.OnDeviceDiscoveredAsync += async _ =>
+        {
+            entered.SetResult(true);
+            await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            finished.SetResult(true);
+        };
+
+        var discovery = _gateway.DiscoverDevicesAsync();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await Task.Delay(900);
+        VerifyReads(sid, 1);
+        Assert.DoesNotContain(_loggerFactory.Entries, x => x.Message.Contains("did not answer"));
+        Assert.False(discovery.IsCompleted);
+        await discovery.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.True(finished.Task.IsCompletedSuccessfully);
+        VerifyReads(sid, 1);
+    }
+
+
+    [Fact]
+    public async Task Discovery_Ack_Claimed_At_Timeout_Still_Completes_Reads()
+    {
+        _gateway.DiscoveryTimeout = TimeSpan.FromMilliseconds(50);
+        _gateway.ReadAnswerTimeout = TimeSpan.FromSeconds(2);
+        var reading = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _messageTransport.Setup(x => x.SendRead(_gatewaySid)).Callback(() => reading.TrySetResult(true));
+        _gateway.OnDiscoveryWaitExpiredAsync = async () =>
+        {
+            RaiseMessage(DiscoveryAck(_gatewaySid));
+            await reading.Task.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+        };
+
+        var discovery = _gateway.DiscoverDevicesAsync();
+        await reading.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        RaiseMessage(ReadAck(_gatewaySid, "gateway", "{}"));
+        await discovery.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(_gatewaySid, _gateway.Sid);
+        Assert.True(_gateway.IsAvailable);
+        VerifyReads(_gatewaySid, 1);
+    }
+
 }

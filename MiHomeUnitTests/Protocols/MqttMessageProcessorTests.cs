@@ -127,11 +127,11 @@ public class MqttMessageProcessorTests
 
     private IActionProcessor CreateProcessor(string action) => action switch
     {
-        "report" => new ZigbeeReportCommandProcessor(_devices, _logs),
-        "heartbeat" => new ZigbeeHeartBeatCommandProcessor(_devices, _logs),
+        "report" => MqttActionProcessor.Create(MqttActionProcessor.Report, _devices, _logs),
+        "heartbeat" => MqttActionProcessor.Create(MqttActionProcessor.Heartbeat, _devices, _logs),
         "read_rsp" => new ZigbeeReadResponseCommandProcessor(_devices, _logs),
-        "_async.ble_event" => new AsyncBleEventMethodProcessor(_devices, _logs),
-        "event_occured" => new EventOccuredMethodProcessor(_devices, _logs),
+        "_async.ble_event" => MqttActionProcessor.Create(MqttActionProcessor.BleEvent, _devices, _logs),
+        "event_occured" => MqttActionProcessor.Create(MqttActionProcessor.EventOccurred, _devices, _logs),
         "properties_changed" => new PropertiesChangedMethodProcessor(_devices, _logs),
         _ => throw new ArgumentOutOfRangeException(nameof(action))
     };

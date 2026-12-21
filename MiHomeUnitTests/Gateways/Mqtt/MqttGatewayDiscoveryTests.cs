@@ -379,8 +379,9 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     public async Task Discovery_Can_Be_Retried_After_Invalid_Mac_Is_Corrected()
     {
         SetupBleDevices([("invalid-mac-device", XiaomiBluetoothHygrothermograph2.PDID, "invalid")]);
-        Func<Task> discover = () => Gateway.DiscoverDevicesAsync();
-        await discover.Should().ThrowAsync<FormatException>().WithMessage("*MAC*");
+        await Gateway.DiscoverDevicesAsync();
+        _loggerFactory.Entries.Should().ContainSingle(x => x.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
+            x.Message.Contains("invalid-mac-device") && x.Message.Contains("MAC"));
         Gateway.GetDevices().Should().BeEmpty();
 
         SetupBleDevices([("invalid-mac-device", XiaomiBluetoothHygrothermograph2.PDID, "ffeeddccbbaa")]);

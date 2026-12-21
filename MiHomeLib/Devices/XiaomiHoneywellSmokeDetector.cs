@@ -28,7 +28,6 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     }
 
     private const string SMOKE_MODE_RES_NAME = "14.1.85";
-    private ZigBeeTransport? _zigBeeTransport;
 
     public override string DeviceId { get; }
     public int ShortId { get; }
@@ -102,7 +101,7 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
         ShortId = shortId;
     }
 
-    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -150,10 +149,8 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
 
     private async Task SendWriteCommandAsync(int value, CancellationToken cancellationToken)
     {
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
-
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, SMOKE_MODE_RES_NAME, value, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
+        await transport.SendWriteCommandAsync(DeviceId, SMOKE_MODE_RES_NAME, value, cancellationToken).ConfigureAwait(false);
     }
 
 

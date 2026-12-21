@@ -3,6 +3,7 @@ using MiHomeLib.Helpers;
 using MiHomeLib.Devices;
 using MiHomeLib.Protocols;
 using System;
+using System.Net;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -68,32 +69,51 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     private readonly SemaphoreSlim _discoveryLock = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
-    private readonly ConcurrentQueue<(string Text, DateTime ReceivedAt, int Bytes)> _messages = new();
-    private int _messageBytes;
+    private readonly BoundedMessageQueue<(string Text, IPAddress? Source, DateTime ReceivedAt)> _messages = new()
+    {
+        MaxCount = 256,
+        MaxBytes = 8 * 1024 * 1024
+    };
     private Exception? _messageBufferFailure;
-    internal int MaxPendingMessages { get; set; } = 256;
-    internal int MaxPendingMessageBytes { get; set; } = 8 * 1024 * 1024;
+    internal int MaxPendingMessages { get => _messages.MaxCount; set => _messages.MaxCount = value; }
+    internal int MaxPendingMessageBytes { get => _messages.MaxBytes; set => _messages.MaxBytes = value; }
     private readonly SemaphoreSlim _messagesAvailable = new(0);
     private readonly object _messagesLock = new();
     private Task _messageLoop = Task.CompletedTask;
-    private Task _availabilityLoop = Task.CompletedTask;
-    internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
-    internal TimeSpan AvailabilityCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
+    internal Func<DateTime> UtcNow { get => _host.UtcNow; set => _host.UtcNow = value; }
+    internal TimeSpan AvailabilityCheckInterval
+    {
+        get => _host.AvailabilityCheckInterval;
+        set => _host.AvailabilityCheckInterval = value;
+    }
     internal Task MessageProcessingCompletion => _messageLoop;
     private int _disposed;
     // Requested on the first write command and cached, null until then: reading devices,
     // the light, sounds and arming do not need the developer mode of the gateway
     private string? _developerKey;
+    private int _developerKeyRejected;
     private readonly SemaphoreSlim _developerKeyLock = new(1, 1);
 
     // Set while DiscoverDevicesAsync waits for the gateway to answer, null otherwise
     // its result is the task reading the devices, started once the gateway has answered
-    private TaskCompletionSource<Task>? _asyncDiscovery;
-    private CancellationTokenSource? _discoveryCancellation;
+    private readonly object _ackLock = new();
+    private bool _foreignAckPending;
+    private PendingDiscovery? _asyncDiscovery;
+
+    private sealed class PendingDiscovery(CancellationToken token)
+    {
+        public CancellationToken Token { get; } = token;
+        public TaskCompletionSource<Task> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private readonly object _notificationLock = new();
+    private List<Task>? _discoveryNotifications;
+    internal TimeSpan ForeignAckGracePeriod { get; set; } = TimeSpan.FromSeconds(1);
+    internal Func<Task>? OnDiscoveryWaitExpiredAsync { get; set; }
     internal TimeSpan DiscoveryTimeout { get; set; } = TimeSpan.FromSeconds(10);
     private readonly IGateway2Transport _messageTransport;
-    private readonly GatewayDevices _devices = new();
-    private readonly EventTaskTracker _eventTasks = new();
+    private readonly GatewayDeviceHost _host;
+    private readonly GatewayDevices _devices;
     private readonly object _gatewayAvailabilityLock = new();
     private DateTime? _lastGatewayMessageUtc;
     private int _gatewayAvailabilityState = -1;
@@ -187,6 +207,8 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
         _lifetimeToken = _lifetime.Token;
         _gatewayLoggerFactory = MiHomeLogging.Resolve(loggerFactory);
         _logger = _gatewayLoggerFactory.CreateLogger(GetType());
+        _host = new GatewayDeviceHost(this, _logger);
+        _devices = _host.Devices;
         _messageTransport = messageTransport;
         _gatewaySid = gatewaySid;
 
@@ -196,21 +218,23 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     /// <summary>
     /// Sub-devices found so far
     /// </summary>
-    public IReadOnlyList<GatewaySubDeviceBase> GetDevices() => _devices.ToList();
+    public IReadOnlyList<GatewaySubDeviceBase> GetDevices() => _host.GetDevices();
 
     /// <summary>
     /// The sub-device with this id (sid) if it has been found and is of type <typeparamref name="T"/>, otherwise null
     /// </summary>
-    public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _devices.Get<T>(deviceId);
+    public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _host.Get<T>(deviceId);
 
-    async Task IGateway2Writer.WriteAsync(string sid, string model, params (string Key, string Value)[] data)
+    async Task IGateway2Writer.WriteAsync(string sid, string model, CancellationToken cancellationToken, params (string Key, string Value)[] data)
     {
-        await _developerKeyLock.WaitAsync(_lifetimeToken).ConfigureAwait(false);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
+        await _developerKeyLock.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
             // Keep key changes out until the UDP command using this key has been sent.
-            _developerKey ??= await GetDeveloperKeyAsync().ConfigureAwait(false);
-            _lifetimeToken.ThrowIfCancellationRequested();
+            if (Interlocked.Exchange(ref _developerKeyRejected, 0) == 1) _developerKey = null;
+            _developerKey ??= await GetDeveloperKeyAsync(linked.Token).ConfigureAwait(false);
+            linked.Token.ThrowIfCancellationRequested();
             _messageTransport.SendWrite(sid, model, _developerKey, data);
         }
         finally { _developerKeyLock.Release(); }
@@ -219,7 +243,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
-        _eventTasks.Stop();
+        _host.EventTasks.Stop();
         ResourceCleanup.DisposeAll(
             StopMessageProcessing,
             _lifetime.Dispose,
@@ -235,27 +259,16 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     /// </summary>
     public async ValueTask DisposeAsync()
     {
-            Dispose();
-        var devices = _devices.ToList();
-
-            var backgroundTasks = new List<Task> { _messageLoop, _availabilityLoop };
-            if (_messageTransport is UdpTransport udpTransport)
-                backgroundTasks.Add(udpTransport.Completion);
-            await WaitForTasksAsync(backgroundTasks).ConfigureAwait(false);
-
-            if (AsyncEvents.IsInsideEventHandlerFor(this)) return;
-            await WaitForTasksAsync(new[] { _eventTasks.WhenCompleted() }.Concat(devices.Select(device => device.WhenEventsCompleted())))
-                .ConfigureAwait(false);
+        Dispose();
+        var devices = _host.GetDevices();
+        var backgroundTasks = new List<Task> { _messageLoop, _host.AvailabilityLoop };
+        if (_messageTransport is UdpTransport udpTransport)
+            backgroundTasks.Add(udpTransport.Completion);
+        await GatewayDeviceHost.WaitForTasksAsync(backgroundTasks, _logger).ConfigureAwait(false);
+        await _host.WaitForEventsAsync(devices, _logger).ConfigureAwait(false);
     }
 
-    EventTaskTracker IEventTaskTracker.EventTasks => _eventTasks;
-
-    private async Task WaitForTasksAsync(IEnumerable<Task> tasks)
-    {
-            try { await Task.WhenAll(tasks).ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
-            catch (Exception exception) { _logger.LogDebug(exception, "A gateway background task failed during disposal."); }
-    }
+    EventTaskTracker IEventTaskTracker.EventTasks => _host.EventTasks;
 
     private void StopMessageProcessing()
     {
@@ -270,8 +283,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
                     {
                         lock (_messagesLock)
                         {
-                            while (_messages.TryDequeue(out _)) { }
-                            _messageBytes = 0;
+                            _messages.Clear();
                         }
                         _messagesAvailable.Dispose();
                     }, TaskScheduler.Default);

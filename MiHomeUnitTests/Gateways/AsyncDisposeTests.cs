@@ -70,8 +70,7 @@ public sealed class Gateway2AsyncDisposeTests : Gateway2TestBase
     }
 
     private void RaiseReport(string sid, string model, string data) =>
-        _messageTransport.Raise(x => x.OnMessageReceived += null,
-            ReadAck(sid, model, data).Replace("read_ack", "report"));
+        RaiseMessage(ReadAck(sid, model, data).Replace("read_ack", "report"));
 }
 
 public sealed class MqttAsyncDisposeTests : MqttGatewayTestBase

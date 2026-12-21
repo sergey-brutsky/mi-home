@@ -40,13 +40,13 @@ public sealed class Gateway2CancellationTests : Gateway2TestBase
         _gateway.ReadAnswerTimeout = TimeSpan.FromSeconds(5);
         SetupIdList("slow-device");
         _messageTransport.Setup(x => x.SendRead(_gatewaySid))
-            .Callback(() => _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck(_gatewaySid, "gateway", "{}")));
+            .Callback(() => RaiseMessage(ReadAck(_gatewaySid, "gateway", "{}")));
         _messageTransport.Setup(x => x.SendRead("slow-device")).Callback(() =>
         {
             if (Interlocked.Increment(ref readAttempt) == 1)
                 readStarted.TrySetResult();
             else
-                _messageTransport.Raise(x => x.OnMessageReceived += null, ReadAck("slow-device", "sensor_ht", "{\"temperature\":\"2200\"}"));
+                RaiseMessage(ReadAck("slow-device", "sensor_ht", "{\"temperature\":\"2200\"}"));
         });
 
         using var cancellation = new CancellationTokenSource();

@@ -17,9 +17,9 @@ internal static class DiscoveryReading
         {
             var resource = command.GetString() switch
             {
-                ZigbeeReportCommandProcessor.ACTION when Field(message, "mi_spec").ValueKind is
+                MqttActionProcessor.Report when Field(message, "mi_spec").ValueKind is
                     JsonValueKind.Null or JsonValueKind.Undefined => Single(parameters),
-                ZigbeeHeartBeatCommandProcessor.ACTION => Single(Field(Single(parameters), "res_list")),
+                MqttActionProcessor.Heartbeat => Single(Field(Single(parameters), "res_list")),
                 _ => default
             };
             var name = Field(resource, "res_name");
@@ -36,7 +36,7 @@ internal static class DiscoveryReading
         var method = Field(message, "method");
         if (method.ValueKind == JsonValueKind.String)
         {
-            if (method.GetString() != AsyncBleEventMethodProcessor.ACTION) return default;
+            if (method.GetString() != MqttActionProcessor.BleEvent) return default;
             var item = Single(Field(parameters, "evt"));
             var data = Field(item, "edata");
             return Number(item, "eid") switch

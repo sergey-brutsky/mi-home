@@ -78,7 +78,7 @@ public class AqaraDualWallSwitchTests : Gateway2DeviceTestBase
         if (left) { if (on) await _switch.ChannelLeftPowerOnAsync(); else await _switch.ChannelLeftPowerOffAsync(); }
         else { if (on) await _switch.ChannelRightPowerOnAsync(); else await _switch.ChannelRightPowerOffAsync(); }
 
-        _writer.Verify(x => x.WriteAsync(Sid, "ctrl_neutral2",
+        _writer.Verify(x => x.WriteAsync(Sid, "ctrl_neutral2", Moq.It.IsAny<System.Threading.CancellationToken>(),
             Moq.It.Is<(string Key, string Value)[]>(d => d.Length == 1 && d[0].Key == channel && d[0].Value == status)), Moq.Times.Once());
     }
 }

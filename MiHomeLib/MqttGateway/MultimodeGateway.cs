@@ -84,7 +84,8 @@ public sealed class MultimodeGateway : MqttGatewayBase
         TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan>? reconnectDelays, int miioPort = 54321,
         IDevicesDiscoverer? devicesDiscoverer = null)
         : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: true, miioTimeout, reconnectDelays, miioPort),
-            devicesDiscoverer ?? new CommonDevicesDiscoverer(ip, 23, "admin", "# ", "/data/zigbee/device.info", "/data/miio/mible_local.db"), loggerFactory) { }
+            devicesDiscoverer ?? new CommonDevicesDiscoverer(ip, 23, "admin", "# ", "/data/zigbee/device.info", "/data/miio/mible_local.db",
+                logger: MiHomeLogging.Resolve(loggerFactory).CreateLogger<CommonDevicesDiscoverer>()), loggerFactory) { }
 
     private MultimodeGateway(string did, (IMiioTransport First, IMqttTransport Second) transports,
         IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory)

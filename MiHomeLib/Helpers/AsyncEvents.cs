@@ -38,13 +38,9 @@ internal static class AsyncEvents
         var notification = eventOwner is IEventTaskTracker tracker
             ? tracker.EventTasks.Run(Notify)
             : Notify();
-        var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
-        {
-            await Task.WhenAny(notification, cancelled.Task).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            await notification.ConfigureAwait(false);
-        }
+        await notification.CompletesWithinAsync(null, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        await notification.ConfigureAwait(false);
     }
 
     public static Task InvokeAsync<T>(T handlers, Func<T, Task> invoke, Action<Exception> onError,

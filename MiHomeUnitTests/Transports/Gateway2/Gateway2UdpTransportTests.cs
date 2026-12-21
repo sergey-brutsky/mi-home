@@ -34,7 +34,7 @@ public class Gateway2UdpTransportTests
         };
         var received = 0;
         var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        transport.OnMessageReceived += message =>
+        transport.OnMessageReceived += (message, _) =>
         {
             if (message == "recovered" && ++received == 2) completed.TrySetResult(true);
         };
@@ -48,37 +48,49 @@ public class Gateway2UdpTransportTests
         transport.SendDiscover();
         logs.Entries.Should().Contain(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
             entry.Message == "Gateway 2 UDP receive failed, receiving continues");
-        // The recording logger also collects exceptions attached to expected warnings.
-        logs.TakeErrors().Should().HaveCount(errorsPerPacket * 2).And.OnlyContain(error => error is SocketException);
+        logs.Entries.Should().Contain(entry => entry.Message == $"Gateway 2 UDP receiving is restored after {errorsPerPacket} errors");
+        // Each fresh series emits one warning before the tenth error.
+        logs.TakeErrors().Should().HaveCount(2).And.OnlyContain(error => error is SocketException);
         logs.Entries.Should().NotContain(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Error);
         transport.Dispose();
         await transport.Completion.WaitAsync(TimeSpan.FromSeconds(2));
     }
 
     [Fact]
-    public async Task Ten_Consecutive_Socket_Errors_Stop_And_Dispose_The_Transport()
+    public async Task Fifteen_Consecutive_Socket_Errors_Do_Not_Stop_The_Transport()
     {
         using var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var endpoint = (IPEndPoint)socket.Client.LocalEndPoint;
         using var logs = new ErrorRecordingLoggerFactory();
-        using var transport = new UdpTransport(socket, endpoint, logs) { ReceiveErrorDelay = TimeSpan.Zero };
+        using var transport = new UdpTransport(socket, endpoint, logs)
+        {
+            ReceiveErrorDelay = TimeSpan.FromMilliseconds(1),
+            MaxReceiveErrorDelay = TimeSpan.FromMilliseconds(1)
+        };
         var calls = 0;
         transport.Receive = () =>
         {
-            calls++;
-            throw new SocketException((int)SocketError.ConnectionReset);
+            if (++calls <= 15) throw new SocketException((int)SocketError.ConnectionReset);
+            if (calls == 16) return Task.FromResult(new UdpReceiveResult(Encoding.UTF8.GetBytes("restored"), endpoint));
+            return socket.ReceiveAsync();
+        };
+        var received = new TaskCompletionSource<IPAddress>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transport.OnMessageReceived += (message, source) =>
+        {
+            if (message == "restored") received.TrySetResult(source);
         };
         using var sender = new UdpClient();
         await sender.SendAsync(new byte[] { 0 }, 1, endpoint);
 
+        Assert.Equal(endpoint.Address, await received.Task.WaitAsync(TimeSpan.FromSeconds(2)));
+        transport.SendRead("sensor");
+        Assert.False(transport.Completion.IsCompleted);
+        logs.TakeErrors().Should().HaveCount(2).And.OnlyContain(error => error is SocketException);
+        logs.Entries.Should().ContainSingle(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Information &&
+            entry.Message == "Gateway 2 UDP receiving is restored after 15 errors");
+        logs.Entries.Should().NotContain(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Error);
+        transport.Dispose();
         await transport.Completion.WaitAsync(TimeSpan.FromSeconds(2));
-
-        calls.Should().Be(10);
-        Action send = transport.SendDiscover;
-        send.Should().Throw<ObjectDisposedException>();
-        logs.TakeErrors().Should().HaveCount(10).And.OnlyContain(error => error is SocketException);
-        logs.Entries.Should().ContainSingle(entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Error &&
-            entry.Message == "Gateway 2 UDP receive loop stopped.");
     }
 
     [Fact]
@@ -122,8 +134,8 @@ public class Gateway2UdpTransportTests
         using var logs = new ErrorRecordingLoggerFactory();
         using var transport = new UdpTransport(socket, endpoint, logs);
         var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        transport.OnMessageReceived += _ => throw new InvalidOperationException("subscriber failed");
-        transport.OnMessageReceived += value => received.TrySetResult(value);
+        transport.OnMessageReceived += (_, _) => throw new InvalidOperationException("subscriber failed");
+        transport.OnMessageReceived += (value, _) => received.TrySetResult(value);
         using var sender = new UdpClient();
         for (var i = 0; i < 2; i++)
         {

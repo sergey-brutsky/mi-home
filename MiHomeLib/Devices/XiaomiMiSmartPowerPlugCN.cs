@@ -49,7 +49,6 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     private const string CHARGE_PROTECTION_RES_NAME = "8.0.2031";
     private const string LED_STATE_RES_NAME = "8.0.2032";
 
-    private ZigBeeTransport? _zigBeeTransport;
     private IGateway2Writer? _gateway2;
     private const PlugState UnknownState = (PlugState)(-1);
     private volatile PlugState _state = UnknownState;
@@ -127,7 +126,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
         ShortId = shortId;
     }
 
-    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
     void IProtocolMappedGateway2ManageableDevice.SetGateway2Writer(IGateway2Writer writer) => _gateway2 = writer;
 
@@ -187,9 +186,8 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     {
         if (state is not (PlugState.On or PlugState.Off))
             throw new ArgumentOutOfRangeException(nameof(state));
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException("Confirmed power commands require a Lumi MQTT gateway.");
-        return _zigBeeTransport.SendConfirmedWriteCommandAsync(DeviceId, STATE_RES_NAME, (int)state, cancellationToken);
+        var transport = RequireZigBee("Confirmed power commands require a Lumi MQTT gateway.");
+        return transport.SendConfirmedWriteCommandAsync(DeviceId, STATE_RES_NAME, (int)state, cancellationToken);
     }
 
 
@@ -232,7 +230,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
         cancellationToken.ThrowIfCancellationRequested();
         if (_gateway2 is not null)
         {
-            await _gateway2.WriteAsync(DeviceId, XIAOMI_GATEWAY2_MODEL, ("status", state == PlugState.On ? "on" : "off")).ConfigureAwait(false);
+            await _gateway2.WriteAsync(DeviceId, XIAOMI_GATEWAY2_MODEL, cancellationToken, ("status", state == PlugState.On ? "on" : "off")).ConfigureAwait(false);
             return;
         }
 
@@ -242,12 +240,10 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     private async Task SendMqttWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException(_gateway2 is null
-                ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
-                : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
-
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee(_gateway2 is null
+            ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
+            : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
+        await transport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
 
