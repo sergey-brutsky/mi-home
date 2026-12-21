@@ -1,5 +1,10 @@
 using MiHomeUnitTests.Infrastructure.Fakes;
 using System;
+using System.Linq;
+using Microsoft.Extensions.Logging;
+using MiHomeUnitTests.Infrastructure;
+using MiHomeLib.MiioDevices;
+using Moq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -252,4 +257,74 @@ public class CommonDevicesDiscovererTests
         devices[0].Did.Should().Be("lumi.158d000aaa");
         devices[0].Model.Should().Be("lumi.sensor_ht");
     }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(false, "1234567890")]
+    [InlineData(true, null)]
+    public async Task Discovery_Skips_Only_The_Invalid_Row(bool mesh, string mac)
+    {
+        var path = Path.GetTempFileName();
+        byte[] db;
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "CREATE TABLE gateway_authed_table(mac TEXT, pid INTEGER, did TEXT);" +
+                    "CREATE TABLE mesh_device_v3(mac TEXT, pdid INTEGER, did TEXT);" +
+                    (mesh
+                        ? "INSERT INTO mesh_device_v3 VALUES ('aa:bb:cc:dd:ee:01',1945,'1'), ('aa:bb:cc:dd:ee:02',NULL,'2'), ('aa:bb:cc:dd:ee:03',1945,'3');"
+                        : "INSERT INTO gateway_authed_table VALUES ('79e0fe38c1a4',1371,'1'), ($mac,1371,'2'), ('79e0fe38c1a6',1371,'3');");
+                if (!mesh) command.Parameters.AddWithValue("$mac", (object)mac ?? DBNull.Value);
+                command.ExecuteNonQuery();
+            }
+            db = File.ReadAllBytes(path);
+        }
+        finally { File.Delete(path); }
+
+        await using var server = new FakeTelnetServer(new()
+        {
+            [BLE_PATH] = db, [ZIGBEE_PATH] = Encoding.ASCII.GetBytes("{\"devInfo\":[]}")
+        });
+        using var logs = new ErrorRecordingLoggerFactory();
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH,
+            logger: logs.CreateLogger<CommonDevicesDiscoverer>());
+        await using var gateway = new MultimodeGateway("gateway", Mock.Of<IMiioTransport>(), Mock.Of<IMqttTransport>(), discoverer, logs);
+        await gateway.DiscoverDevicesAsync();
+
+        Assert.Equal(new[] { "1", "3" }, gateway.GetDevices().Select(d => d.DeviceId).OrderBy(id => id));
+        // This fixture also has no Zigbee devices, which generates its own warning.
+        Assert.Single(logs.Entries, x => x.Level == LogLevel.Warning && x.Message.StartsWith("Skipping ", StringComparison.Ordinal));
+    }
+
+
+    [Fact]
+    public async Task SQLite412_Wal_Warning_Is_Logged_Once_Per_Discoverer()
+    {
+        await using var server = new FakeTelnetServer(new() { [BLE_PATH] = Helpers.SqliteTableReaderTests.CheckpointedDatabase() });
+        using var logs = new ErrorRecordingLoggerFactory();
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH,
+            logger: logs.CreateLogger<CommonDevicesDiscoverer>());
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Single(await discoverer.DiscoverBleDevicesAsync(CancellationToken.None));
+            Assert.Empty(await discoverer.DiscoverMeshDevicesAsync(CancellationToken.None));
+        }
+        Assert.Single(logs.Entries, x => x.Level == LogLevel.Warning && x.Message.Contains("WAL") && x.Message.Contains(BLE_PATH));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SQLite412_Invalid_Database_Is_Downloaded_Exactly_Twice(bool ble)
+    {
+        await using var server = new FakeTelnetServer(new() { [BLE_PATH] = [1, 2, 3] });
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH);
+        if (ble) await Assert.ThrowsAsync<InvalidDataException>(() => discoverer.DiscoverBleDevicesAsync(CancellationToken.None));
+        else await Assert.ThrowsAsync<InvalidDataException>(() => discoverer.DiscoverMeshDevicesAsync(CancellationToken.None));
+        Assert.Equal(2, server.CatCount);
+    }
+
 }

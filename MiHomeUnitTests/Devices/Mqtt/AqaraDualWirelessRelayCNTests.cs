@@ -396,4 +396,19 @@ public class AqaraDualWirelessRelayCNTests: MqttDeviceTestBase
         // Assert
         _mqttTransport.Verify(x => x.SendMessageAsync(cmd, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Toggling_Unknown_Channel_Switches_It_On(int channel)
+    {
+        using var relay = CreateRelay("unknown-relay");
+        Assert.Equal(AqaraDualWirelessRelayCN.ChannelState.Unknown, channel == 1 ? relay.Channel1 : relay.Channel2);
+        if (channel == 1) await relay.Channel1ToggleStateAsync();
+        else await relay.Channel2ToggleStateAsync();
+
+        var expected = $"{{\"cmd\":\"write\",\"did\":\"unknown-relay\",\"params\":[{{\"res_name\":\"4.{channel}.85\",\"value\":1}}]}}";
+        _mqttTransport.Verify(x => x.SendMessageAsync(expected, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
 }

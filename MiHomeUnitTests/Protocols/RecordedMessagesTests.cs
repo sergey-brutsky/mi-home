@@ -53,8 +53,8 @@ public class RecordedMessagesTests
                 IActionProcessor processor = cmd switch
                 {
                     "read_rsp" => new ZigbeeReadResponseCommandProcessor(devices, logs),
-                    "heartbeat" => new ZigbeeHeartBeatCommandProcessor(devices, logs),
-                    _ => new ZigbeeReportCommandProcessor(devices, logs)
+                    "heartbeat" => MqttActionProcessor.Create(MqttActionProcessor.Heartbeat, devices, logs),
+                    _ => MqttActionProcessor.Create(MqttActionProcessor.Report, devices, logs)
                 };
                 processor.ProcessMessage(message.RootElement);
                 // The real -4003 read_rsp deliberately contains no value; it must not be dispatched.

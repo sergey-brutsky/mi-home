@@ -197,4 +197,24 @@ public sealed class MetricsTests : Gateway2TestBase
             }
         }
     }
+
+    [Fact]
+    public async Task Unexpected_Udp_Receive_Error_Is_Counted_And_Stops_Only_The_Loop()
+    {
+        using var metrics = new MetricsRecorder();
+        using var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var endpoint = (IPEndPoint)socket.Client.LocalEndPoint;
+        using var transport = new UdpTransport(socket, endpoint, _loggerFactory);
+        transport.Receive = () => throw new InvalidOperationException("unexpected receive failure");
+        using var sender = new UdpClient();
+        await sender.SendAsync(new byte[] { 0 }, 1, endpoint);
+        await transport.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.IsType<InvalidOperationException>(Assert.Single(_loggerFactory.TakeErrors()));
+        transport.SendRead("sensor");
+        var measurement = metrics.GetSingle("mihome.messages.dropped");
+        Assert.Equal("XiaomiGateway2", measurement.Tags["gateway"]);
+        Assert.Equal("receive_error", measurement.Tags["reason"]);
+    }
+
 }

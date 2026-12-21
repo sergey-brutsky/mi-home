@@ -16,8 +16,7 @@ namespace MiHomeUnitTests.Gateways;
 public sealed class Gateway2DeviceEventStreamTests : Gateway2TestBase
 {
     private void RaiseChildReport(string sid, string model, string data) =>
-        _messageTransport.Raise(x => x.OnMessageReceived += null,
-            ReadAck(sid, model, data).Replace("read_ack", "report"));
+        RaiseMessage(ReadAck(sid, model, data).Replace("read_ack", "report"));
 
     [Fact]
     public async Task Discovery_And_Reports_Publish_Device_Events_But_Initial_Read_Does_Not()

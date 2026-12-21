@@ -1,4 +1,5 @@
 using MiHomeLib.Protocols;
+using MiHomeLib.MqttGateway;
 using System;
 using System.Globalization;
 using System.Collections.Generic;
@@ -14,6 +15,18 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     private ProtocolDeviceMap? _map;
 
     private protected ProtocolMappedDeviceBase(ILoggerFactory loggerFactory) : base(loggerFactory) { }
+
+    private protected IMqttTransport? MqttTransport { get; private set; }
+    private protected ZigBeeTransport? ZigBee { get; private set; }
+
+    private protected void AttachMqttTransport(IMqttTransport transport)
+    {
+        MqttTransport = transport;
+        ZigBee = new ZigBeeTransport(transport);
+    }
+
+    private protected ZigBeeTransport RequireZigBee(string notConnectedMessage) =>
+        ZigBee ?? throw new NotSupportedException(notConnectedMessage);
 
     private protected abstract void ConfigureProtocolMap(ProtocolDeviceMap map);
 

@@ -1,4 +1,5 @@
 using System;
+using MiHomeLib.Helpers;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -31,22 +32,17 @@ internal sealed class MqttCommandTracker
             lifetime.ThrowIfCancellationRequested();
             _pending.Add(id, pending);
         }
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         try
         {
             await send(request.ToJsonString(), lifetime).ConfigureAwait(false);
-            var delay = WaitForTimeoutAsync(timeout, deadline.Token);
-            if (await Task.WhenAny(pending.Completion.Task, delay).ConfigureAwait(false) != pending.Completion.Task)
+            if (!await pending.Completion.Task.CompletesWithinAsync(timeout, lifetime, WaitForTimeoutAsync).ConfigureAwait(false))
             {
-                lifetime.ThrowIfCancellationRequested();
                 throw new TimeoutException($"No device write_ack for '{pending.Did}' resource '{pending.Resource}'. The command was sent once and its outcome is unknown.");
             }
-            deadline.Cancel();
             await pending.Completion.Task.ConfigureAwait(false);
         }
         finally
         {
-            deadline.Cancel();
             lock (_sync) _pending.Remove(id);
             if (pending.Completion.Task.IsFaulted) _ = pending.Completion.Task.Exception;
         }

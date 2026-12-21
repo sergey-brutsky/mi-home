@@ -4,6 +4,7 @@ using MiHomeLib.Protocols;
 using MiHomeLib.MqttGateway.Discovery;
 using System;
 using System.Globalization;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -30,8 +31,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private protected IDevicesDiscoverer _devicesDiscoverer;
     private readonly IMqttTransport _mqttTransport;
     private readonly Dictionary<string, IActionProcessor> _supportedActionProcessors;
-    private readonly GatewayDevices _devices = new();
-    private readonly EventTaskTracker _eventTasks = new();
+    private readonly GatewayDeviceHost _host;
+    private readonly GatewayDevices _devices;
     private bool _subscribed;
     private readonly object _initializationLock = new();
     private readonly DiscoveryMessageBuffer _buffer = new();
@@ -47,9 +48,12 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private readonly CancellationToken _lifetimeToken;
     private CancellationTokenSource? _discoveryCancellation;
     private int _disposed;
-    private Task _availabilityLoop = Task.CompletedTask;
-    internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
-    internal TimeSpan AvailabilityCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
+    internal Func<DateTime> UtcNow { get => _host.UtcNow; set => _host.UtcNow = value; }
+    internal TimeSpan AvailabilityCheckInterval
+    {
+        get => _host.AvailabilityCheckInterval;
+        set => _host.AvailabilityCheckInterval = value;
+    }
     public event Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync = (_) => Task.CompletedTask;
     /// <summary>
     /// Raised for every event of every sub-device after it has been discovered.
@@ -75,14 +79,16 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     {
         _lifetimeToken = _lifetime.Token;
         LoggerFactory = ResolveLoggerFactory(loggerFactory);
+        _host = new GatewayDeviceHost(this, Logger);
+        _devices = _host.Devices;
 
         _supportedActionProcessors = new()
         {
-            { ZigbeeReportCommandProcessor.ACTION, new ZigbeeReportCommandProcessor(_devices, LoggerFactory) },
-            { ZigbeeHeartBeatCommandProcessor.ACTION, new ZigbeeHeartBeatCommandProcessor(_devices, LoggerFactory) },
+            { MqttActionProcessor.Report, MqttActionProcessor.Create(MqttActionProcessor.Report, _devices, LoggerFactory) },
+            { MqttActionProcessor.Heartbeat, MqttActionProcessor.Create(MqttActionProcessor.Heartbeat, _devices, LoggerFactory) },
             { ZigbeeReadResponseCommandProcessor.ACTION, new ZigbeeReadResponseCommandProcessor(_devices, LoggerFactory) },
-            { AsyncBleEventMethodProcessor.ACTION, new AsyncBleEventMethodProcessor(_devices, LoggerFactory) },
-            { EventOccuredMethodProcessor.ACTION, new EventOccuredMethodProcessor(_devices, LoggerFactory) },
+            { MqttActionProcessor.BleEvent, MqttActionProcessor.Create(MqttActionProcessor.BleEvent, _devices, LoggerFactory) },
+            { MqttActionProcessor.EventOccurred, MqttActionProcessor.Create(MqttActionProcessor.EventOccurred, _devices, LoggerFactory) },
             { PropertiesChangedMethodProcessor.ACTION, new PropertiesChangedMethodProcessor(_devices, LoggerFactory) },
         };
 
@@ -96,16 +102,15 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     }
 
     private void OnMqttConnectionLost() =>
-        _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionLostAsync, handler => handler(),
+        _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionLostAsync, handler => handler(),
             exception => Logger.LogError(exception, "Connection event subscriber failed."), this));
 
     private void OnMqttConnectionRestored() =>
-        _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionRestoredAsync, handler => handler(),
+        _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionRestoredAsync, handler => handler(),
             exception => Logger.LogError(exception, "Connection event subscriber failed."), this));
 
     private Task RaiseDeviceEventAsync(DeviceEvent deviceEvent) =>
-        _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnDeviceEventAsync, handler => handler(deviceEvent),
-            exception => Logger.LogError(exception, "Device event subscriber failed."), this));
+        _host.RaiseDeviceEventAsync(OnDeviceEventAsync, deviceEvent);
 
     private void UnsubscribeConnectionEvents()
     {
@@ -153,7 +158,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             {
                 _mqttTransport.OnMessageReceived += OnMqttMessageReceived;
                 _subscribed = true;
-                _availabilityLoop = Task.Run(() => RunAvailabilityLoopAsync(_lifetimeToken));
+                _host.StartAvailabilityLoop(_lifetimeToken, static () => { });
             }
 
             await EnsureConnectedAsync(discoveryCancellation.Token).ConfigureAwait(false);
@@ -234,20 +239,12 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
                     return;
                 }
 
-                if (!MqttJson.TryRead(() => ReadDeviceId(action, root), Logger, action, out var did)) return;
+                if (!MqttJson.TryRead(() => processor.ReadDeviceId(root), Logger, action, out var did)) return;
                 _buffer.DispatchOrBuffer(did, root, processor.ProcessMessage,
                     action != ZigbeeReadResponseCommandProcessor.ACTION && !IsKnownDevice(did), msg);
             }
         }
     }
-
-    private static string ReadDeviceId(string action, JsonElement message) => MqttJson.DeviceId(action switch
-    {
-        ZigbeeHeartBeatCommandProcessor.ACTION => MqttJson.HeartbeatItem(message),
-        EventOccuredMethodProcessor.ACTION => MqttJson.Parameters(message),
-        AsyncBleEventMethodProcessor.ACTION => MqttJson.BleDevice(MqttJson.Parameters(message)),
-        _ => message
-    });
 
     private protected virtual async Task DiscoverZigbeeDevices()
     {
@@ -314,7 +311,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             device.EventOwner = this;
             _devices.Add(device.DeviceId, device, _lifetimeToken);
             var handlers = OnDeviceDiscoveredAsync;
-            work = _eventTasks.Run(() => Task.Run(() => NotifyAndReplayAsync(device, handlers)));
+            work = _host.EventTasks.Run(() => Task.Run(() => NotifyAndReplayAsync(device, handlers)));
             _discoveryNotifications.Add(device.DeviceId, work);
         }
         return WaitForDiscoveryWorkAsync(work, cancellationToken);
@@ -482,7 +479,17 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             if (protocolDevice is not IProtocolMappedBleDevice bleDevice)
                 throw new InvalidOperationException($"BLE device with pdid '{device.Pdid}' has no MAC address mapping.");
 
-            bleDevice.SetMacAddress(DecodeBleMacAddress(device.Mac));
+            try
+            {
+                bleDevice.SetMacAddress(DecodeBleMacAddress(device.Mac));
+            }
+            catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidDataException)
+            {
+                protocolDevice.Dispose();
+                Logger.LogWarning("Skipping device '{Did}' during discovery: {Reason}", device.Did, exception.Message);
+                MiHomeMetrics.RecordMessageDropped("Mqtt", "invalid_discovery_row");
+                continue;
+            }
             protocolDevice.EventSink = RaiseDeviceEventAsync;
             protocolDevice.MarkAdded(MessageReception.UtcNow);
             Logger.LogInformation("Device '{Model}' with did '{Did}' has been successfully discovered", protocolDevice.GetType().Name, device.Did);
@@ -507,9 +514,19 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             if (protocolDevice is not IProtocolMappedMeshDevice meshDevice)
                 throw new InvalidOperationException($"Mesh device with pdid '{device.Pdid}' has no transport mapping.");
 
-            // mesh_device_v3 stores MAC already as aa:bb:cc:dd:ee:ff, unlike gateway_authed_table
-            meshDevice.SetMacAddress(device.Mac);
-            meshDevice.SetMqttTransport(_mqttTransport);
+            try
+            {
+                // mesh_device_v3 stores MAC already as aa:bb:cc:dd:ee:ff, unlike gateway_authed_table
+                meshDevice.SetMacAddress(device.Mac);
+                meshDevice.SetMqttTransport(_mqttTransport);
+            }
+            catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidDataException)
+            {
+                protocolDevice.Dispose();
+                Logger.LogWarning("Skipping device '{Did}' during discovery: {Reason}", device.Did, exception.Message);
+                MiHomeMetrics.RecordMessageDropped("Mqtt", "invalid_discovery_row");
+                continue;
+            }
             protocolDevice.EventSink = RaiseDeviceEventAsync;
             protocolDevice.MarkAdded(MessageReception.UtcNow);
             Logger.LogInformation("Mesh device '{Model}' with did '{Did}' has been successfully discovered", protocolDevice.GetType().Name, device.Did);
@@ -555,45 +572,23 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
     internal void CheckAvailability()
     {
-        if (_lifetimeToken.IsCancellationRequested) return;
-        foreach (var device in _devices.ToList())
-        {
-            try { device.CheckAvailability(UtcNow()); }
-            catch (Exception exception)
-            {
-                Logger.LogError(exception, "Failed to check availability for device '{DeviceId}'.", device.DeviceId);
-            }
-        }
-    }
-
-    private async Task RunAvailabilityLoopAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (true)
-            {
-                await Task.Delay(AvailabilityCheckInterval, cancellationToken).ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
-                CheckAvailability();
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        if (!_lifetimeToken.IsCancellationRequested) _host.CheckDeviceAvailability();
     }
 
     /// <summary>
     /// Sub-devices found so far
     /// </summary>
-    public IReadOnlyList<GatewaySubDeviceBase> GetDevices() => _devices.ToList();
+    public IReadOnlyList<GatewaySubDeviceBase> GetDevices() => _host.GetDevices();
 
     /// <summary>
     /// The sub-device with this id if it has been found and is of type <typeparamref name="T"/>, otherwise null
     /// </summary>
-    public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _devices.Get<T>(deviceId);
+    public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _host.Get<T>(deviceId);
 
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
-        _eventTasks.Stop();
+        _host.EventTasks.Stop();
         ResourceCleanup.DisposeAll(
             _lifetime.Cancel,
             () => { lock (_initializationLock) ClearInitializationBuffers(); },
@@ -612,25 +607,16 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// </summary>
     public async ValueTask DisposeAsync()
     {
+        if (_mqttTransport is MqttTransport transport)
+            await transport.DisposeAsync().ConfigureAwait(false);
         Dispose();
-        var devices = _devices.ToList();
-
-        var backgroundTasks = new List<Task> { _availabilityLoop };
+        var devices = _host.GetDevices();
+        var backgroundTasks = new List<Task> { _host.AvailabilityLoop };
         if (_mqttTransport is MqttTransport mqttTransport)
             backgroundTasks.Add(mqttTransport.Completion);
-        await WaitForTasksAsync(backgroundTasks).ConfigureAwait(false);
-
-        if (AsyncEvents.IsInsideEventHandlerFor(this)) return;
-        await WaitForTasksAsync(new[] { _eventTasks.WhenCompleted() }.Concat(devices.Select(device => device.WhenEventsCompleted())))
-            .ConfigureAwait(false);
+        await GatewayDeviceHost.WaitForTasksAsync(backgroundTasks, Logger).ConfigureAwait(false);
+        await _host.WaitForEventsAsync(devices, Logger).ConfigureAwait(false);
     }
 
-    EventTaskTracker IEventTaskTracker.EventTasks => _eventTasks;
-
-    private async Task WaitForTasksAsync(IEnumerable<Task> tasks)
-    {
-        try { await Task.WhenAll(tasks).ConfigureAwait(false); }
-        catch (OperationCanceledException) { }
-        catch (Exception exception) { Logger.LogDebug(exception, "A gateway background task failed during disposal."); }
-    }
+    EventTaskTracker IEventTaskTracker.EventTasks => _host.EventTasks;
 }

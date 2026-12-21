@@ -35,7 +35,6 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     private const int CLICK_SIID = 8;
     private const int CLICK_EIID = 1;
 
-    private IMqttTransport? _mqttTransport;
     public override string DeviceId { get; }
     public string? Mac { get; private set; }
     bool? ISwitchable.IsOn => IsTurnedOn;
@@ -50,7 +49,7 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     }
 
     void IProtocolMappedBleDevice.SetMacAddress(string mac) => Mac = mac;
-    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => _mqttTransport = mqttTransport;
+    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -63,9 +62,9 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     private async Task SetPropertyAsync(int siid, int piid, object value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_mqttTransport is null)
+        if (MqttTransport is null)
             throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
-        await _mqttTransport.PublishAsync("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
+        await MqttTransport.PublishAsync("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
             [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]), MiHomeJsonContext.Default.MeshCommand),
             cancellationToken).ConfigureAwait(false);
     }

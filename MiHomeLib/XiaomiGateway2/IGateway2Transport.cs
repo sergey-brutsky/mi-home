@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 
 namespace MiHomeLib.XiaomiGateway2;
 
@@ -22,7 +23,7 @@ internal interface IGateway2Transport : IDisposable
     /// </summary>
     void SendWrite(string sid, string model, string gatewayPassword, params (string Key, string Value)[] data);
 
-    event Action<string> OnMessageReceived;
+    event Action<string, IPAddress?> OnMessageReceived;
 
     string? Token { get; set; }
 }

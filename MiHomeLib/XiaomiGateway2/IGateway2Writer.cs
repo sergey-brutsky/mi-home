@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiHomeLib.XiaomiGateway2;
@@ -8,5 +9,5 @@ namespace MiHomeLib.XiaomiGateway2;
 /// </summary>
 internal interface IGateway2Writer
 {
-    Task WriteAsync(string sid, string model, params (string Key, string Value)[] data);
+    Task WriteAsync(string sid, string model, CancellationToken cancellationToken, params (string Key, string Value)[] data);
 }

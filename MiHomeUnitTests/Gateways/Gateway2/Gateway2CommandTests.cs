@@ -1,5 +1,7 @@
 using MiHomeLib.Protocols;
 using MiHomeLib.MiioDevices;
+using MiHomeLib.MiioDevices.Internal;
+using System.Threading;
 using MiHomeLib.Helpers;
 using FluentAssertions;
 using Moq;
@@ -27,13 +29,13 @@ public class Gateway2CommandTests : Gateway2TestBase
     public async Task Write_Waits_For_A_Key_Change_And_Uses_The_New_Key()
     {
         var writer = (IGateway2Writer)_gateway;
-        await writer.WriteAsync("initial", "plug", ("status", "on"));
+        await writer.WriteAsync("initial", "plug", default, ("status", "on"));
         var response = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         _miioTransport.Setup(transport => transport.SendMessageAsync(It.Is<string>(message => message.Contains("set_lumi_dpf_aes_key"))))
             .Returns(response.Task);
 
         var change = _gateway.SetDeveloperKeyAsync("0123456789abcdef");
-        var write = writer.WriteAsync("waiting", "plug", ("status", "on"));
+        var write = writer.WriteAsync("waiting", "plug", default, ("status", "on"));
         try
         {
             write.IsCompleted.Should().BeFalse();
@@ -52,7 +54,7 @@ public class Gateway2CommandTests : Gateway2TestBase
     public async Task Key_Change_Waits_For_An_Active_Udp_Write()
     {
         var writer = (IGateway2Writer)_gateway;
-        await writer.WriteAsync("initial", "plug", ("status", "on"));
+        await writer.WriteAsync("initial", "plug", default, ("status", "on"));
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var release = new System.Threading.ManualResetEventSlim();
         _messageTransport.Setup(transport => transport.SendWrite("active", "plug", It.IsAny<string>(), It.IsAny<(string, string)[]>()))
@@ -62,7 +64,7 @@ public class Gateway2CommandTests : Gateway2TestBase
                 release.Wait(TimeSpan.FromSeconds(2)).Should().BeTrue();
             });
         SendResultMethod("set_lumi_dpf_aes_key", "ok");
-        var write = Task.Run(() => writer.WriteAsync("active", "plug", ("status", "on")));
+        var write = Task.Run(() => writer.WriteAsync("active", "plug", default, ("status", "on")));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
         Task change = null;
         try
@@ -82,13 +84,13 @@ public class Gateway2CommandTests : Gateway2TestBase
     public async Task Failed_Key_Change_Preserves_The_Cache_And_Releases_The_Writer()
     {
         var writer = (IGateway2Writer)_gateway;
-        await writer.WriteAsync("initial", "plug", ("status", "on"));
+        await writer.WriteAsync("initial", "plug", default, ("status", "on"));
         _miioTransport.Setup(transport => transport.SendMessageAsync(It.Is<string>(message => message.Contains("set_lumi_dpf_aes_key"))))
             .ReturnsAsync("{\"error\":{\"code\":-1,\"message\":\"failed\"}}");
         Func<Task> change = () => _gateway.SetDeveloperKeyAsync("0123456789abcdef");
 
         await change.Should().ThrowAsync<InvalidOperationException>();
-        await writer.WriteAsync("after-failure", "plug", ("status", "on")).WaitAsync(TimeSpan.FromSeconds(2));
+        await writer.WriteAsync("after-failure", "plug", default, ("status", "on")).WaitAsync(TimeSpan.FromSeconds(2));
 
         DeveloperKeyRequests().Should().Be(1);
         _messageTransport.Verify(transport => transport.SendWrite("after-failure", "plug", "f40e1b285fes68cd", It.IsAny<(string, string)[]>()), Times.Once);
@@ -121,8 +123,8 @@ public class Gateway2CommandTests : Gateway2TestBase
             .Returns(response.Task);
         var writer = (IGateway2Writer)_gateway;
 
-        var first = writer.WriteAsync("plug-1", "plug", ("status", "on"));
-        var second = writer.WriteAsync("plug-2", "plug", ("status", "off"));
+        var first = writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
+        var second = writer.WriteAsync("plug-2", "plug", default, ("status", "off"));
         DeveloperKeyRequests().Should().Be(1);
         response.SetResult("{\"result\":[\"f40e1b285fes68cd\"]}");
         await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(2));
@@ -143,8 +145,8 @@ public class Gateway2CommandTests : Gateway2TestBase
     {
         var writer = (MiHomeLib.XiaomiGateway2.IGateway2Writer)_gateway;
 
-        await writer.WriteAsync("plug-1", "plug", ("status", "on"));
-        await writer.WriteAsync("plug-1", "plug", ("status", "off"));
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "off"));
 
         DeveloperKeyRequests().Should().Be(1);
         _messageTransport.Verify(x => x.SendWrite("plug-1", "plug", "f40e1b285fes68cd", It.IsAny<(string, string)[]>()), Times.Exactly(2));
@@ -159,9 +161,9 @@ public class Gateway2CommandTests : Gateway2TestBase
             .Returns(Task.FromResult("{\"result\":[\"f40e1b285fes68cd\"],\"id\":2}"));
         var writer = (MiHomeLib.XiaomiGateway2.IGateway2Writer)_gateway;
 
-        Func<Task> write = () => writer.WriteAsync("plug-1", "plug", ("status", "on"));
+        Func<Task> write = () => writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
         await write.Should().ThrowAsync<InvalidOperationException>().WithMessage("*developer key*");
-        await writer.WriteAsync("plug-1", "plug", ("status", "on"));
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
 
         DeveloperKeyRequests().Should().Be(2);
         _messageTransport.Verify(x => x.SendWrite("plug-1", "plug", "f40e1b285fes68cd", It.IsAny<(string, string)[]>()), Times.Once);
@@ -173,7 +175,7 @@ public class Gateway2CommandTests : Gateway2TestBase
         SendResultMethod("set_lumi_dpf_aes_key", "ok");
         await _gateway.SetDeveloperKeyAsync("0123456789abcdef");
 
-        await ((MiHomeLib.XiaomiGateway2.IGateway2Writer)_gateway).WriteAsync("plug-1", "plug", ("status", "on"));
+        await ((MiHomeLib.XiaomiGateway2.IGateway2Writer)_gateway).WriteAsync("plug-1", "plug", default, ("status", "on"));
 
         DeveloperKeyRequests().Should().Be(0);
         _messageTransport.Verify(x => x.SendWrite("plug-1", "plug", "0123456789abcdef", It.IsAny<(string, string)[]>()), Times.Once);
@@ -546,4 +548,52 @@ public class Gateway2CommandTests : Gateway2TestBase
 
         VerifyMethod("play_fm", ["off"]);
     }
+
+    [Fact]
+    public async Task Rejected_Write_Key_Is_Requested_Again_Only_For_Key_Errors()
+    {
+        StartDiscovery();
+        var writer = (IGateway2Writer)_gateway;
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
+        Assert.Equal(1, DeveloperKeyRequests());
+
+        RaiseMessage(CreateCommand("write_ack", "plug", "plug-1", 1, new() { ["error"] = "Invalid key" }));
+        RaiseGatewayMessage("report", _gatewaySid, "{\"rgb\":101}");
+        await WaitForMessageAsync(() => _gateway.Rgb == 101);
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "off"));
+        Assert.Equal(2, DeveloperKeyRequests());
+
+        RaiseMessage(CreateCommand("write_ack", "plug", "plug-1", 1, new() { ["error"] = "Unknown device" }));
+        RaiseGatewayMessage("report", _gatewaySid, "{\"rgb\":102}");
+        await WaitForMessageAsync(() => _gateway.Rgb == 102);
+        await writer.WriteAsync("plug-1", "plug", default, ("status", "on"));
+        Assert.Equal(2, DeveloperKeyRequests());
+        Assert.Single(_loggerFactory.Entries, x => x.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
+            x.Message.Contains("rejected the write key"));
+    }
+
+
+    [Fact]
+    public async Task PowerOn_Cancels_While_Waiting_For_Developer_Key()
+    {
+        var miio = new Mock<IMiioTransport>();
+        var requests = miio.As<IMiioRequests>();
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        requests.Setup(x => x.RequestAsync("get_lumi_dpf_aes_key", It.IsAny<object>(), It.IsAny<MiioRetryPolicy>()))
+            .Returns(pending.Task);
+        requests.Setup(x => x.RequestAsync("get_lumi_dpf_aes_key", It.IsAny<object>(), It.IsAny<MiioRetryPolicy>(), It.IsAny<CancellationToken>()))
+            .Returns((string method, object parameters, MiioRetryPolicy policy, CancellationToken token) => pending.Task.WaitAsync(token));
+        await using var gateway = new XiaomiGateway2(miio.Object, _messageTransport.Object, _gatewaySid, _loggerFactory);
+        SetupIdList("plug");
+        SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
+        SetupReadAnswers("plug", ReadAck("plug", "plug", "{\"status\":\"off\"}"), 1);
+        await gateway.DiscoverDevicesAsync();
+        var plug = gateway.GetDeviceById<MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN>("plug");
+
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            plug.PowerOnAsync(cancel.Token).WaitAsync(TimeSpan.FromSeconds(1)));
+        _messageTransport.Verify(x => x.SendWrite("plug", "plug", It.IsAny<string>(), It.IsAny<(string, string)[]>()), Times.Never);
+    }
+
 }

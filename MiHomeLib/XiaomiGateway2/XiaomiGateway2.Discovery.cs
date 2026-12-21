@@ -2,6 +2,7 @@ using MiHomeLib.Helpers;
 using MiHomeLib.Devices;
 using MiHomeLib.Protocols;
 using System;
+using System.Net;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,23 +37,39 @@ public partial class XiaomiGateway2
         {
             await _discoveryLock.WaitAsync(discoveryCancellation.Token).ConfigureAwait(false);
             acquired = true;
-            Volatile.Write(ref _discoveryCancellation, discoveryCancellation);
+            lock (_notificationLock) _discoveryNotifications = new List<Task>();
             Volatile.Write(ref _messageBufferFailure, null);
-            var discovery = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
-            Volatile.Write(ref _asyncDiscovery, discovery);
+            var discovery = new PendingDiscovery(discoveryCancellation.Token);
+            lock (_ackLock)
+            {
+                _foreignAckPending = false;
+                Volatile.Write(ref _asyncDiscovery, discovery);
+            }
 
             SubscribeOnce();
             _messageTransport.SendDiscover();
 
             // The timeout covers only the gateway's answer, reading the devices is bounded by ReadAttempts
-            if (await Task.WhenAny(discovery.Task, Task.Delay(DiscoveryTimeout, discoveryCancellation.Token)).ConfigureAwait(false) != discovery.Task)
+            if (!await discovery.Completion.Task.CompletesWithinAsync(DiscoveryTimeout, discoveryCancellation.Token).ConfigureAwait(false))
             {
                 discoveryCancellation.Token.ThrowIfCancellationRequested();
-                throw new TimeoutException($"Gateway did not answer the discovery request within {DiscoveryTimeout.TotalSeconds} seconds");
+                if (OnDiscoveryWaitExpiredAsync is { } expired) await expired().ConfigureAwait(false);
+                // Once the handler has claimed the request, its reads own the linked token until completion.
+                if (Interlocked.Exchange(ref _asyncDiscovery, null) is not null)
+                    throw new TimeoutException($"Gateway did not answer the discovery request within {DiscoveryTimeout.TotalSeconds} seconds");
             }
 
-            var readingDevices = await discovery.Task.ConfigureAwait(false);
+            var readingDevices = await discovery.Completion.Task.ConfigureAwait(false);
             await readingDevices.ConfigureAwait(false);
+            Task notifications;
+            lock (_notificationLock)
+            {
+                notifications = Task.WhenAll(_discoveryNotifications!);
+                _discoveryNotifications = null;
+            }
+            await notifications.CompletesWithinAsync(null, discoveryCancellation.Token).ConfigureAwait(false);
+            discoveryCancellation.Token.ThrowIfCancellationRequested();
+            await notifications.ConfigureAwait(false);
             ThrowIfMessageBufferFailed();
             discoveryCancellation.Token.ThrowIfCancellationRequested();
         }
@@ -65,7 +82,7 @@ public partial class XiaomiGateway2
             if (acquired)
             {
                 Interlocked.Exchange(ref _asyncDiscovery, null);
-                Volatile.Write(ref _discoveryCancellation, null);
+                lock (_notificationLock) _discoveryNotifications = null;
                 _awaitedReads.Clear();
                 _discoveryLock.Release();
             }
@@ -131,30 +148,28 @@ public partial class XiaomiGateway2
             _lifetimeToken.ThrowIfCancellationRequested();
             if (_subscribed) return;
             _messageLoop = Task.Run(() => ProcessMessagesAsync(_lifetimeToken));
-            _availabilityLoop = Task.Run(() => RunAvailabilityLoopAsync(_lifetimeToken));
+            _host.StartAvailabilityLoop(_lifetimeToken, CheckOwnAvailability);
             _messageTransport.OnMessageReceived += OnMessageReceived;
             _subscribed = true;
         }
     }
 
-    private void OnMessageReceived(string str)
+    private void OnMessageReceived(string str, IPAddress? source)
     {
         lock (_messagesLock)
         {
             if (_lifetimeToken.IsCancellationRequested) return;
             var bytes = System.Text.Encoding.UTF8.GetByteCount(str);
-            if (_messages.Count >= MaxPendingMessages || bytes > MaxPendingMessageBytes - _messageBytes)
+            if (!_messages.TryEnqueue((str, source, DateTime.UtcNow), bytes))
             {
                 var failure = new System.IO.IOException("Gateway2 message buffer is full. Reports were lost; retry discovery.");
                 Volatile.Write(ref _messageBufferFailure, failure);
-                Volatile.Read(ref _asyncDiscovery)?.TrySetException(failure);
+                Volatile.Read(ref _asyncDiscovery)?.Completion.TrySetException(failure);
                 Volatile.Read(ref _allReadsAnswered)?.TrySetResult(true);
                 _logger.LogWarning("Gateway2 message buffer is full; incoming message was dropped.");
                 MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "buffer_full");
                 return;
             }
-            _messages.Enqueue((str, DateTime.UtcNow, bytes));
-            _messageBytes += bytes;
             _messagesAvailable.Release();
             MiHomeMetrics.RecordMessageReceived("XiaomiGateway2");
         }
@@ -168,14 +183,13 @@ public partial class XiaomiGateway2
             {
                 await _messagesAvailable.WaitAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                (string Text, DateTime ReceivedAt, int Bytes) message;
+                (string Text, IPAddress? Source, DateTime ReceivedAt) message;
                 lock (_messagesLock)
                 {
                     if (!_messages.TryDequeue(out message)) continue;
-                    _messageBytes -= message.Bytes;
                 }
                 Task? processing = null;
-                MessageReception.Run(message.ReceivedAt, () => processing = HandleMessageAsync(message.Text));
+                MessageReception.Run(message.ReceivedAt, () => processing = HandleMessageAsync(message.Text, message.Source));
                 await processing!.ConfigureAwait(false);
             }
         }
@@ -187,7 +201,7 @@ public partial class XiaomiGateway2
         if (Volatile.Read(ref _messageBufferFailure) is Exception failure) throw failure;
     }
 
-    private async Task HandleMessageAsync(string str)
+    private async Task HandleMessageAsync(string str, IPAddress? source)
     {
         try
         {
@@ -209,7 +223,14 @@ public partial class XiaomiGateway2
                 if (data.ValueKind != JsonValueKind.Object)
                     throw new JsonException($"Write acknowledgement for device '{cmd.Sid}' must contain an object.");
                 if (data.TryGetProperty("error", out var error) && error.ValueKind != JsonValueKind.Null)
+                {
+                    if (error.ToString().IndexOf("key", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Volatile.Write(ref _developerKeyRejected, 1);
+                        _logger.LogWarning("Gateway 2 rejected the write key for device '{Sid}'. The developer key will be requested again with the next command.", cmd.Sid);
+                    }
                     _logger.LogError("Gateway2 write failed for device '{Sid}' with error {Error}.", cmd.Sid, error.ToString());
+                }
                 else
                     _logger.LogDebug("Received write acknowledgement for device '{Sid}'.", cmd.Sid);
                 // A write_ack can contain the preceding state. Only reports and reads update device state.
@@ -224,27 +245,19 @@ public partial class XiaomiGateway2
                     return;
                 }
 
-                var discoveryCancellation = Volatile.Read(ref _discoveryCancellation);
-                var asyncDiscovery = Interlocked.Exchange(ref _asyncDiscovery, null);
-                if (asyncDiscovery is null) return; // duplicate or unsolicited acknowledgement
-                Task readingDevices;
-
-                try
+                lock (_ackLock)
                 {
-                    _messageTransport.Token = cmd.Token;
-                    Sid = cmd.Sid;
-
-                    // the gateway itself is read first, then its sub-devices
-                    List<string> sids = [cmd.Sid!, .. JsonNode.Parse(cmd.Data!)!.AsArray().Select(x => x!.ToString()!)];
-                    readingDevices = ReadDevicesAsync(sids, discoveryCancellation?.Token ?? _lifetimeToken);
+                    if (Sid is null && _gatewaySid is null && IPAddress.TryParse(_miioTransport.Ip, out var expected)
+                        && !expected.Equals(source))
+                    {
+                        if (!_foreignAckPending && _asyncDiscovery is { } pending)
+                        {
+                            _foreignAckPending = true;
+                            _ = AcceptForeignAckAsync(pending, cmd, source);
+                        }
+                    }
+                    else AcceptDiscoveryAck(cmd);
                 }
-                catch (Exception e)
-                {
-                    asyncDiscovery.TrySetException(e);
-                    throw;
-                }
-
-                asyncDiscovery.TrySetResult(readingDevices);
                 return;
             }
 
@@ -268,10 +281,8 @@ public partial class XiaomiGateway2
 
     private async Task ProcessAndAcknowledgeAsync(Gateway2Message cmd)
     {
-        try
-        {
-            await ProcessDeviceMessage(cmd).ConfigureAwait(false);
-        }
+        Task notification = Task.CompletedTask;
+        try { notification = ProcessDeviceMessage(cmd); }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
         catch (JsonException exception)
         {
@@ -279,10 +290,16 @@ public partial class XiaomiGateway2
             _logger.LogError(exception, "Unexpected error");
         }
         catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
-        finally
+        if (cmd.Type == Gateway2MessageType.ReadAck) OnReadAnswered(cmd.Sid!);
+
+        try { await notification.ConfigureAwait(false); }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
+        catch (JsonException exception)
         {
-            if (cmd.Type == Gateway2MessageType.ReadAck) OnReadAnswered(cmd.Sid!);
+            MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "malformed");
+            _logger.LogError(exception, "Unexpected error");
         }
+        catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
     }
 
     private Task ProcessDeviceMessage(Gateway2Message cmd)
@@ -332,26 +349,24 @@ public partial class XiaomiGateway2
         }
         if (!discovered) return Task.CompletedTask;
         var handlers = OnDeviceDiscoveredAsync;
-        return AsyncEvents.InvokeAsync(handlers, handler => handler(device),
+        var notification = AsyncEvents.InvokeAsync(handlers, handler => handler(device),
             exception => _logger.LogError(exception, "Device discovery subscriber failed."), _lifetimeToken, this);
+        lock (_notificationLock) _discoveryNotifications?.Add(notification);
+        return notification;
     }
 
     private Task RaiseDeviceEventAsync(DeviceEvent deviceEvent) =>
-        _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnDeviceEventAsync, handler => handler(deviceEvent),
-            exception => _logger.LogError(exception, "Device event subscriber failed."), this));
+        _host.RaiseDeviceEventAsync(OnDeviceEventAsync, deviceEvent);
 
     internal void CheckAvailability()
     {
         if (_lifetimeToken.IsCancellationRequested) return;
-        foreach (var device in _devices.ToList())
-        {
-            try { device.CheckAvailability(UtcNow()); }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "Failed to check availability for device '{DeviceId}'.", device.DeviceId);
-            }
-        }
+        _host.CheckDeviceAvailability();
+        CheckOwnAvailability();
+    }
 
+    private void CheckOwnAvailability()
+    {
         try { CheckGatewayAvailability(UtcNow()); }
         catch (Exception exception)
         {
@@ -373,23 +388,9 @@ public partial class XiaomiGateway2
         }
 
         if (becameUnavailable)
-            _ = _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+            _ = _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
                 handler => handler(new ValueChange<bool>(true, false, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
-    }
-
-    private async Task RunAvailabilityLoopAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (true)
-            {
-                await Task.Delay(AvailabilityCheckInterval, cancellationToken).ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
-                CheckAvailability();
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
     }
 
     // The gateway reports its own state the same way as its sub-devices, under the model "gateway"
@@ -397,7 +398,12 @@ public partial class XiaomiGateway2
     {
         // Other gateways in the same multicast group report themselves as well
         var expectedSid = Sid ?? _gatewaySid;
-        if (expectedSid is not null && cmd.Sid != expectedSid) return;
+        if (expectedSid is null)
+        {
+            _logger.LogDebug("Ignoring gateway message from '{Sid}' before discovery.", cmd.Sid);
+            return;
+        }
+        if (cmd.Sid != expectedSid) return;
 
         var raiseAvailabilityEvent = false;
         lock (_gatewayAvailabilityLock)
@@ -410,7 +416,7 @@ public partial class XiaomiGateway2
                 raiseAvailabilityEvent = Interlocked.CompareExchange(ref _gatewayAvailabilityState, 1, 0) == 0;
         }
         if (raiseAvailabilityEvent)
-            _ = _eventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
+            _ = _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
                 handler => handler(new ValueChange<bool>(false, true, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
 
@@ -448,7 +454,49 @@ public partial class XiaomiGateway2
 
     // A failing user handler must not stop processing the gateway messages
     private Task RaiseGatewayEvent<T>(Func<T, Task> handlers, T value) =>
-        _eventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(value),
+        _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(value),
             exception => _logger.LogError(exception, "Processing an event of the gateway failed"), this));
 
+
+    private async Task AcceptForeignAckAsync(PendingDiscovery pending, Gateway2Message ack, IPAddress? source)
+    {
+        try
+        {
+            await Task.Delay(ForeignAckGracePeriod, _lifetimeToken).ConfigureAwait(false);
+            lock (_ackLock)
+            {
+                // A timer left over from an earlier discovery must never claim a newer request.
+                if (!ReferenceEquals(pending, _asyncDiscovery)) return;
+                _logger.LogWarning("Gateway 2 with sid '{Sid}' answered discovery from {Source}, not from the configured address {Ip}. If several Gateway 2 devices are on this network, set GatewaySid to choose one.",
+                    ack.Sid, source, _miioTransport.Ip);
+                AcceptDiscoveryAck(ack);
+            }
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
+        catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
+    }
+
+    private void AcceptDiscoveryAck(Gateway2Message ack)
+    {
+        var asyncDiscovery = Interlocked.Exchange(ref _asyncDiscovery, null);
+        if (asyncDiscovery is null) return; // duplicate or unsolicited acknowledgement
+        Task readingDevices;
+
+        try
+        {
+            _messageTransport.Token = ack.Token;
+            Sid = ack.Sid;
+
+            // the gateway itself is read first, then its sub-devices
+            List<string> sids = [ack.Sid!, .. JsonNode.Parse(ack.Data!)!.AsArray().Select(x => x!.ToString()!)];
+            readingDevices = ReadDevicesAsync(sids, asyncDiscovery.Token);
+        }
+        catch (Exception e)
+        {
+            asyncDiscovery.Completion.TrySetException(e);
+            throw;
+        }
+
+        asyncDiscovery.Completion.TrySetResult(readingDevices);
+    }
 }

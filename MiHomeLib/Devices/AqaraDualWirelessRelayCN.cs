@@ -69,7 +69,6 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     public event Func<ValueChange<float>, Task> OnEnergyChangeAsync = _ => Task.CompletedTask;
     /// <summary>Raised on every report, including unchanged values; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<float>, Task> OnCurrentChangeAsync = _ => Task.CompletedTask;
-    private ZigBeeTransport? _zigBeeTransport;
     public override string DeviceId { get; }
     public int ShortId { get; }
     public byte LinkQuality { get; private set; }
@@ -87,7 +86,7 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     }
 
     void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) =>
-        _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+        AttachMqttTransport(mqttTransport);
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -145,9 +144,8 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     private async Task SendWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
+        await transport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     private ChannelState StringToState(string state)
@@ -181,9 +179,8 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     {
         if (state is not (ChannelState.On or ChannelState.Off))
             throw new ArgumentOutOfRangeException(nameof(state));
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
-        return _zigBeeTransport.SendConfirmedWriteCommandAsync(DeviceId, resource, (int)state, cancellationToken);
+        var transport = RequireZigBee($"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands.");
+        return transport.SendConfirmedWriteCommandAsync(DeviceId, resource, (int)state, cancellationToken);
     }
 
 
@@ -202,18 +199,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     }
 
     /// <inheritdoc cref="Channel1ToggleStateAsync"/>
-    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.
+    /// When the state is unknown the channel is switched on.</remarks>
     public async Task Channel1ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        switch (Channel1)
-        {
-            case ChannelState.Off:
-                await SendWriteCommandAsync(CHANNEL1_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
-                break;
-            case ChannelState.On:
-                await SendWriteCommandAsync(CHANNEL1_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
-                break;
-        };
+        await SendWriteCommandAsync(CHANNEL1_RES_NAME, Channel1 == ChannelState.On ? 0 : 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="Channel2PowerOnAsync"/>
@@ -231,18 +221,11 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     }
 
     /// <inheritdoc cref="Channel2ToggleStateAsync"/>
-    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.
+    /// When the state is unknown the channel is switched on.</remarks>
     public async Task Channel2ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        switch (Channel2)
-        {
-            case ChannelState.Off:
-                await SendWriteCommandAsync(CHANNEL2_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
-                break;
-            case ChannelState.On:
-                await SendWriteCommandAsync(CHANNEL2_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
-                break;
-        };
+        await SendWriteCommandAsync(CHANNEL2_RES_NAME, Channel2 == ChannelState.On ? 0 : 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc cref="SetPowerMemoryStateAsync"/>

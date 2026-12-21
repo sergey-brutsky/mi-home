@@ -26,7 +26,6 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
     }
 
     private const string SENSIVITY_RES_NAME = "14.1.85";
-    private ZigBeeTransport? _zigBeeTransport;
 
     public override string DeviceId { get; }
     public int ShortId { get; }
@@ -80,7 +79,7 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
         ShortId = shortId;
     }
 
-    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -115,10 +114,8 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
     public async Task SetSensitivityAsync(SensitivityState state, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
-
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, SENSIVITY_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee($"Device '{DeviceId}' accepts commands only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
+        await transport.SendWriteCommandAsync(DeviceId, SENSIVITY_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
 

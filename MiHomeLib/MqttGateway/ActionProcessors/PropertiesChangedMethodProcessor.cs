@@ -18,6 +18,9 @@ internal sealed class PropertiesChangedMethodProcessor : IActionProcessor
         _dispatcher = new MqttDeviceDispatcher(devices, _logger, ACTION);
     }
 
+    // A properties_changed batch is buffered one property at a time.
+    public string ReadDeviceId(JsonElement message) => MqttJson.DeviceId(message);
+
     public void ProcessMessage(JsonElement json) => ProcessMessage(json, DispatchProperty);
 
     internal void DispatchProperty(string did, JsonElement property) => _dispatcher.Dispatch(did, property, null);
@@ -34,10 +37,10 @@ internal sealed class PropertiesChangedMethodProcessor : IActionProcessor
         }
     }
 
-    private static string ReadProperty(JsonElement item)
+    private string ReadProperty(JsonElement item)
     {
         var property = MqttJson.Object(item);
-        var did = MqttJson.DeviceId(property);
+        var did = ReadDeviceId(property);
         MqttJson.Number(property.GetProperty("siid"));
         MqttJson.Number(property.GetProperty("piid"));
         if (!MqttJson.HasValue(MqttJson.Optional(property, "value")))

@@ -67,6 +67,7 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
         _gatewaySid = _fixture.Create<string>()[..12];
 
         _miioTransport = new Mock<IMiioTransport>();
+        _miioTransport.SetupGet(x => x.Ip).Returns("192.168.1.10");
         SendResultMethod(string.Empty, ["f40e1b285fes68cd"]);
 
         _gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, _gatewaySid, _loggerFactory)
@@ -87,9 +88,12 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
             System.Threading.Interlocked.Increment(ref Posts);
     }
 
+    protected void RaiseMessage(string message, string source = null) =>
+        _messageTransport.Raise(x => x.OnMessageReceived += null, message,
+            System.Net.IPAddress.Parse(source ?? _miioTransport.Object.Ip));
+
     protected void RaiseGatewayMessage(string cmd, string sid, string data, string token = null) =>
-        _messageTransport.Raise(x => x.OnMessageReceived += null,
-            new Gw2Response { Cmd = cmd, Sid = sid, Model = "gateway", Token = token, Data = data }.ToString());
+        RaiseMessage(new Gw2Response { Cmd = cmd, Sid = sid, Model = "gateway", Token = token, Data = data }.ToString());
 
     protected string ReadAck(string sid, string model, string data) =>
         new Gw2Response { Cmd = "read_ack", Sid = sid, Model = model, Data = data }.ToString();
@@ -97,13 +101,13 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
     protected void SetupIdList(params string[] sids) =>
         _messageTransport
             .Setup(x => x.SendDiscover())
-            .Raises(x => x.OnMessageReceived += null, new Gw2Response
+            .Callback(() => RaiseMessage(new Gw2Response
             {
                 Cmd = "get_id_list_ack",
                 Sid = _gatewaySid,
                 Token = _fixture.Create<string>(),
                 Data = JsonSerializer.Serialize(sids)
-            }.ToString());
+            }.ToString()));
 
     // Answers the read of the sid only on the given attempts, like a gateway losing some requests
     protected void SetupReadAnswers(string sid, string ack, params int[] answeredAttempts)
@@ -114,7 +118,7 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
             .Callback(() =>
             {
                 if (answeredAttempts.Contains(++attempt))
-                    _messageTransport.Raise(x => x.OnMessageReceived += null, ack);
+                    RaiseMessage(ack);
             });
     }
 

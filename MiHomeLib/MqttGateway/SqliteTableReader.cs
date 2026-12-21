@@ -9,6 +9,9 @@ internal static class SqliteTableReader
 {
     private static readonly byte[] FileHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
 
+    internal static bool IsWalDatabase(byte[] database) =>
+        database.Length >= 20 && database[18] == 2 && database[19] == 2;
+
     public static bool TryReadTable(byte[] database, string tableName, string[] columns, out List<object?[]> rows)
     {
         var reader = new DatabaseReader(database);
@@ -71,9 +74,8 @@ internal static class SqliteTableReader
                     var selected = new object?[columnOrdinals.Length];
                     for (var i = 0; i < columnOrdinals.Length; i++)
                     {
-                        if (columnOrdinals[i] >= record.Length)
-                            throw new InvalidDataException($"A row in SQLite table '{tableName}' has too few columns.");
-                        selected[i] = record[columnOrdinals[i]];
+                        // Rows written before ALTER TABLE ADD COLUMN can be shorter than the schema.
+                        selected[i] = columnOrdinals[i] < record.Length ? record[columnOrdinals[i]] : null;
                     }
                     return selected;
                 });

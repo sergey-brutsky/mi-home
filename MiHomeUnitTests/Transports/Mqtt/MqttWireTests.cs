@@ -541,4 +541,56 @@ public class MqttWireTests
             Broker?.Dispose();
         }
     }
+
+    [Fact]
+    public async Task Dispose_Releases_Write_Lock_Before_Waiting_For_Stalled_Publish()
+    {
+        using var session = await Session.Open(operationTimeout: TimeSpan.FromSeconds(10));
+        var (writeStarted, resumeWrite) = session.PausePublishWrites();
+        var disposing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = session.Transport.LifetimeToken.Register(() => disposing.TrySetResult());
+        var publish = session.Transport.PublishAsync("test", "value", CancellationToken.None);
+        var dispose = Task.CompletedTask;
+        try
+        {
+            await writeStarted.WaitAsync(TimeSpan.FromSeconds(3));
+            dispose = Task.Run(session.Transport.Dispose);
+            await disposing.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            // Access the property under the write lock without awaiting the background loops.
+            await Task.Run(() => { _ = session.Transport.Completion; }).WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.False(publish.IsCompleted);
+            Assert.False(dispose.IsCompleted);
+        }
+        finally
+        {
+            resumeWrite();
+            await dispose.WaitAsync(TimeSpan.FromSeconds(3));
+            await publish.WaitAsync(TimeSpan.FromSeconds(3));
+        }
+    }
+
+    [Fact]
+    public async Task Gateway_DisposeAsync_Yields_Before_Waiting_For_Stalled_Publish()
+    {
+        using var session = await Session.Open(operationTimeout: TimeSpan.FromSeconds(3));
+        await using var gateway = new MultimodeGateway("gateway", Moq.Mock.Of<MiHomeLib.MiioDevices.IMiioTransport>(),
+            session.Transport, Moq.Mock.Of<MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer>());
+        var (started, resume) = session.PausePublishWrites();
+        var publish = session.Transport.PublishAsync("test", "value", CancellationToken.None);
+        await started.WaitAsync(TimeSpan.FromSeconds(2));
+        var returned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dispose = Task.Run(async () =>
+        {
+            var pending = gateway.DisposeAsync();
+            returned.SetResult();
+            await pending.ConfigureAwait(false);
+        });
+        try { await returned.Task.WaitAsync(TimeSpan.FromSeconds(1)); }
+        finally { resume(); }
+        await publish.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(0x30, (await session.Read()).header);
+        Assert.Equal(0xE0, (await session.Read()).header);
+        await dispose.WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
 }

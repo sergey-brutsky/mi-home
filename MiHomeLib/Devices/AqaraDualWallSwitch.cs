@@ -42,7 +42,6 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     private const string RIGHT_WIRELESS_RES_NAME = "4.11.85";
     private const string LED_RES_NAME = "8.0.2032";
 
-    private ZigBeeTransport? _zigBeeTransport;
     private IGateway2Writer? _gateway2;
     private string _statusLeft = "idle";
     private string _statusRight = "idle";
@@ -82,7 +81,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
         ShortId = shortId;
     }
 
-    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => _zigBeeTransport = new ZigBeeTransport(mqttTransport);
+    void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
     void IProtocolMappedGateway2ManageableDevice.SetGateway2Writer(IGateway2Writer writer) => _gateway2 = writer;
 
@@ -152,7 +151,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
         if (_gateway2 is not null)
         {
             var channel = button == Button.Left ? "channel_0" : "channel_1";
-            await _gateway2.WriteAsync(DeviceId, XIAOMI_GATEWAY2_MODEL, (channel, on ? "on" : "off")).ConfigureAwait(false);
+            await _gateway2.WriteAsync(DeviceId, XIAOMI_GATEWAY2_MODEL, cancellationToken, (channel, on ? "on" : "off")).ConfigureAwait(false);
             return;
         }
 
@@ -163,12 +162,10 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     private async Task SendMqttWriteCommandAsync(string resource, int value, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_zigBeeTransport is null)
-            throw new NotSupportedException(_gateway2 is null
-                ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
-                : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
-
-        await _zigBeeTransport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
+        var transport = RequireZigBee(_gateway2 is null
+            ? $"Device '{DeviceId}' has not been connected to a gateway, it cannot accept commands."
+            : $"This command of device '{DeviceId}' is supported only on Lumi MQTT gateways (Multimode Gateway, Aqara Hub E1).");
+        await transport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
     // The gateway may answer with "on"/"off" or with 1/0

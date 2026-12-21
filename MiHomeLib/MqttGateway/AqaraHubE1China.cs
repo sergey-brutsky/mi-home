@@ -42,7 +42,8 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     private AqaraHubE1China(string ip, string token, string did, int port, ILoggerFactory? loggerFactory,
         TimeSpan? miioTimeout, System.Collections.Generic.IReadOnlyList<TimeSpan>? reconnectDelays)
         : this(did, CreateTransports(ip, token, port, loggerFactory, includeBle: false, miioTimeout, reconnectDelays),
-            new CommonDevicesDiscoverer(ip, 23, "root", "/ # ", "/data/zigbee/device.info", ""), loggerFactory) { }
+            new CommonDevicesDiscoverer(ip, 23, "root", "/ # ", "/data/zigbee/device.info", "",
+                logger: MiHomeLogging.Resolve(loggerFactory).CreateLogger<CommonDevicesDiscoverer>()), loggerFactory) { }
 
     private AqaraHubE1China(string did, (IMiioTransport First, IMqttTransport Second) transports,
         IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory)

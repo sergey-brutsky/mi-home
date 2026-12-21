@@ -1,4 +1,5 @@
 using System;
+using MiHomeLib.Helpers;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading.Tasks;
@@ -40,15 +41,8 @@ internal static class GatewayConnection
     internal static async Task ConnectAsync(Task connect, string ip, int port, string service, string enableHint,
         TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (await Task.WhenAny(connect, Task.Delay(timeout, delayCancellation.Token)).ConfigureAwait(false) != connect)
-        {
-            // The abandoned attempt fails when the client is closed, its exception is observed here.
-            _ = connect.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-            cancellationToken.ThrowIfCancellationRequested();
+        if (!await connect.CompletesWithinAsync(timeout, cancellationToken).ConfigureAwait(false))
             throw new TimeoutException(NotReachable(ip, port, service, $"no answer within {timeout.TotalSeconds} seconds"));
-        }
-        delayCancellation.Cancel();
 
         try
         {

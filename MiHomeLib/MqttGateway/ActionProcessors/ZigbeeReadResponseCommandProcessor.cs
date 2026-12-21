@@ -19,6 +19,8 @@ internal sealed class ZigbeeReadResponseCommandProcessor : IActionProcessor
         _dispatcher = new MqttDeviceDispatcher(devices, _logger, ACTION);
     }
 
+    public string ReadDeviceId(JsonElement message) => MqttJson.DeviceId(message);
+
     public void ProcessMessage(JsonElement json)
     {
         if (!MqttJson.TryRead(() => ReadMessage(json), _logger, ACTION, out var message)) return;

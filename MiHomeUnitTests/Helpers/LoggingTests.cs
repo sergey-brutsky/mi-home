@@ -53,7 +53,7 @@ public class LoggingTests : MqttDeviceTestBase
         var categories = _loggerFactory.Entries.Select(x => x.Category).Distinct().ToList();
         categories.Should().Contain(typeof(MultimodeGateway).FullName, "the gateway logs under its own type");
         categories.Should().Contain(typeof(XiaomiSmartWirelessSwitch).FullName, "devices log under their own type");
-        categories.Should().Contain(typeof(MiHomeLib.MqttGateway.ActionProcessors.ZigbeeReportCommandProcessor).FullName);
+        categories.Should().Contain("MiHomeLib.MqttGateway.ActionProcessors.ZigbeeReportCommandProcessor");
     }
 
     [Fact]
