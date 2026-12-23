@@ -36,7 +36,8 @@ public sealed record MiioDeviceInfo(
         var uptime = MiioResponseReader.ConvertValue(() => uint.Parse(
             MiioResponseReader.Property(info, "life", $"{operation} life").ToString(), CultureInfo.InvariantCulture),
             $"{operation} life");
-        var miioVersion = Text(info, "miio_ver", "miio_ver");
+        // Some Gateway2 firmware versions omit miio_ver.
+        var miioVersion = info.TryGetProperty("miio_ver", out _) ? Text(info, "miio_ver", "miio_ver") : string.Empty;
         var mac = Text(info, "mac", "mac");
         var firmwareVersion = Text(info, "fw_ver", "fw_ver");
         var hardware = Text(info, "hw_ver", "hw_ver");

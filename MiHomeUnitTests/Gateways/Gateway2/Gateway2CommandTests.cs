@@ -26,6 +26,25 @@ namespace MiHomeUnitTests.Gateways.Gateway2;
 public class Gateway2CommandTests : Gateway2TestBase
 {
     [Fact]
+    public async Task GetInfo_Returns_Model_And_Firmware_When_Miio_Version_Is_Missing()
+    {
+        _miioTransport.Setup(transport => transport.SendMessageAsync(
+                It.Is<string>(message => message.Contains("miIO.info"))))
+            .ReturnsAsync("""
+                {"result":{"model":"lumi.gateway.v3","fw_ver":"1.4.1_176","hw_ver":"MW300",
+                "life":123,"mac":"02:00:00:00:00:01",
+                "ap":{"ssid":"test","bssid":"02:00:00:00:00:02","rssi":-43},
+                "netif":{"localIp":"192.0.2.10","mask":"255.255.255.0","gw":"192.0.2.1"}}}
+                """);
+
+        var info = await _gateway.GetInfoAsync();
+
+        info.Model.Should().Be("lumi.gateway.v3");
+        info.FirmwareVersion.Should().Be("1.4.1_176");
+        info.MiioVersion.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Write_Waits_For_A_Key_Change_And_Uses_The_New_Key()
     {
         var writer = (IGateway2Writer)_gateway;
