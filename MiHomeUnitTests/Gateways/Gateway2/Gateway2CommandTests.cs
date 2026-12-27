@@ -592,6 +592,51 @@ public class Gateway2CommandTests : Gateway2TestBase
     }
 
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PowerOn_During_Or_After_Dispose_Throws_ObjectDisposedException(bool afterDispose)
+    {
+        var miio = new Mock<IMiioTransport>();
+        var requests = miio.As<IMiioRequests>();
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var keyRequested = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        requests.Setup(x => x.RequestAsync("get_lumi_dpf_aes_key", It.IsAny<object>(), It.IsAny<MiioRetryPolicy>(), It.IsAny<CancellationToken>()))
+            .Returns((string method, object parameters, MiioRetryPolicy policy, CancellationToken token) =>
+            {
+                keyRequested.TrySetResult(true);
+                return pending.Task.WaitAsync(token);
+            });
+        var gateway = new XiaomiGateway2(miio.Object, _messageTransport.Object, _gatewaySid, _loggerFactory);
+        try
+        {
+            SetupIdList("plug");
+            SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1);
+            SetupReadAnswers("plug", ReadAck("plug", "plug", "{\"status\":\"off\"}"), 1);
+            await gateway.DiscoverDevicesAsync();
+            var plug = gateway.GetDeviceById<MiHomeLib.Devices.XiaomiMiSmartPowerPlugCN>("plug");
+            IGateway2Writer writer = gateway;
+
+            Task command;
+            if (afterDispose)
+            {
+                gateway.Dispose();
+                command = writer.WriteAsync("plug", "plug", default, ("status", "on"));
+            }
+            else
+            {
+                command = plug.PowerOnAsync();
+                await keyRequested.Task.WaitAsync(TimeSpan.FromSeconds(1));
+                gateway.Dispose();
+            }
+
+            var error = await Assert.ThrowsAsync<ObjectDisposedException>(() => command.WaitAsync(TimeSpan.FromSeconds(1)));
+            Assert.Equal(nameof(XiaomiGateway2), error.ObjectName);
+            _messageTransport.Verify(x => x.SendWrite("plug", "plug", It.IsAny<string>(), It.IsAny<(string, string)[]>()), Times.Never);
+        }
+        finally { await gateway.DisposeAsync(); }
+    }
+
     [Fact]
     public async Task PowerOn_Cancels_While_Waiting_For_Developer_Key()
     {

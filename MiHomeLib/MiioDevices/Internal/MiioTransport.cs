@@ -186,6 +186,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     private async Task<string> SendRequestAsync(string msg, JsonObject? request, int? requestId, int? attemptLimit,
         MiioRetryPolicy retryPolicy, CancellationToken cancellationToken)
     {
+        if (Volatile.Read(ref _disposed) != 0) throw new ObjectDisposedException(nameof(MiioTransport));
         using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
         var effectiveToken = linkedCancellation.Token;
         var acquired = false;
@@ -202,7 +203,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         }
         catch (Exception) when (_lifetimeToken.IsCancellationRequested)
         {
-            throw new OperationCanceledException(_lifetimeToken);
+            // Only Dispose cancels the lifetime token; the caller did not ask for cancellation.
+            throw new ObjectDisposedException(nameof(MiioTransport));
         }
         catch (OperationCanceledException) when (effectiveToken.IsCancellationRequested)
         {

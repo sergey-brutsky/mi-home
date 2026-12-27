@@ -41,7 +41,7 @@ public abstract class Gateway2TestBase: Gateway2DeviceTestBase, IAsyncLifetime
             foreach (var discovery in _pendingDiscoveries)
             {
                 try { await discovery.WaitAsync(TimeSpan.FromSeconds(2)); }
-                catch (OperationCanceledException) { } // Disposal cancels unfinished discovery.
+                catch (ObjectDisposedException) { } // Disposal ends unfinished discovery.
             }
         }
         finally { base.Dispose(); }

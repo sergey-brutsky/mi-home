@@ -93,7 +93,7 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Dispose_Cancels_Active_And_Queued_Commands()
+    public async Task Dispose_Ends_Active_And_Queued_Commands()
     {
         var commandReceived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _answer = (_, _) =>
@@ -109,8 +109,10 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
         _transport.Dispose();
         Func<Task> active = async () => await first.WaitAsync(TimeSpan.FromSeconds(1));
         Func<Task> queued = async () => await second.WaitAsync(TimeSpan.FromSeconds(1));
-        await active.Should().ThrowAsync<OperationCanceledException>();
-        await queued.Should().ThrowAsync<OperationCanceledException>();
+        await active.Should().ThrowExactlyAsync<ObjectDisposedException>();
+        await queued.Should().ThrowExactlyAsync<ObjectDisposedException>();
+        Func<Task> afterDispose = () => _transport.SendMessageAsync("{\"id\":42,\"method\":\"get_prop\",\"params\":[]}");
+        await afterDispose.Should().ThrowExactlyAsync<ObjectDisposedException>();
     }
 
     [Fact]

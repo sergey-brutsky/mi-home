@@ -94,11 +94,48 @@ internal sealed class CommonDevicesDiscoverer(
 
     public async Task<List<ZigBeeDeviceInfo>> DiscoverZigBeeDevicesAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        var json = JsonNode.Parse(Encoding.ASCII.GetString(await _files.ReadFileAsync(zigbeePath, cancellationToken).ConfigureAwait(false)));
+        var entries = await ReadZigBeeEntriesAsync(cancellationToken).ConfigureAwait(false);
+        var devices = new List<ZigBeeDeviceInfo>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (entry is not JsonObject item) SkipZigBee("entry");
+            else if (!TryGetText(item, "did", out var did)) SkipZigBee("did");
+            else if (!TryGetText(item, "model", out var model)) SkipZigBee("model");
+            else devices.Add(new ZigBeeDeviceInfo(did, model));
+        }
+        return devices;
+    }
 
-        return [.. json!["devInfo"]!
-                .AsArray()
-                .Select(x => new ZigBeeDeviceInfo(x!["did"]!.ToString()!, x["model"]!.ToString()!))];
+    private async Task<JsonArray> ReadZigBeeEntriesAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var data = await _files.ReadFileAsync(zigbeePath, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (JsonNode.Parse(Encoding.ASCII.GetString(data)) is JsonObject root && root["devInfo"] is JsonArray entries)
+                    return entries;
+                throw new InvalidDataException("The device list has no 'devInfo' array.");
+            }
+            catch (Exception exception) when (exception is System.Text.Json.JsonException or InvalidDataException)
+            {
+                // A concurrent write may have torn the downloaded snapshot.
+                if (attempt == 0) continue;
+                throw new InvalidDataException($"The gateway file '{zigbeePath}' is not a valid Zigbee device list.", exception);
+            }
+        }
+    }
+
+    private static bool TryGetText(JsonObject item, string name, out string value)
+    {
+        value = item[name] is JsonValue node && node.TryGetValue<string>(out var text) ? text : string.Empty;
+        return !string.IsNullOrWhiteSpace(value);
+    }
+
+    private void SkipZigBee(string field)
+    {
+        logger?.LogWarning("Skipping a {File} entry with an invalid '{Field}' value; the device in this entry is not discovered.", zigbeePath, field);
+        MiHomeMetrics.RecordMessageDropped("Mqtt", "invalid_discovery_row");
     }
 }

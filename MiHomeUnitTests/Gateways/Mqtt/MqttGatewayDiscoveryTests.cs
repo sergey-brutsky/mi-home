@@ -337,7 +337,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         release.SetResult(true);
         Func<Task> finish = async () => await discovery.WaitAsync(TimeSpan.FromSeconds(2));
         if (dispose)
-            await finish.Should().ThrowAsync<OperationCanceledException>();
+            await finish.Should().ThrowExactlyAsync<ObjectDisposedException>();
         else
             await finish();
         clicks.Should().Be(dispose ? 0 : 1);
@@ -404,7 +404,7 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
     }
 
     [Fact]
-    public async Task Dispose_Cancels_Discovery_Awaiting_Client_Handler()
+    public async Task Dispose_Ends_Discovery_Awaiting_Client_Handler()
     {
         SetupZigBeeDevices([("cancel-test", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL, [3000, 90, 120, 25])]);
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -414,10 +414,10 @@ public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(1));
         Gateway.Dispose();
         Func<Task> wait = async () => await discovery.WaitAsync(TimeSpan.FromSeconds(1));
-        await wait.Should().ThrowAsync<OperationCanceledException>();
+        await wait.Should().ThrowExactlyAsync<ObjectDisposedException>();
         release.SetResult(true);
         Func<Task> repeat = () => Gateway.DiscoverDevicesAsync();
-        await repeat.Should().ThrowAsync<OperationCanceledException>();
+        await repeat.Should().ThrowExactlyAsync<ObjectDisposedException>();
     }
 
     [Theory]
