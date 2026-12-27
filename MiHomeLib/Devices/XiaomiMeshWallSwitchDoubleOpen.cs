@@ -1,10 +1,7 @@
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using MiHomeLib.Helpers;
-using MiHomeLib.MiioDevices.Internal;
 using MiHomeLib.MqttGateway;
 using MiHomeLib.Protocols;
 
@@ -107,51 +104,49 @@ public sealed class XiaomiMeshWallSwitchDoubleOpen : ProtocolMappedDeviceBase, I
         Value25 = 2,
     }
 
+    /// <summary>Turns the left channel on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task TurnOnLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, true, cancellationToken);
+    public Task TurnOnLeftAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(LEFT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
+    /// <summary>Turns the left channel off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task TurnOffLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(LEFT_SWITCH_SIID, ON_PIID, false, cancellationToken);
+    public Task TurnOffLeftAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(LEFT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
+    /// <summary>Turns the right channel on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task TurnOnRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, true, cancellationToken);
+    public Task TurnOnRightAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(RIGHT_SWITCH_SIID, ON_PIID, true, cancellationToken);
 
+    /// <summary>Turns the right channel off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task TurnOffRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(RIGHT_SWITCH_SIID, ON_PIID, false, cancellationToken);
+    public Task TurnOffRightAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(RIGHT_SWITCH_SIID, ON_PIID, false, cancellationToken);
 
+    /// <summary>Toggles the left channel.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task ToggleLeftAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
+    public Task ToggleLeftAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(TOGGLE_SIID, LEFT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
+    /// <summary>Toggles the right channel.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
-    public Task ToggleRightAsync(CancellationToken cancellationToken = default) => SetChannelAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
+    public Task ToggleRightAsync(CancellationToken cancellationToken = default) => SendMeshPropertyAsync(TOGGLE_SIID, RIGHT_TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken);
 
+    /// <summary>Sets whether the left channel works in wired and wireless or wireless-only mode.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetModeLeftAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
-        SetChannelAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
+        SendMeshPropertyAsync(LEFT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
+    /// <summary>Sets whether the right channel works in wired and wireless or wireless-only mode.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetModeRightAsync(WirelessMode mode, CancellationToken cancellationToken = default) =>
-        SetChannelAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
+        SendMeshPropertyAsync(RIGHT_SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken);
 
+    /// <summary>Enables or disables the indicator light.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default) =>
-        SetChannelAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
+        SendMeshPropertyAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken);
 
+    /// <summary>Sets the value of the power-change service.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default) =>
-        SetChannelAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
-
-    private async Task SetChannelAsync(int siid, int piid, object value, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (MqttTransport is null)
-            throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
-
-        var command = new MeshCommand("set_properties",
-            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]);
-        await MqttTransport.PublishAsync("miio/command",
-            JsonSerializer.Serialize(command, MiHomeJsonContext.Default.MeshCommand), cancellationToken);
-    }
+        SendMeshPropertyAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken);
 
     public override string ToString() =>
         GetBaseInfo(MARKET_MODEL, MODEL) +

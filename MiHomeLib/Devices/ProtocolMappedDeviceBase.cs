@@ -1,3 +1,5 @@
+using MiHomeLib.Helpers;
+using MiHomeLib.MiioDevices.Internal;
 using MiHomeLib.Protocols;
 using MiHomeLib.MqttGateway;
 using System;
@@ -5,6 +7,8 @@ using System.Globalization;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
 namespace MiHomeLib.Devices;
@@ -23,6 +27,18 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     {
         MqttTransport = transport;
         ZigBee = new ZigBeeTransport(transport);
+    }
+
+    /// <summary>Sends a MIoT set_properties command to a Mesh device through the gateway's miio/command topic.</summary>
+    private protected async Task SendMeshPropertyAsync(int siid, int piid, object value, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (MqttTransport is null)
+            throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
+        var command = new MeshCommand("set_properties",
+            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]);
+        await MqttTransport.PublishAsync("miio/command",
+            JsonSerializer.Serialize(command, MiHomeJsonContext.Default.MeshCommand), cancellationToken).ConfigureAwait(false);
     }
 
     private protected ZigBeeTransport RequireZigBee(string notConnectedMessage) =>
@@ -149,6 +165,9 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     /// </summary>
     private protected virtual void OnMessageParsed() { }
 
+    private readonly FirstOccurrences _unsupportedProperties = new();
+
     private void LogUnsupportedProperty(string property) =>
-        _logger.LogWarning("Property '{Property}' is not supported for this device yet. Please contribute to support.", property);
+        _logger.Log(_unsupportedProperties.LevelFor(property),
+            "Property '{Property}' is not supported for this device yet. Please contribute to support.", property);
 }

@@ -132,7 +132,7 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     }
 
 
-    /// <inheritdoc cref="RunSelfTestAsync"/>
+    /// <summary>Starts the self-test of the detector.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task RunSelfTestAsync(CancellationToken cancellationToken = default)
     {

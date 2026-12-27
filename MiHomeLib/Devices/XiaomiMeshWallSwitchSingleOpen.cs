@@ -1,11 +1,8 @@
 // Support for this device has been implemented on top of https://home.miot-spec.com/spec?type=urn%3Amiot-spec-v2%3Adevice%3Aswitch%3A0000A003%3Azimi-dhkg01%3A2%3A0000C808
 
-using MiHomeLib.Helpers;
-using MiHomeLib.MiioDevices.Internal;
 using MiHomeLib.Protocols;
 using MiHomeLib.MqttGateway;
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -59,16 +56,6 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
         map.LumiMeshMiSpecEvent(CLICK_SIID, CLICK_EIID, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync));
     }
 
-    private async Task SetPropertyAsync(int siid, int piid, object value, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (MqttTransport is null)
-            throw new InvalidOperationException($"Device '{DeviceId}' is not connected to the gateway transport");
-        await MqttTransport.PublishAsync("miio/command", JsonSerializer.Serialize(new MeshCommand("set_properties",
-            [new MiotWriteProperty(DeviceId, siid, piid, MiioParameters.ToNode(value))]), MiHomeJsonContext.Default.MeshCommand),
-            cancellationToken).ConfigureAwait(false);
-    }
-
     public enum WirelessMode
     {
         WiredAndWireless = 0,
@@ -111,51 +98,51 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     public event Func<ValueChange<bool>, Task> OnIndicatorLightChangeAsync = (_) => Task.CompletedTask;
 
 
-    /// <inheritdoc cref="TurnOnAsync"/>
+    /// <summary>Turns the switch on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task TurnOnAsync(CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(SWITCH_SIID, ON_PIID, true, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(SWITCH_SIID, ON_PIID, true, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="TurnOffAsync"/>
+    /// <summary>Turns the switch off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task TurnOffAsync(CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(SWITCH_SIID, ON_PIID, false, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(SWITCH_SIID, ON_PIID, false, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="ToggleAsync"/>
+    /// <summary>Toggles the switch.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task ToggleAsync(CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(TOGGLE_SIID, TOGGLE_PIID, TOGGLE_ON_VALUE, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetModeAsync"/>
+    /// <summary>Sets whether the switch works in wired and wireless or wireless-only mode.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetModeAsync(WirelessMode mode, CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(SWITCH_SIID, MODE_PIID, (int)mode, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetIndicatorLightAsync"/>
+    /// <summary>Enables or disables the indicator light.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetIndicatorLightAsync(bool enabled, CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(INDICATOR_SIID, INDICATOR_PIID, enabled, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetPowerChangeValueAsync"/>
+    /// <summary>Sets the value of the power-change service.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerChangeValueAsync(PowerChangeValue value, CancellationToken cancellationToken = default)
     {
-        await SetPropertyAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken).ConfigureAwait(false);
+        await SendMeshPropertyAsync(POWER_CHANGE_SIID, POWER_CHANGE_PIID, (int)value, cancellationToken).ConfigureAwait(false);
     }
 
 

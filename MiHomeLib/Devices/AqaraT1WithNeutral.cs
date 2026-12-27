@@ -92,21 +92,21 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     /// </summary>
     public event Func<ValueChange<float>, Task> OnPowerConsumptionChangeAsync = _ => Task.CompletedTask;
 
-    /// <inheritdoc cref="PowerOnAsync"/>
+    /// <summary>Turns the relay on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task PowerOnAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(STATE_RES, 1, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="PowerOffAsync"/>
+    /// <summary>Turns the relay off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task PowerOffAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(STATE_RES, 0, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="ToggleStateAsync"/>
+    /// <summary>Switches the relay to the opposite of its last reported state; does nothing while the state is unknown.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task ToggleStateAsync(CancellationToken cancellationToken = default)
     {
@@ -121,21 +121,21 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         };
     }
 
-    /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
+    /// <summary>Sets which state the relay restores after a power failure.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(POWER_MEMORY_RES, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetPowerModeAsync"/>
+    /// <summary>Sets the power mode of the relay.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerModeAsync(PowerMode mode, CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(POWER_MODE_RES, (int)mode, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetPowerOverloadThresholdAsync"/>
+    /// <summary>Sets the power overload threshold, 0–2200 watts.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerOverloadThresholdAsync(int threshold, CancellationToken cancellationToken = default)
     {

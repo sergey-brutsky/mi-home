@@ -18,13 +18,7 @@ namespace MiHomeLib.MiioDevices;
 public abstract class MiotGenericDevice : MiioDevice
 {
     private protected readonly string? _did;
-    private uint _uptimeSeconds;
-    private string? _miioVersion;
-    private string? _mac;
-    private string? _firmwareVersion;
-    private string? _hardware;
-    private MiioWifiInfo? _wifi;
-    private MiioNetworkInfo? _network;
+    private MiioDeviceInfo? _info;
 
     /// <summary>Logger that logs under the concrete device type.</summary>
     protected ILogger Logger { get; }
@@ -55,13 +49,7 @@ public abstract class MiotGenericDevice : MiioDevice
     public override async Task<MiioDeviceInfo> GetInfoAsync(CancellationToken cancellationToken = default)
     {
         var info = await base.GetInfoAsync(cancellationToken).ConfigureAwait(false);
-        _uptimeSeconds = info.UptimeSeconds;
-        _miioVersion = info.MiioVersion;
-        _mac = info.Mac;
-        _firmwareVersion = info.FirmwareVersion;
-        _hardware = info.Hardware;
-        _wifi = info.Wifi;
-        _network = info.Network;
+        _info = info;
         return info;
     }
 
@@ -104,21 +92,22 @@ public abstract class MiotGenericDevice : MiioDevice
     private protected string GetDeviceInfo(string marketModel, string model)
     {
         var description = $"Model: {marketModel} {model}";
-        if (_firmwareVersion is null) return description;
+        var info = _info;
+        if (info?.FirmwareVersion is null) return description;
 
         return description +
-                $", Uptime: {_uptimeSeconds} seconds," +
-                $" Miio Version: {_miioVersion}," +
-                $" Mac: {_mac}," +
-                $" Firmware Version: {_firmwareVersion}," +
-                $" Hardware: {_hardware}," +
-                $" SSID: {_wifi?.Ssid}," +
-                $" BSSID: {_wifi?.Bssid}," +
-                $" RSSI: {_wifi?.Rssi}," +
-                $" Freq: {_wifi?.Frequency}," +
-                $" Ip: {_network?.Ip}," +
-                $" Mask: {_network?.Mask}," +
-                $" Gateway: {_network?.Gateway}";
+                $", Uptime: {info.UptimeSeconds} seconds," +
+                $" Miio Version: {info.MiioVersion}," +
+                $" Mac: {info.Mac}," +
+                $" Firmware Version: {info.FirmwareVersion}," +
+                $" Hardware: {info.Hardware}," +
+                $" SSID: {info.Wifi?.Ssid}," +
+                $" BSSID: {info.Wifi?.Bssid}," +
+                $" RSSI: {info.Wifi?.Rssi}," +
+                $" Freq: {info.Wifi?.Frequency}," +
+                $" Ip: {info.Network?.Ip}," +
+                $" Mask: {info.Network?.Mask}," +
+                $" Gateway: {info.Network?.Gateway}";
     }
 
     private protected async Task<string> GetMiotPropertyAsync(int siid, int piid, string? did = null, CancellationToken cancellationToken = default)
@@ -131,6 +120,22 @@ public abstract class MiotGenericDevice : MiioDevice
     {
         var value = await GetMiotPropertyAsync(siid, piid, null, cancellationToken).ConfigureAwait(false);
         return MiioResponseReader.ConvertValue(() => parse(value), $"Unable to read MI-spec property {siid}/{piid}");
+    }
+
+    private protected async Task<T> ReadMiotValueAsync<T>(int siid, int piid, string? did, Func<string, T> parse,
+        CancellationToken cancellationToken)
+    {
+        var value = await GetMiotPropertyAsync(siid, piid, did, cancellationToken).ConfigureAwait(false);
+        return MiioResponseReader.ConvertValue(() => parse(value),
+            $"Unable to read MI-spec property {siid}/{piid} (received '{value}')");
+    }
+
+    private protected T WarnIfUndefined<T>(T value, int siid, int piid) where T : struct, Enum
+    {
+        if (!Enum.IsDefined(typeof(T), value))
+            Logger.LogWarning("The device reported value {Value} for MI-spec property {Siid}/{Piid}; {Type} does not define it.",
+                value, siid, piid, typeof(T).Name);
+        return value;
     }
 
     private protected Task<string[]> GetMiotPropertiesAsync((int siid, int piid)[] arr, CancellationToken cancellationToken = default) =>
@@ -204,7 +209,7 @@ public abstract class MiotGenericDevice : MiioDevice
         var did = $"call-{siid}-{aiid}";
         var response = await RequestObjectAsync("action", new MiotAction(did, siid, aiid, MiioParameters.ToNode(args)), MiioRetry.ForMethod("action"), cancellationToken).ConfigureAwait(false);
 
-        var operation = $"Unable to call action siid: {siid}, aiid: {aiid} for {_did}";
+        var operation = $"Unable to call action siid: {siid}, aiid: {aiid}" + (_did is null ? string.Empty : $" for {_did}");
         using var document = MiioResponseReader.Parse(response, operation);
         var result = document.RootElement.GetProperty("result");
         if (!MatchesReply(result, did, siid, "aiid", aiid))

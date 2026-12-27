@@ -347,6 +347,57 @@ public class CommonDevicesDiscovererTests
     }
 
     [Fact]
+    public async Task Empty_File_Is_Read_As_Empty_Content()
+    {
+        await using var server = new FakeTelnetServer(new() { ["/data/empty.db"] = [] });
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(1));
+
+        var content = await reader.ReadFileAsync("/data/empty.db", CancellationToken.None);
+
+        content.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ZigBee_Device_List_Read_Empty_During_A_Write_Is_Downloaded_Again()
+    {
+        var deviceInfo = "{\"devInfo\":[{\"did\":\"lumi.158d000aaa\",\"model\":\"lumi.sensor_ht\"}]}";
+        await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = Encoding.ASCII.GetBytes(deviceInfo) },
+            catAnswer: (_, read) => read == 1 ? string.Empty : null);
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "");
+
+        var devices = await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
+
+        devices.Should().ContainSingle().Which.Did.Should().Be("lumi.158d000aaa");
+        server.CatCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ZigBee_Device_List_Empty_Twice_Reports_The_File_Not_Base64()
+    {
+        await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = [] });
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "");
+
+        Func<Task> discover = () => discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
+
+        var error = await discover.Should().ThrowAsync<InvalidDataException>().WithMessage($"*{ZIGBEE_PATH}*");
+        error.Which.Message.Should().NotContain("base64");
+        server.CatCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Ble_Database_Empty_Twice_Is_Downloaded_Twice()
+    {
+        await using var server = new FakeTelnetServer(new() { [BLE_PATH] = [] });
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, BLE_PATH);
+
+        Func<Task> discover = () => discoverer.DiscoverBleDevicesAsync(CancellationToken.None);
+
+        var error = await discover.Should().ThrowAsync<InvalidDataException>();
+        error.Which.Message.Should().NotContain("base64");
+        server.CatCount.Should().Be(2);
+    }
+
+    [Fact]
     public async Task ZigBee_Device_List_Torn_By_A_Concurrent_Write_Is_Downloaded_Again()
     {
         var deviceInfo = "{\"devInfo\":[{\"did\":\"lumi.158d000aaa\",\"model\":\"lumi.sensor_ht\"}]}";

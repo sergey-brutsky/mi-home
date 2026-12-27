@@ -96,7 +96,7 @@ public sealed class WriteTests(HardwareFixture fixture)
         const int expectedRgb = (30 << 24) | 0xFFFFFF;
         var reported = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var observed = new ConcurrentQueue<int>();
-        Task OnRgbChange(int _)
+        Task OnRgbChange(ValueChange<int> _)
         {
             var rgb = gateway.Rgb;
             observed.Enqueue(rgb);

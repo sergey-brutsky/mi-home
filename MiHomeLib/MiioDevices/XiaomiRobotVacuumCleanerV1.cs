@@ -43,7 +43,7 @@ public sealed class XiaomiRobotVacuumCleanerV1 : MiioDevice
     public sealed record DeviceStatus(Status State, int BatteryPercent, int FanPower, int CleaningSeconds, float CleanedAreaSquareMeters);
 
 
-    /// <inheritdoc cref="GetStatusAsync"/>
+    /// <summary>Reads the current status of the vacuum.</summary>
     public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var response = await RequestArrayAsync("get_status", cancellationToken, "").ConfigureAwait(false);

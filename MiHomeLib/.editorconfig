@@ -1,0 +1,3 @@
+[*.cs]
+# Library code must not resume on the caller's synchronization context.
+dotnet_diagnostic.CA2007.severity = error

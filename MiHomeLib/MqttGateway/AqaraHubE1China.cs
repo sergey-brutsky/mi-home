@@ -32,7 +32,7 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     /// <summary>Creates a gateway with default connection settings.</summary>
     public AqaraHubE1China(string ip, string token, string did) : this(ip, token, did, 1883, null, null, null) { }
 
-    /// <summary>Creates a gateway and connects to miIO and MQTT in 3.x. From 4.0, connection is deferred until needed.</summary>
+    /// <summary>Creates a gateway with the supplied settings. The constructor makes no network requests; the connection is opened by ConnectAsync or by the first call that needs it.</summary>
     public AqaraHubE1China(MqttGatewayOptions options)
         : this(ConnectionOptions.Validate(options, requireDid: true).Ip, options.Token, options.Did,
             options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays) { }
@@ -58,29 +58,29 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     private protected sealed override Task DiscoverBleAndMeshDevices() => Task.CompletedTask;
 
 
-    /// <inheritdoc cref="GetNightModeEnabledAsync"/>
+    /// <summary>Reads whether the night mode of the hub is enabled.</summary>
     public async Task<bool> GetNightModeEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return short.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        return await ReadMiotValueAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did, raw => short.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false) == 1;
     }
 
 
-    /// <inheritdoc cref="SetNightModeEnabledAsync"/>
+    /// <summary>Enables or disables the night mode of the hub.</summary>
     public Task SetNightModeEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_ENABLED, _did!, value ? 1 : 0, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetNightModeEffectiveHoursAsync"/>
+    /// <summary>Reads the start and end time of the night mode.</summary>
     public async Task<(byte startHour, byte startMinute, byte endHour, byte endMinute)> GetNightModeEffectiveHoursAsync(CancellationToken cancellationToken = default)
     {
-        var time = GatewayTimeRange.Parse(await GetMiotPropertyAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did, cancellationToken).ConfigureAwait(false));
+        var time = await ReadMiotValueAsync(NIGHT_MODE_SERVICE, NIGHT_MODE_HOURS, _did, GatewayTimeRange.Parse, cancellationToken).ConfigureAwait(false);
         return ((byte)time.startHour, (byte)time.startMinute, (byte)time.endHour, (byte)time.endMinute);
     }
 
 
-    /// <inheritdoc cref="SetNightModeEffectiveHoursAsync"/>
+    /// <summary>Sets the start and end time of the night mode.</summary>
     public Task SetNightModeEffectiveHoursAsync((byte startHour, byte startMinute, byte endHour, byte endMinute) value, CancellationToken cancellationToken = default)
     {
         var hours = GatewayTimeRange.Format(value.startHour, value.startMinute, value.endHour, value.endMinute);
@@ -88,28 +88,28 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetHotspotModeEnabledAsync"/>
+    /// <summary>Reads whether the Wi-Fi hotspot of the hub is enabled.</summary>
     public async Task<bool> GetHotspotModeEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return bool.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did, cancellationToken).ConfigureAwait(false));
+        return await ReadMiotValueAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did, bool.Parse, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetHotspotModeEnabledAsync"/>
+    /// <summary>Enables or disables the Wi-Fi hotspot of the hub.</summary>
     public Task SetHotspotModeEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_ENABLED, _did!, value, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetHotspotNameAsync"/>
+    /// <summary>Reads the name of the Wi-Fi hotspot.</summary>
     public async Task<string> GetHotspotNameAsync(CancellationToken cancellationToken = default)
     {
         return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_NAME, _did, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetHotspotNameAsync"/>
+    /// <summary>Sets the name of the Wi-Fi hotspot, up to 32 characters.</summary>
     public Task SetHotspotNameAsync(string value, CancellationToken cancellationToken = default)
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
@@ -118,14 +118,14 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetHotspotPasswordAsync"/>
+    /// <summary>Reads the password of the Wi-Fi hotspot.</summary>
     public async Task<string> GetHotspotPasswordAsync(CancellationToken cancellationToken = default)
     {
         return await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_PASSWORD, _did, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetHotspotPasswordAsync"/>
+    /// <summary>Sets the password of the Wi-Fi hotspot, up to 50 characters.</summary>
     public Task SetHotspotPasswordAsync(string value, CancellationToken cancellationToken = default)
     {
         if (value is null) throw new ArgumentNullException(nameof(value));
@@ -134,9 +134,9 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetHotspotClientsAsync"/>
+    /// <summary>Reads the clients connected to the Wi-Fi hotspot: IP address, MAC address and name.</summary>
     public async Task<(string ip, string mac, string name)[]> GetHotspotClientsAsync(CancellationToken cancellationToken = default) =>
-        HotspotClientsParser.Parse(await GetMiotPropertyAsync(HOTSPOT_SERVICE, HOTSPOT_CLIENTS, _did, cancellationToken).ConfigureAwait(false));
+        await ReadMiotValueAsync(HOTSPOT_SERVICE, HOTSPOT_CLIENTS, _did, HotspotClientsParser.Parse, cancellationToken).ConfigureAwait(false);
 
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

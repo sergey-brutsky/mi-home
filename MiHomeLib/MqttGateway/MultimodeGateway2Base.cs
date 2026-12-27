@@ -42,42 +42,42 @@ public abstract class MultimodeGateway2Base : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetAccessModeAsync"/>
+    /// <summary>Reads the access mode of the gateway.</summary>
     public async Task<AccessModeValue> GetAccessModeAsync(CancellationToken cancellationToken = default)
     {
-        return (AccessModeValue)ushort.Parse(await GetMiotPropertyAsync(2, 1, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        return WarnIfUndefined(await ReadMiotValueAsync(2, 1, _did, raw => (AccessModeValue)ushort.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false), 2, 1);
     }
 
 
-    /// <inheritdoc cref="SetAccessModeAsync"/>
+    /// <summary>Sets the access mode of the gateway.</summary>
     public Task SetAccessModeAsync(AccessModeValue value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(2, 1, _did!, value, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetDoNotDisturbModeEnabledAsync"/>
+    /// <summary>Reads whether the do-not-disturb mode is enabled.</summary>
     public async Task<bool> GetDoNotDisturbModeEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return int.Parse(await GetMiotPropertyAsync(6, 1, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        return await ReadMiotValueAsync(6, 1, _did, raw => int.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false) == 1;
     }
 
 
-    /// <inheritdoc cref="SetDoNotDisturbModeEnabledAsync"/>
+    /// <summary>Enables or disables the do-not-disturb mode.</summary>
     public Task SetDoNotDisturbModeEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(6, 1, _did!, value ? 1 : 0, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetDoNotDisturbEffectiveTimeAsync"/>
+    /// <summary>Reads the start and end time of the do-not-disturb mode.</summary>
     public async Task<(ushort startHour, ushort startMinute, ushort endHour, ushort endMinute)> GetDoNotDisturbEffectiveTimeAsync(CancellationToken cancellationToken = default)
     {
-        return GatewayTimeRange.Parse(await GetMiotPropertyAsync(6, 2, _did, cancellationToken).ConfigureAwait(false));
+        return await ReadMiotValueAsync(6, 2, _did, GatewayTimeRange.Parse, cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetDoNotDisturbEffectiveTimeAsync"/>
+    /// <summary>Sets the start and end time of the do-not-disturb mode.</summary>
     public Task SetDoNotDisturbEffectiveTimeAsync((ushort startHour, ushort startMinute, ushort endHour, ushort endMinute) value, CancellationToken cancellationToken = default)
     {
         var hours = GatewayTimeRange.Format(value.startHour, value.startMinute, value.endHour, value.endMinute);
@@ -85,14 +85,14 @@ public abstract class MultimodeGateway2Base : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetLedIndicatorBrightnessAsync"/>
+    /// <summary>Reads the brightness of the LED indicator, 0–100.</summary>
     public async Task<ushort> GetLedIndicatorBrightnessAsync(CancellationToken cancellationToken = default)
     {
-        return ushort.Parse(await GetMiotPropertyAsync(6, 3, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        return await ReadMiotValueAsync(6, 3, _did, raw => ushort.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetLedIndicatorBrightnessAsync"/>
+    /// <summary>Sets the brightness of the LED indicator, 0–100.</summary>
     public Task SetLedIndicatorBrightnessAsync(ushort value, CancellationToken cancellationToken = default)
     {
         if (value > 100) throw new ArgumentOutOfRangeException(nameof(value), value, "Brightness must be within 0-100.");

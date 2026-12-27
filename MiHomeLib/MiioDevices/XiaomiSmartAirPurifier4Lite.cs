@@ -40,7 +40,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
     public XiaomiSmartAirPurifier4Lite(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
-    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
     public XiaomiSmartAirPurifier4Lite(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
     internal XiaomiSmartAirPurifier4Lite(IMiioTransport transport) : base("", transport) {}
@@ -50,7 +50,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     #region Reading snapshots
 
 
-    /// <inheritdoc cref="GetStatusAsync"/>
+    /// <summary>Reads the power, fault state, mode, humidity, PM2.5 density, temperature, air quality and motor speed in one request.</summary>
     public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 1), (2, 2), (2, 4), (3, 1),
@@ -64,7 +64,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetSettingsAsync"/>
+    /// <summary>Reads the mode, buzzer, screen brightness, child lock and fan level in one request.</summary>
     public async Task<DeviceSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 4), (6, 1), (7, 2), (8, 1), (11, 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -75,7 +75,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetFilterInfoAsync"/>
+    /// <summary>Reads the filter life in percent, its used hours and its remaining days in one request.</summary>
     public async Task<FilterInfo> GetFilterInfoAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(4, 1), (4, 3), (4, 4)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -85,7 +85,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetDeviceInformationAsync"/>
+    /// <summary>Reads the manufacturer, model, device id, firmware revision and serial number.</summary>
     public async Task<DeviceInformation> GetDeviceInformationAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(1, 1), (1, 2), (1, 3), (1, 4), (1, 5)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -97,31 +97,31 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     #region Power and operation mode
 
 
-    /// <inheritdoc cref="GetPowerStateAsync"/>
+    /// <summary>Reads whether the purifier is on.</summary>
     public async Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOnAsync"/>
+    /// <summary>Turns the purifier on.</summary>
     public async Task TurnOnAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, true, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOffAsync"/>
+    /// <summary>Turns the purifier off.</summary>
     public async Task TurnOffAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TogglePowerAsync"/>
+    /// <summary>Toggles the purifier.</summary>
     public async Task TogglePowerAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(2, 1, cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetDeviceFaultStateAsync"/>
+    /// <summary>Reads the fault state of the purifier.</summary>
     public async Task<FaultState> GetDeviceFaultStateAsync(CancellationToken cancellationToken = default) => (FaultState)await ReadMiotValueAsync(2, 2, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
 
-    /// <inheritdoc cref="GetModeAsync"/>
+    /// <summary>Reads the operation mode.</summary>
     public async Task<OperationMode> GetModeAsync(CancellationToken cancellationToken = default) => (OperationMode)await ReadMiotValueAsync(2, 4, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetModeAsync"/>
+    /// <summary>Sets the operation mode.</summary>
     public async Task SetModeAsync(OperationMode value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(2, 4, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -132,19 +132,19 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     #region Environmental measurements
 
 
-    /// <inheritdoc cref="GetHumidityAsync"/>
+    /// <summary>Reads the relative humidity.</summary>
     public async Task<byte> GetHumidityAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 1, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetPm25DensityAsync"/>
+    /// <summary>Reads the PM2.5 density.</summary>
     public async Task<ushort> GetPm25DensityAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 4, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetTemperatureAsync"/>
+    /// <summary>Reads the temperature.</summary>
     public async Task<float> GetTemperatureAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 7, value => float.Parse(value, CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetAirQualityAsync"/>
+    /// <summary>Reads the air quality.</summary>
     public async Task<AirQuality> GetAirQualityAsync(CancellationToken cancellationToken = default) => (AirQuality)await ReadMiotValueAsync(3, 8, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
     #endregion
@@ -152,19 +152,19 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     #region Filter
 
 
-    /// <inheritdoc cref="GetFilterLifeLevelAsync"/>
+    /// <summary>Reads the filter life in percent.</summary>
     public async Task<byte> GetFilterLifeLevelAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 1, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetFilterUsedTimeAsync"/>
+    /// <summary>Reads how many hours the filter has been used.</summary>
     public async Task<ushort> GetFilterUsedTimeAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 3, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetFilterLeftTimeAsync"/>
+    /// <summary>Reads how many days of filter life remain.</summary>
     public async Task<ushort> GetFilterLeftTimeAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 4, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="ResetFilterLifeAsync"/>
+    /// <summary>Resets the filter life.</summary>
     public async Task ResetFilterLifeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(4, 1, cancellationToken).ConfigureAwait(false);
 
 
@@ -186,10 +186,10 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetBuzzerEnabledAsync"/>
+    /// <summary>Reads whether the buzzer is enabled.</summary>
     public async Task<bool> GetBuzzerEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(6, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetBuzzerEnabledAsync"/>
+    /// <summary>Enables or disables the buzzer.</summary>
     public async Task SetBuzzerEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(6, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -197,10 +197,10 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetScreenBrightnessAsync"/>
+    /// <summary>Reads the screen brightness.</summary>
     public async Task<ScreenBrightness> GetScreenBrightnessAsync(CancellationToken cancellationToken = default) => (ScreenBrightness)await ReadMiotValueAsync(7, 2, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetScreenBrightnessAsync"/>
+    /// <summary>Sets the screen brightness.</summary>
     public async Task SetScreenBrightnessAsync(ScreenBrightness value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(7, 2, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -208,10 +208,10 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetChildLockEnabledAsync"/>
+    /// <summary>Reads whether the child lock is enabled.</summary>
     public async Task<bool> GetChildLockEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(8, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetChildLockEnabledAsync"/>
+    /// <summary>Enables or disables the child lock.</summary>
     public async Task SetChildLockEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(8, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -222,15 +222,15 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     #region Fan and AQI service settings
 
 
-    /// <inheritdoc cref="GetMotorSpeedRpmAsync"/>
+    /// <summary>Reads the motor speed in revolutions per minute.</summary>
     public async Task<ushort> GetMotorSpeedRpmAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(9, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
 
-    /// <inheritdoc cref="GetFanLevelAsync"/>
+    /// <summary>Reads the fan level.</summary>
     public async Task<byte> GetFanLevelAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(11, 1, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetFanLevelAsync"/>
+    /// <summary>Sets the fan level, 0–14.</summary>
     public async Task SetFanLevelAsync(byte value, CancellationToken cancellationToken = default)
     {
         if (value > 14) throw new ArgumentOutOfRangeException(nameof(value), value, "Fan level should be in range 0 - 14");
@@ -238,7 +238,7 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="ToggleModeAsync"/>
+    /// <summary>Toggles the operation mode.</summary>
     public async Task ToggleModeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(9, 1, cancellationToken).ConfigureAwait(false);
 
 

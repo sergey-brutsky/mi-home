@@ -12,7 +12,7 @@ internal sealed class GatewayDeviceHost(object owner, ILogger logger)
 {
     internal GatewayDevices Devices { get; } = new();
     internal EventTaskTracker EventTasks { get; } = new();
-    internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
+    internal Func<DateTime> UtcNow { get; set; } = () => MonotonicTime.UtcNow;
     internal TimeSpan AvailabilityCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
     internal Task AvailabilityLoop { get; private set; } = Task.CompletedTask;
 

@@ -93,12 +93,14 @@ internal sealed class GatewayFileReader(string host, int port, string login, str
             var listCommand = $"ls {path}";
             await WriteStringToStreamAsync(stream, listCommand, token).ConfigureAwait(false);
             var listing = await ReadUntilAsync(stream, endMarker, listCommand, token).ConfigureAwait(false);
-            if (listing.EndsWith("No such file or directory"))
+            if (listing.EndsWith("No such file or directory", StringComparison.Ordinal))
                 throw new FileNotFoundException($"Looks like file '{path}' is not found on your device");
             var command = $"cat {path} | base64";
             await WriteStringToStreamAsync(stream, command, token).ConfigureAwait(false);
             var response = await ReadUntilAsync(stream, endMarker, command, token).ConfigureAwait(false);
             var data = response.Replace(command + END_LINE, string.Empty).Replace(END_LINE, string.Empty);
+            // For an empty file base64 prints nothing, and the answer is only the echo of the command.
+            if (data.Length == 0 || data == command) return Array.Empty<byte>();
             return DecodeBase64(path, response, data);
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)

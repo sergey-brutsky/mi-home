@@ -117,6 +117,8 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     private readonly object _gatewayAvailabilityLock = new();
     private DateTime? _lastGatewayMessageUtc;
     private int _gatewayAvailabilityState = -1;
+    private readonly FirstOccurrences _unsupportedModels = new();
+    private readonly FirstOccurrences _unsupportedGatewayProperties = new();
 
     internal TimeSpan ReadDeviceInterval { get; set; } = TimeSpan.FromMilliseconds(25);
     internal TimeSpan ReadAnswerTimeout { get; set; } = TimeSpan.FromSeconds(1);

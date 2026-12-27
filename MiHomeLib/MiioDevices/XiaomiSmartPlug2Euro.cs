@@ -31,33 +31,33 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
     } 
     public XiaomiSmartPlug2Euro(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
-    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
     public XiaomiSmartPlug2Euro(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
     internal XiaomiSmartPlug2Euro(IMiioTransport transport) : base("", transport) {}
 
 
-    /// <inheritdoc cref="GetPowerStateAsync"/>
+    /// <summary>Reads whether the plug is on.</summary>
     public async Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOnAsync"/>
+    /// <summary>Turns the plug on.</summary>
     public async Task TurnOnAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, true, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOffAsync"/>
+    /// <summary>Turns the plug off.</summary>
     public async Task TurnOffAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TogglePowerAsync"/>
+    /// <summary>Toggles the plug.</summary>
     public async Task TogglePowerAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(2, 1, cancellationToken).ConfigureAwait(false);
 
 
 
-    /// <inheritdoc cref="GetDefaultPowerOnStateAsync"/>
+    /// <summary>Reads which state the plug takes after a power failure.</summary>
     public async Task<PowerOnState> GetDefaultPowerOnStateAsync(CancellationToken cancellationToken = default) => (PowerOnState)await ReadMiotValueAsync(2, 2, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetDefaultPowerOnStateAsync"/>
+    /// <summary>Sets which state the plug takes after a power failure.</summary>
     public async Task SetDefaultPowerOnStateAsync(PowerOnState value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(2, 2, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -65,15 +65,15 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetDeviceFaultStateAsync"/>
+    /// <summary>Reads the fault state of the plug.</summary>
     public async Task<FaultStateValue> GetDeviceFaultStateAsync(CancellationToken cancellationToken = default) => (FaultStateValue)await ReadMiotValueAsync(2, 3, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
 
-    /// <inheritdoc cref="GetChargingProtectionEnabledAsync"/>
+    /// <summary>Reads whether the charging protection is enabled.</summary>
     public async Task<bool> GetChargingProtectionEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetChargingProtectionEnabledAsync"/>
+    /// <summary>Enables or disables the charging protection.</summary>
     public async Task SetChargingProtectionEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(4, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -81,10 +81,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetChargingProtectionPowerThresholdAsync"/>
+    /// <summary>Reads the power threshold of the charging protection.</summary>
     public async Task<ushort> GetChargingProtectionPowerThresholdAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetChargingProtectionPowerThresholdAsync"/>
+    /// <summary>Sets the power threshold of the charging protection, 2–1200.</summary>
     public async Task SetChargingProtectionPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)
     {
         if(value < 2 || value > 1200) throw new ArgumentOutOfRangeException(nameof(value), value, "Threshold should be in range 2 - 1200");
@@ -94,10 +94,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetChargingProtectionTimeAsync"/>
+    /// <summary>Reads the time of the charging protection in minutes.</summary>
     public async Task<ushort> GetChargingProtectionTimeAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 3, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetChargingProtectionTimeAsync"/>
+    /// <summary>Sets the time of the charging protection, 1–300 minutes.</summary>
     public async Task SetChargingProtectionTimeAsync(ushort value, CancellationToken cancellationToken = default)
     {
         if(value < 1 || value > 300) throw new ArgumentOutOfRangeException(nameof(value), value, "Time should be in range 1 - 300 minutes");
@@ -106,10 +106,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetCyclingEnabledAsync"/>
+    /// <summary>Reads whether the on/off cycle is enabled.</summary>
     public async Task<bool> GetCyclingEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(5, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetCyclingEnabledAsync"/>
+    /// <summary>Enables or disables the on/off cycle.</summary>
     public async Task SetCyclingEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(5, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -117,7 +117,7 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetCycleDataAsync"/>
+    /// <summary>Reads the on/off cycle: minutes on, minutes off, cycle state and number of cycles.</summary>
     public async Task<(ushort minutesOn, ushort minutesOff, CycleState cycleState, byte cyclesCount)> GetCycleDataAsync(CancellationToken cancellationToken = default)
     {
         var chunks = (await GetMiotPropertyAsync(5, 2, cancellationToken: cancellationToken).ConfigureAwait(false)).Split(';');
@@ -130,7 +130,7 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
             byte.Parse(chunks[3], System.Globalization.CultureInfo.InvariantCulture)), operation);
     }
 
-    /// <inheritdoc cref="SetCycleDataAsync"/>
+    /// <summary>Sets the on/off cycle: minutes on and minutes off (1–1439 each), cycle state and number of cycles (0–10).</summary>
     public async Task SetCycleDataAsync((ushort minutesOn, ushort minutesOff, CycleState cycleState, byte cyclesCount) value, CancellationToken cancellationToken = default)
     {
         ValidateEnum(value.cycleState, nameof(value));
@@ -144,10 +144,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetPhysicalControlBlockedAsync"/>
+    /// <summary>Reads whether the physical button of the plug is blocked.</summary>
     public async Task<bool> GetPhysicalControlBlockedAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(7, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetPhysicalControlBlockedAsync"/>
+    /// <summary>Blocks or unblocks the physical button of the plug.</summary>
     public async Task SetPhysicalControlBlockedAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(7, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -155,10 +155,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetMaxPowerLimitEnabledAsync"/>
+    /// <summary>Reads whether the maximum power limit is enabled.</summary>
     public async Task<bool> GetMaxPowerLimitEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(9, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetMaxPowerLimitEnabledAsync"/>
+    /// <summary>Enables or disables the maximum power limit.</summary>
     public async Task SetMaxPowerLimitEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(9, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -166,10 +166,10 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetMaxPowerThresholdAsync"/>
+    /// <summary>Reads the maximum power threshold.</summary>
     public async Task<ushort> GetMaxPowerThresholdAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(9, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetMaxPowerThresholdAsync"/>
+    /// <summary>Sets the maximum power threshold, 300–3600 in steps of 100.</summary>
     public async Task SetMaxPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)
     {
         if(value % 100 != 0) throw new ArgumentOutOfRangeException(nameof(value), value, "Threshold must be a multiple of 100");
@@ -179,15 +179,15 @@ public sealed class XiaomiSmartPlug2Euro : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetCurrentElectricPowerAsync"/>
+    /// <summary>Reads the current electric power.</summary>
     public async Task<ushort> GetCurrentElectricPowerAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(11, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
 
-    /// <inheritdoc cref="GetLedEnabledAsync"/>
+    /// <summary>Reads whether the LED of the plug is enabled.</summary>
     public async Task<bool> GetLedEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(13, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetLedEnabledAsync"/>
+    /// <summary>Enables or disables the LED of the plug.</summary>
     public async Task SetLedEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(13, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);

@@ -29,6 +29,8 @@ jobs:
       run: dotnet restore -s https://api.nuget.org/v3/index.json
     - name: Build
       run: dotnet build --no-restore -c Release
+    - name: Build hardware tests
+      run: dotnet build MiHomeHardwareTests -c Release
     - name: Test
       run: dotnet test -c Release --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx" /p:CollectCoverage=${{ matrix.os == 'ubuntu-latest' }}  /p:CoverletOutput=./TestResults/ /p:CoverletOutputFormat=cobertura MiHomeUnitTests
     - name: Test Report

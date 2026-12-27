@@ -85,6 +85,48 @@ public class LoggingTests : MqttDeviceTestBase
     }
 
     [Fact]
+    public async Task Repeated_Report_Of_The_Same_Unknown_Did_Is_Warned_Once()
+    {
+        using var gw = CreateGateway(_loggerFactory);
+        await gw.DiscoverDevicesAsync();
+
+        RaiseUnknownDidReport();
+        RaiseUnknownDidReport();
+
+        var entries = _loggerFactory.Entries.Where(x => x.Message.Contains("'unknown-did' is unknown")).ToList();
+        entries.Select(x => x.Level).Should().Equal(LogLevel.Warning, LogLevel.Debug);
+    }
+
+    [Fact]
+    public async Task Each_Unknown_Did_Is_Warned_Once()
+    {
+        using var gw = CreateGateway(_loggerFactory);
+        await gw.DiscoverDevicesAsync();
+
+        RaiseUnknownDidReport();
+        _mqttTransport.Raise(x => x.OnMessageReceived += null, "zigbee/send",
+            "{\"cmd\":\"report\",\"did\":\"other-unknown-did\",\"time\":1,\"params\":[]}");
+
+        _loggerFactory.Entries.Count(x => x.Level == LogLevel.Warning && x.Message.Contains("is unknown")).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Repeated_Unsupported_Device_Property_Is_Warned_Once()
+    {
+        using var gw = CreateGateway(_loggerFactory);
+        await gw.DiscoverDevicesAsync();
+        var device = gw.GetDeviceById<XiaomiSmartWirelessSwitch>("switch-did");
+
+        device.ParseData("[{\"res_name\":\"unknown.res\",\"value\":1}]");
+        device.ParseData("[{\"res_name\":\"unknown.res\",\"value\":1}]");
+        device.ParseData("[{\"res_name\":\"other.res\",\"value\":1}]");
+
+        _loggerFactory.Entries.Where(x => x.Message.Contains("is not supported for this device yet"))
+            .Select(x => (x.Level, x.Message.Contains("unknown.res")))
+            .Should().Equal((LogLevel.Warning, true), (LogLevel.Debug, true), (LogLevel.Warning, false));
+    }
+
+    [Fact]
     public async Task Default_Factory_Applies_To_Gateways_Created_Afterwards_Only()
     {
         using var gatewayBefore = CreateGateway(null);

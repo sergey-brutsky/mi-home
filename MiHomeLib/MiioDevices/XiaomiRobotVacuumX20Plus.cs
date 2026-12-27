@@ -83,7 +83,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     public XiaomiRobotVacuumX20Plus(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
-    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
     public XiaomiRobotVacuumX20Plus(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
     internal XiaomiRobotVacuumX20Plus(IMiioTransport transport) : base("", transport) {}
@@ -93,23 +93,23 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     #region Basic commands
 
 
-    /// <inheritdoc cref="StartCleaningAsync"/>
+    /// <summary>Starts cleaning.</summary>
     public async Task StartCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_SIID, START_SWEEP_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="StopCleaningAsync"/>
+    /// <summary>Stops cleaning.</summary>
     public async Task StopCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_EXTEND_SIID, STOP_CLEAN_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="PauseAsync"/>
+    /// <summary>Pauses cleaning.</summary>
     public async Task PauseAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(VACUUM_SIID, PAUSE_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GoHomeAsync"/>
+    /// <summary>Sends the vacuum back to its dock to charge.</summary>
     public async Task GoHomeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(BATTERY_SIID, START_CHARGE_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="FindMeAsync"/>
+    /// <summary>Makes the vacuum signal its location.</summary>
     public async Task FindMeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(AUDIO_SIID, POSITION_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
@@ -119,7 +119,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     #region Status and diagnostics
 
 
-    /// <inheritdoc cref="GetStatusAsync"/>
+    /// <summary>Reads the state, fault code, battery, charging state, work mode, task status, cleaning time and area, wash station state and remaining drying time in one request.</summary>
     public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 1), (2, 2), (3, 1), (3, 2), (4, 1),
@@ -131,7 +131,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetConsumablesAsync"/>
+    /// <summary>Reads the remaining hours and percent of the main brush, side brush, filter and mop in one request.</summary>
     public async Task<ConsumablesInfo> GetConsumablesAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(9, 1), (9, 2), (10, 1), (10, 2),
@@ -144,7 +144,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetCleaningStatisticsAsync"/>
+    /// <summary>Reads the time of the first cleaning and the total cleaning time, count and area.</summary>
     public async Task<CleaningStatistics> GetCleaningStatisticsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(12, 1), (12, 2), (12, 3), (12, 4)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -153,7 +153,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetDiagnosticsAsync"/>
+    /// <summary>Reads a set of diagnostic properties; each one carries its value or the error the device returned for it.</summary>
     public async Task<IReadOnlyList<DiagnosticProperty>> GetDiagnosticsAsync(CancellationToken cancellationToken = default)
     {
         var properties = new (int Service, int Property, string Name)[]
@@ -206,32 +206,32 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     #region Cleaning and dock commands
 
-    /// <inheritdoc cref="StartDustCollectionAsync"/>
+    /// <summary>Starts dust collection at the dock.</summary>
     public Task StartDustCollectionAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 4, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="StartMopWashingAsync"/>
+    /// <summary>Starts washing the mop at the dock.</summary>
     public Task StartMopWashingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 6, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="StartDryingAsync"/>
+    /// <summary>Starts drying the mop at the dock.</summary>
     public Task StartDryingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 8, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="StopDryingAsync"/>
+    /// <summary>Stops drying the mop.</summary>
     public Task StopDryingAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 9, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="EjectFromDockAsync"/>
+    /// <summary>Makes the vacuum leave its dock.</summary>
     public Task EjectFromDockAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(2, 10, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="PlaySoundAsync"/>
+    /// <summary>Plays a sound on the vacuum.</summary>
     public Task PlaySoundAsync(CancellationToken cancellationToken = default) => CallMiotActionAsync(7, 2, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="ResetConsumableAsync"/>
+    /// <summary>Resets the remaining life of the given consumable.</summary>
     public async Task ResetConsumableAsync(ConsumableType consumable, CancellationToken cancellationToken = default)
     {
         ValidateEnum(consumable, nameof(consumable));
         await CallMiotActionAsync((int)consumable, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="RemoteControlMoveStepAsync"/>
+    /// <summary>Moves the vacuum one remote-control step with the given velocity and rotation; the command is sent once and is not repeated on a lost answer.</summary>
     public async Task RemoteControlMoveStepAsync(int velocity, int rotation, bool playSound = false, CancellationToken cancellationToken = default)
     {
         var nonceBytes = new byte[2];
@@ -241,7 +241,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         await SetMiotPropertyOnceAsync(4, 15, data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="StartRoomCleaningAsync"/>
+    /// <summary>Starts cleaning of the given rooms, each with its own repeat count, suction and water level.</summary>
     public async Task StartRoomCleaningAsync(IReadOnlyList<RoomSelection> rooms, CancellationToken cancellationToken = default)
     {
         if (rooms is null) throw new ArgumentNullException(nameof(rooms));
@@ -263,7 +263,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         await CallMiotActionAsync(4, 1, cancellationToken, new MiotActionInput(1, MiioParameters.ToNode(18)), new MiotActionInput(10, MiioParameters.ToNode(payload))).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="StartCustomCleaningAsync"/>
+    /// <summary>Starts cleaning with a firmware work mode, 0–50, and its JSON data.</summary>
     public async Task StartCustomCleaningAsync(int workMode, string data, CancellationToken cancellationToken = default)
     {
         if (workMode < 0 || workMode > 50) throw new ArgumentOutOfRangeException(nameof(workMode), workMode, "Expected a firmware work mode from 0 to 50.");
@@ -278,7 +278,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     #region Settings and voice packages
 
 
-    /// <inheritdoc cref="GetSettingsAsync"/>
+    /// <summary>Reads the suction, water level, resume after charging, carpet boost, child lock, volume, do-not-disturb settings and time zone in one request.</summary>
     public async Task<DeviceSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 3), (4, 5), (4, 11), (4, 12), (4, 27),
@@ -290,7 +290,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetDndSettingsAsync"/>
+    /// <summary>Reads whether the do-not-disturb mode is enabled and its start and end time.</summary>
     public async Task<DndSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(5, 1), (5, 2), (5, 3)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -298,55 +298,55 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
             ParseTime(values[2])), "Unable to read X20+ DND settings");
     }
 
-    /// <inheritdoc cref="SetSuctionModeAsync"/>
+    /// <summary>Sets the suction mode.</summary>
     public async Task SetSuctionModeAsync(SuctionMode mode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(mode, nameof(mode));
         await SetMiotPropertyAsync(2, 3, (int)mode, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetWaterLevelAsync"/>
+    /// <summary>Sets the water level.</summary>
     public async Task SetWaterLevelAsync(WaterLevel level, CancellationToken cancellationToken = default)
     {
         ValidateEnum(level, nameof(level));
         await SetMiotPropertyAsync(4, 5, (int)level, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetResumeAfterChargingAsync"/>
+    /// <summary>Enables or disables resuming the cleaning after charging.</summary>
     public Task SetResumeAfterChargingAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 11, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="SetCarpetBoostAsync"/>
+    /// <summary>Enables or disables the carpet boost.</summary>
     public Task SetCarpetBoostAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 12, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="SetChildLockAsync"/>
+    /// <summary>Enables or disables the child lock.</summary>
     public Task SetChildLockAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(4, 27, enabled ? 1 : 0, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="SetMopWashReminderAsync"/>
+    /// <summary>Sets the mop wash reminder, 0–120 minutes.</summary>
     public async Task SetMopWashReminderAsync(int minutes, CancellationToken cancellationToken = default)
     {
         if (minutes < 0 || minutes > 120) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Expected 0 to 120 minutes.");
         await SetMiotPropertyAsync(4, 16, minutes, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetVolumeAsync"/>
+    /// <summary>Sets the volume, 0–100 percent.</summary>
     public async Task SetVolumeAsync(int volume, CancellationToken cancellationToken = default)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume), volume, "Expected 0 to 100 percent.");
         await SetMiotPropertyAsync(7, 1, volume, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetDndEnabledAsync"/>
+    /// <summary>Enables or disables the do-not-disturb mode.</summary>
     public Task SetDndEnabledAsync(bool enabled, CancellationToken cancellationToken = default) => SetMiotPropertyAsync(5, 1, enabled, cancellationToken: cancellationToken);
 
-    /// <inheritdoc cref="SetDndStartTimeAsync"/>
+    /// <summary>Sets the start time of the do-not-disturb mode.</summary>
     public async Task SetDndStartTimeAsync(TimeSpan time, CancellationToken cancellationToken = default) =>
         await SetMiotPropertyAsync(5, 2, value: FormatTime(time), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetDndEndTimeAsync"/>
+    /// <summary>Sets the end time of the do-not-disturb mode.</summary>
     public async Task SetDndEndTimeAsync(TimeSpan time, CancellationToken cancellationToken = default) =>
         await SetMiotPropertyAsync(5, 3, value: FormatTime(time), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="GetExtendedSwitchesAsync"/>
+    /// <summary>Reads the extended switches of the vacuum as key/value pairs.</summary>
     public async Task<IReadOnlyDictionary<string, JsonElement>> GetExtendedSwitchesAsync(CancellationToken cancellationToken = default)
     {
         var value = await GetMiotPropertyAsync(4, 50, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -370,7 +370,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         }
     }
 
-    /// <inheritdoc cref="SetExtendedSwitchAsync"/>
+    /// <summary>Sets one extended switch by its key.</summary>
     public async Task SetExtendedSwitchAsync(string key, int value, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("A switch key is required.", nameof(key));
@@ -379,7 +379,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         await SetMiotPropertyAsync(4, 50, value: data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="GetVoiceSettingsAsync"/>
+    /// <summary>Reads the voice packet id, its installation state and progress.</summary>
     public async Task<VoiceSettings> GetVoiceSettingsAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(7, 2), (7, 3)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -395,14 +395,14 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
         }
     }
 
-    /// <inheritdoc cref="SetVoicePacketAsync"/>
+    /// <summary>Selects the voice packet by its id.</summary>
     public async Task SetVoicePacketAsync(string packetId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(packetId)) throw new ArgumentException("A voice packet ID is required.", nameof(packetId));
         await SetMiotPropertyAsync(7, 2, value: packetId, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="InstallVoicePackageAsync"/>
+    /// <summary>Asks the vacuum to install a voice package from an HTTP(S) address with its MD5 checksum and size in bytes; the command is sent once.</summary>
     public async Task InstallVoicePackageAsync(string packetId, string url, string md5, int sizeBytes, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(packetId)) throw new ArgumentException("A voice packet ID is required.", nameof(packetId));
@@ -419,21 +419,21 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     #region Schedules
 
-    /// <inheritdoc cref="GetCleaningScheduleAsync"/>
+    /// <summary>Reads the cleaning schedule data and the time zone.</summary>
     public async Task<CleaningSchedule> GetCleaningScheduleAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(8, 2), (8, 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
         return new CleaningSchedule(values[0], values[1]);
     }
 
-    /// <inheritdoc cref="SetCleaningScheduleAsync"/>
+    /// <summary>Sets the cleaning schedule data.</summary>
     public async Task SetCleaningScheduleAsync(string data, CancellationToken cancellationToken = default)
     {
         if (data is null) throw new ArgumentNullException(nameof(data));
         await SetMiotPropertyAsync(8, 2, value: data, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="DeleteCleaningScheduleAsync"/>
+    /// <summary>Deletes a cleaning schedule entry by its timer id.</summary>
     public async Task DeleteCleaningScheduleAsync(string timerId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(timerId)) throw new ArgumentException("A timer ID is required.", nameof(timerId));

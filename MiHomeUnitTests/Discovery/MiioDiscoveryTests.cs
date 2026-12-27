@@ -30,6 +30,40 @@ public class MiioDiscoveryTests
     }
 
     [Fact]
+    public async Task Device_Id_Lookup_Asks_The_Device_Directly_And_Returns_On_Its_Reply()
+    {
+        using var device = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var port = ((IPEndPoint)device.Client.LocalEndPoint).Port;
+        var elapsed = Stopwatch.StartNew();
+        var lookup = MiioDevice.GetDeviceIdByIpAsync("127.0.0.1", port, TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        var request = await device.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+        await device.SendAsync("21310020000000000404a850002e58735d3a2f018c90097a850558c35c953b77".ToByteArray(), request.RemoteEndPoint);
+
+        (await lookup.WaitAsync(TimeSpan.FromSeconds(5))).Should().Be("67414096");
+        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task Device_Id_Lookup_Of_Silent_Device_Reports_An_Invalid_Operation()
+    {
+        using var silent = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var port = ((IPEndPoint)silent.Client.LocalEndPoint).Port;
+
+        Func<Task> lookup = () => MiioDevice.GetDeviceIdByIpAsync("127.0.0.1", port, TimeSpan.FromMilliseconds(300), CancellationToken.None);
+
+        await lookup.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("Cannot get device id for 127.0.0.1*");
+    }
+
+    [Fact]
+    public async Task Device_Id_Lookup_Rejects_A_String_That_Is_Not_An_Ip_Address()
+    {
+        Func<Task> lookup = () => MiioDevice.GetDeviceIdByIpAsync("not-an-ip");
+
+        (await lookup.Should().ThrowExactlyAsync<ArgumentException>()).WithParameterName("ip");
+    }
+
+    [Fact]
     public async Task Discovery_Sends_Hello_And_Returns_Responding_Device_Metadata()
     {
         using var device = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
