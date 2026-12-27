@@ -59,6 +59,56 @@ public sealed class MiioDeviceInfoTests : MiioDeviceTestBase
         info.Wifi.Frequency.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData("life")]
+    [InlineData("mac")]
+    [InlineData("fw_ver")]
+    [InlineData("hw_ver")]
+    [InlineData("miio_ver")]
+    [InlineData("ap")]
+    [InlineData("netif")]
+    [InlineData("ap.ssid")]
+    [InlineData("ap.bssid")]
+    [InlineData("ap.rssi")]
+    [InlineData("netif.localIp")]
+    [InlineData("netif.mask")]
+    [InlineData("netif.gw")]
+    public async Task Missing_Info_Field_Gets_A_Default_Value(string path)
+    {
+        var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
+        response["result"]["model"] = "test.model";
+        var parts = path.Split('.');
+        var parent = parts.Length == 1 ? response["result"] : response["result"][parts[0]];
+        parent.AsObject().Remove(parts[^1]);
+        _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
+        using var device = new InfoProbe(_miioTransport.Object);
+
+        var info = await device.GetInfoAsync();
+
+        var expected = new MiioDeviceInfo("test.model", "1.0.5_0008", "Linux", "0.0.9", "34:EF:44:49:BC:63", 502175,
+            new MiioWifiInfo("ssid1", "bssid1", -35, 2437),
+            new MiioNetworkInfo("192.168.1.100", "255.255.255.0", "192.168.1.1"));
+        expected = path switch
+        {
+            "life" => expected with { UptimeSeconds = 0 },
+            "mac" => expected with { Mac = string.Empty },
+            "fw_ver" => expected with { FirmwareVersion = string.Empty },
+            "hw_ver" => expected with { Hardware = string.Empty },
+            "miio_ver" => expected with { MiioVersion = string.Empty },
+            "ap" => expected with { Wifi = new MiioWifiInfo(string.Empty, string.Empty, 0, 0) },
+            "netif" => expected with { Network = new MiioNetworkInfo(string.Empty, string.Empty, string.Empty) },
+            "ap.ssid" => expected with { Wifi = expected.Wifi with { Ssid = string.Empty } },
+            "ap.bssid" => expected with { Wifi = expected.Wifi with { Bssid = string.Empty } },
+            "ap.rssi" => expected with { Wifi = expected.Wifi with { Rssi = 0 } },
+            "netif.localIp" => expected with { Network = expected.Network with { Ip = string.Empty } },
+            "netif.mask" => expected with { Network = expected.Network with { Mask = string.Empty } },
+            "netif.gw" => expected with { Network = expected.Network with { Gateway = string.Empty } },
+            _ => throw new ArgumentOutOfRangeException(nameof(path)),
+        };
+        info.Should().Be(expected);
+        _miioTransport.Verify(t => t.Dispose(), Times.Never);
+    }
+
     [Fact]
     public async Task Info_Request_Parses_Optional_Model_As_Null()
     {

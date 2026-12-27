@@ -48,6 +48,74 @@ public class CommonDevicesDiscovererTests
     }
 
     [Fact]
+    public async Task Answer_That_Is_Not_Base64_Reports_The_File_And_The_Gateway_Answer()
+    {
+        await using var server = new FakeTelnetServer(new() { ["/data/test.db"] = [1, 2, 3] },
+            catAnswer: (_, _) => "sh: base64: not found");
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(1));
+
+        Func<Task> read = () => reader.ReadFileAsync("/data/test.db", CancellationToken.None);
+
+        var error = await read.Should().ThrowAsync<InvalidDataException>();
+        error.Which.Message.Should().Contain("/data/test.db").And.Contain("base64: not found");
+    }
+
+    [Fact]
+    public async Task Base64_Of_Invalid_Length_Reports_The_File()
+    {
+        await using var server = new FakeTelnetServer(new() { ["/data/test.db"] = [1, 2, 3] }, catAnswer: (_, _) => "AQI");
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(1));
+
+        Func<Task> read = () => reader.ReadFileAsync("/data/test.db", CancellationToken.None);
+
+        var error = await read.Should().ThrowAsync<InvalidDataException>();
+        error.Which.Message.Should().Contain("/data/test.db");
+        error.Which.InnerException.Should().BeOfType<FormatException>();
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task Endless_Answer_Without_A_Prompt_Is_Limited_In_Size()
+    {
+        await using var server = new FakeTelnetServer([], floodAfterLogin: true);
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(5))
+        {
+            MaxResponseChars = 10_000
+        };
+
+        var elapsed = Stopwatch.StartNew();
+        Func<Task> read = () => reader.ReadFileAsync("/data/test.db", CancellationToken.None);
+        await read.Should().ThrowAsync<InvalidDataException>().WithMessage("*10000 characters*");
+        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task Endless_Answer_Without_A_Prompt_Is_Limited_In_Time()
+    {
+        await using var server = new FakeTelnetServer([], floodAfterLogin: true);
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(5))
+        {
+            TotalTimeout = TimeSpan.FromMilliseconds(500)
+        };
+
+        var elapsed = Stopwatch.StartNew();
+        Func<Task> read = () => reader.ReadFileAsync("/data/test.db", CancellationToken.None);
+        await read.Should().ThrowAsync<TimeoutException>().WithMessage("*/data/test.db*");
+        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task Caller_Cancellation_During_An_Endless_Answer_Is_Not_A_Timeout()
+    {
+        await using var server = new FakeTelnetServer([], floodAfterLogin: true);
+        var reader = new GatewayFileReader("127.0.0.1", server.Port, "admin", "# ", TimeSpan.FromSeconds(5));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+
+        Func<Task> read = () => reader.ReadFileAsync("/data/test.db", cancellation.Token);
+
+        await read.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
     public async Task Missing_File_Reports_The_Error()
     {
         await using var server = new FakeTelnetServer([]);
@@ -256,6 +324,54 @@ public class CommonDevicesDiscovererTests
         devices.Should().ContainSingle();
         devices[0].Did.Should().Be("lumi.158d000aaa");
         devices[0].Model.Should().Be("lumi.sensor_ht");
+    }
+
+    [Theory]
+    [InlineData("{\"model\":\"lumi.sensor_ht\"}", "did")]
+    [InlineData("{\"did\":\"lumi.158d000bbb\",\"model\":5}", "model")]
+    [InlineData("\"not an object\"", "entry")]
+    public async Task ZigBee_Discovery_Skips_Only_The_Invalid_Entry(string invalidEntry, string field)
+    {
+        var deviceInfo = "{\"devInfo\":[{\"did\":\"lumi.158d000aaa\",\"model\":\"lumi.sensor_ht\"}," + invalidEntry +
+            ",{\"did\":\"lumi.158d000ccc\",\"model\":\"lumi.sensor_magnet\"}]}";
+        await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = Encoding.ASCII.GetBytes(deviceInfo) });
+        using var logs = new ErrorRecordingLoggerFactory();
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "",
+            logger: logs.CreateLogger<CommonDevicesDiscoverer>());
+
+        var devices = await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
+
+        Assert.Equal(new[] { "lumi.158d000aaa", "lumi.158d000ccc" }, devices.Select(device => device.Did));
+        Assert.Single(logs.Entries, entry => entry.Level == LogLevel.Warning &&
+            entry.Message.Contains($"invalid '{field}' value", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ZigBee_Device_List_Torn_By_A_Concurrent_Write_Is_Downloaded_Again()
+    {
+        var deviceInfo = "{\"devInfo\":[{\"did\":\"lumi.158d000aaa\",\"model\":\"lumi.sensor_ht\"}]}";
+        await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = Encoding.ASCII.GetBytes(deviceInfo) },
+            catAnswer: (_, read) => read == 1 ? Convert.ToBase64String(Encoding.ASCII.GetBytes("{\"devInfo\":[{\"did\":")) : null);
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "");
+
+        var devices = await discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
+
+        devices.Should().ContainSingle().Which.Did.Should().Be("lumi.158d000aaa");
+        server.CatCount.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("{\"devInfo\":[{\"did\":")]
+    [InlineData("{\"devices\":[]}")]
+    public async Task ZigBee_Device_List_Invalid_Twice_Reports_The_File(string invalidList)
+    {
+        await using var server = new FakeTelnetServer(new() { [ZIGBEE_PATH] = Encoding.ASCII.GetBytes(invalidList) });
+        var discoverer = new CommonDevicesDiscoverer("127.0.0.1", server.Port, "admin", "# ", ZIGBEE_PATH, "");
+
+        Func<Task> discover = () => discoverer.DiscoverZigBeeDevicesAsync(CancellationToken.None);
+
+        await discover.Should().ThrowAsync<InvalidDataException>().WithMessage($"*{ZIGBEE_PATH}*");
+        server.CatCount.Should().Be(2);
     }
 
     [Theory]

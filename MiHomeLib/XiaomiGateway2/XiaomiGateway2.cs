@@ -227,17 +227,33 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
 
     async Task IGateway2Writer.WriteAsync(string sid, string model, CancellationToken cancellationToken, params (string Key, string Value)[] data)
     {
+        ThrowIfDisposed();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
-        await _developerKeyLock.WaitAsync(linked.Token).ConfigureAwait(false);
         try
         {
-            // Keep key changes out until the UDP command using this key has been sent.
-            if (Interlocked.Exchange(ref _developerKeyRejected, 0) == 1) _developerKey = null;
-            _developerKey ??= await GetDeveloperKeyAsync(linked.Token).ConfigureAwait(false);
-            linked.Token.ThrowIfCancellationRequested();
-            _messageTransport.SendWrite(sid, model, _developerKey, data);
+            await _developerKeyLock.WaitAsync(linked.Token).ConfigureAwait(false);
+            try
+            {
+                // Keep key changes out until the UDP command using this key has been sent.
+                if (Interlocked.Exchange(ref _developerKeyRejected, 0) == 1) _developerKey = null;
+                _developerKey ??= await GetDeveloperKeyAsync(linked.Token).ConfigureAwait(false);
+                linked.Token.ThrowIfCancellationRequested();
+                _messageTransport.SendWrite(sid, model, _developerKey, data);
+            }
+            finally { _developerKeyLock.Release(); }
         }
-        finally { _developerKeyLock.Release(); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && IsDisposed)
+        {
+            // The gateway was disposed during the command; the caller did not ask for cancellation.
+            throw new ObjectDisposedException(GetType().Name);
+        }
+    }
+
+    private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+
+    private void ThrowIfDisposed()
+    {
+        if (IsDisposed) throw new ObjectDisposedException(GetType().Name);
     }
 
     public override void Dispose()

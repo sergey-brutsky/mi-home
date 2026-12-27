@@ -26,11 +26,13 @@ public partial class XiaomiGateway2
     /// Sub-devices are reported through OnDeviceDiscoveredAsync as their answers arrive;
     /// one that never answered appears later, with its next report or heartbeat.
     /// Throws TimeoutException if the gateway does not answer within 10 seconds,
-    /// or OperationCanceledException when the token is canceled.
+    /// OperationCanceledException when the token is canceled,
+    /// or ObjectDisposedException when the gateway is disposed before or during discovery.
     /// </summary>
     /// <param name="cancellationToken">Token used to cancel discovery.</param>
     public async Task DiscoverDevicesAsync(CancellationToken cancellationToken = default)
     {
+        ThrowIfDisposed();
         using var discoveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
         var acquired = false;
         try
@@ -76,6 +78,11 @@ public partial class XiaomiGateway2
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw new OperationCanceledException(cancellationToken);
+        }
+        catch (OperationCanceledException) when (IsDisposed)
+        {
+            // The gateway was disposed during discovery; the caller did not ask for cancellation.
+            throw new ObjectDisposedException(GetType().Name);
         }
         finally
         {
@@ -241,7 +248,7 @@ public partial class XiaomiGateway2
             {
                 if ((Sid ?? _gatewaySid) is string expectedSid && expectedSid != cmd.Sid)
                 {
-                    _logger.LogWarning("Discovered gateway with sid '{Sid}', but expected gateway must be with sid '{ExpectedSid}'. Skipping it...", cmd.Sid, _gatewaySid);
+                    _logger.LogWarning("Discovered gateway with sid '{Sid}', but expected gateway must be with sid '{ExpectedSid}'. Skipping it...", cmd.Sid, expectedSid);
                     return;
                 }
 

@@ -63,23 +63,6 @@ public class MiioHardeningTests : MiioDeviceTestBase
     }
 
     [Theory]
-    [InlineData("life")]
-    [InlineData("ap.rssi")]
-    [InlineData("ap.ssid")]
-    [InlineData("netif.localIp")]
-    public async Task Missing_Info_Field_Identifies_The_Path(string path)
-    {
-        var response = JsonNode.Parse(await _miioTransport.Object.SendMessageAsync("{\"method\":\"miIO.info\"}"));
-        var parts = path.Split('.');
-        var parent = parts.Length == 1 ? response["result"] : response["result"][parts[0]];
-        parent.AsObject().Remove(parts.Last());
-        _miioTransport.Setup(t => t.SendMessageAsync(It.IsAny<string>())).ReturnsAsync(response.ToJsonString());
-        Action request = () => RequestInfo();
-        request.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*miIO.info*{path}*");
-        _miioTransport.Verify(t => t.Dispose(), Times.Once);
-    }
-
-    [Theory]
     [InlineData("""{"result":[{"did":"another-device","siid":2,"piid":1,"code":0}]}""", false)]
     [InlineData("""{"result":[{"did":"set-2-1","siid":9,"piid":1,"code":0}]}""", false)]
     [InlineData("""{"result":[{"did":"set-2-1","siid":2,"piid":2,"code":0}]}""", false)]

@@ -98,12 +98,24 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
     }
 
     [Fact]
-    public async Task Dispose_Cancels_Pending_Discovery()
+    public async Task Dispose_Ends_Pending_Discovery()
     {
         var discovery = _gateway.DiscoverDevicesAsync();
         _gateway.Dispose();
         Func<Task> wait = async () => await discovery.WaitAsync(TimeSpan.FromSeconds(1));
-        await wait.Should().ThrowAsync<OperationCanceledException>();
+        await wait.Should().ThrowExactlyAsync<ObjectDisposedException>();
+    }
+
+    [Fact]
+    public async Task Discovery_Unanswered_By_The_Gateway_Ends_With_ObjectDisposedException_On_Dispose()
+    {
+        var discovery = _gateway.DiscoverDevicesAsync();
+        await Task.Delay(100);
+        _gateway.Dispose();
+
+        var error = await Assert.ThrowsAsync<ObjectDisposedException>(() => discovery.WaitAsync(TimeSpan.FromSeconds(1)));
+        Assert.Equal(nameof(XiaomiGateway2), error.ObjectName);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => _gateway.DiscoverDevicesAsync());
     }
 
     [Fact]
@@ -133,7 +145,7 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
             calls.Should().Be(1);
             _gateway.Dispose();
             Func<Task> wait = async () => await discovery.WaitAsync(TimeSpan.FromSeconds(1));
-            await wait.Should().ThrowAsync<OperationCanceledException>();
+            await wait.Should().ThrowExactlyAsync<ObjectDisposedException>();
         }
         finally { release.TrySetResult(true); }
     }
@@ -598,6 +610,25 @@ public class Gateway2DiscoveryTests : Gateway2TestBase
         RaiseMessage(DiscoveryAck(_gatewaySid), "192.168.1.11");
         await discovery;
         Assert.Equal(_gatewaySid, _gateway.Sid);
+    }
+
+    [Fact]
+    public async Task GatewaySelection_Warning_On_Repeated_Discovery_Names_The_Selected_Sid()
+    {
+        await using var gateway = new XiaomiGateway2(_miioTransport.Object, _messageTransport.Object, null, _loggerFactory);
+        SetupReadAnswers("local", ReadAck("local", "gateway", "{}"), 1, 2);
+        var first = gateway.DiscoverDevicesAsync();
+        RaiseMessage(DiscoveryAck("local"));
+        await first;
+        Assert.Equal("local", gateway.Sid);
+
+        var repeated = gateway.DiscoverDevicesAsync();
+        RaiseMessage(DiscoveryAck("other"));
+        RaiseMessage(DiscoveryAck("local"));
+        await repeated;
+
+        Assert.Contains(_loggerFactory.Entries, x => x.Level == Microsoft.Extensions.Logging.LogLevel.Warning &&
+            x.Message.Contains("sid 'other'") && x.Message.Contains("must be with sid 'local'"));
     }
 
     [Fact]

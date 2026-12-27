@@ -185,6 +185,49 @@ public sealed class DeferredConnectionTests
         constructor.GetParameters().All(parameter => parameter.ParameterType == typeof(string)));
 
     [Fact]
+    public async Task ConnectAsync_after_Dispose_throws_ObjectDisposedException()
+    {
+        var gateway = new MultimodeGateway(Did, Moq.Mock.Of<IMiioTransport>(), Moq.Mock.Of<IMqttTransport>(),
+            Moq.Mock.Of<MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer>());
+        gateway.Dispose();
+
+        var error = await Assert.ThrowsAsync<ObjectDisposedException>(() => gateway.ConnectAsync());
+        Assert.Equal(nameof(MultimodeGateway), error.ObjectName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConnectAsync_ended_by_Dispose_is_ObjectDisposedException_and_by_caller_is_cancellation(bool callerCancels)
+    {
+        // Accepts the TCP connection but never answers CONNECT, so the attempt waits for CONNACK.
+        var silentBroker = new TcpListener(IPAddress.Loopback, 0);
+        silentBroker.Start();
+        var port = ((IPEndPoint)silentBroker.LocalEndpoint).Port;
+        var transport = new MqttTransport("127.0.0.1", port, ["test"], "send",
+            NullLoggerFactory.Instance, TimeSpan.FromSeconds(10), reconnectDelays: [TimeSpan.FromMilliseconds(50)]);
+        var gateway = new MultimodeGateway(Did, Moq.Mock.Of<IMiioTransport>(), transport,
+            Moq.Mock.Of<MiHomeLib.MqttGateway.Discovery.IDevicesDiscoverer>());
+        using var cancellation = new CancellationTokenSource();
+        try
+        {
+            var attempt = gateway.ConnectAsync(cancellation.Token);
+            await Task.Delay(100);
+            if (callerCancels) cancellation.Cancel();
+            else gateway.Dispose();
+
+            var error = await Record.ExceptionAsync(() => attempt.WaitAsync(TimeSpan.FromSeconds(3)));
+            if (callerCancels) Assert.IsAssignableFrom<OperationCanceledException>(error);
+            else Assert.IsType<ObjectDisposedException>(error);
+        }
+        finally
+        {
+            await gateway.DisposeAsync();
+            silentBroker.Stop();
+        }
+    }
+
+    [Fact]
     public async Task ConnectAsync_times_out_without_stopping_reconnect()
     {
         await using var broker = new MqttBrokerEmulator();

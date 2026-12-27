@@ -21,6 +21,8 @@ internal sealed class FakeTelnetServer : IAsyncDisposable
     private readonly bool _silent;
     private readonly bool _splitPrompt;
     private readonly bool _password;
+    private readonly Func<string, int, string> _catAnswer;
+    private readonly bool _floodAfterLogin;
     private int _catCount;
     private readonly Task _acceptLoop;
     private readonly System.Collections.Concurrent.ConcurrentBag<Task> _clients = new();
@@ -34,12 +36,18 @@ internal sealed class FakeTelnetServer : IAsyncDisposable
 
     /// <param name="files">Files available on the fake gateway</param>
     /// <param name="silent">Accept the connection but never send anything</param>
-    public FakeTelnetServer(Dictionary<string, byte[]> files, bool silent = false, bool splitPrompt = false, bool password = false)
+    /// <param name="catAnswer">Raw text answered to `cat ... | base64` for (path, 1-based read number) instead of the
+    /// encoded file, or null to answer the encoded file</param>
+    /// <param name="floodAfterLogin">After the login name, send data without ever printing the shell prompt</param>
+    public FakeTelnetServer(Dictionary<string, byte[]> files, bool silent = false, bool splitPrompt = false, bool password = false,
+        Func<string, int, string> catAnswer = null, bool floodAfterLogin = false)
     {
         _files = files;
         _silent = silent;
         _splitPrompt = splitPrompt;
         _password = password;
+        _catAnswer = catAnswer;
+        _floodAfterLogin = floodAfterLogin;
         _listener.Start();
         _acceptLoop = AcceptLoop();
     }
@@ -87,6 +95,17 @@ internal sealed class FakeTelnetServer : IAsyncDisposable
                     {
                         var line = buffer.ToString(0, idx);
                         buffer.Remove(0, idx + 2);
+                        if (_floodAfterLogin)
+                        {
+                            var chunk = new string('x', 4096);
+                            // Paced, so a size limit and a time limit can each be the one that stops the reader.
+                            while (!_cts.IsCancellationRequested)
+                            {
+                                await WriteAsync(stream, chunk);
+                                await Task.Delay(10, _cts.Token);
+                            }
+                            return;
+                        }
                         await WriteAsync(stream, _password ? "Password: " : Answer(line));
                     }
                 }
@@ -113,9 +132,10 @@ internal sealed class FakeTelnetServer : IAsyncDisposable
 
         if (line.StartsWith("cat ") && line.EndsWith(" | base64"))
         {
-            Interlocked.Increment(ref _catCount);
+            var count = Interlocked.Increment(ref _catCount);
             var path = line.Substring(4, line.Length - 4 - " | base64".Length);
-            return $"{line}\r\n{Convert.ToBase64String(_files[path])}\r\n{PROMPT}";
+            var custom = _catAnswer?.Invoke(path, count);
+            return $"{line}\r\n{custom ?? Convert.ToBase64String(_files[path])}\r\n{PROMPT}";
         }
 
         // login name, empty line or anything else

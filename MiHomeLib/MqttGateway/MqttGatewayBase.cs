@@ -126,7 +126,25 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// or by the first call that needs it.
     /// </summary>
     /// <param name="cancellationToken">Token used to cancel the connection attempt.</param>
-    public Task ConnectAsync(CancellationToken cancellationToken = default) => EnsureConnectedAsync(cancellationToken);
+    public async Task ConnectAsync(CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+        try
+        {
+            await EnsureConnectedAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && IsDisposed)
+        {
+            throw new ObjectDisposedException(GetType().Name);
+        }
+    }
+
+    private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+
+    private void ThrowIfDisposed()
+    {
+        if (IsDisposed) throw new ObjectDisposedException(GetType().Name);
+    }
 
     private async Task EnsureConnectedAsync(CancellationToken cancellationToken)
     {
@@ -138,6 +156,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// <param name="cancellationToken">Token used to cancel the discovery.</param>
     public async Task DiscoverDevicesAsync(CancellationToken cancellationToken = default)
     {
+        ThrowIfDisposed();
         using var discoveryCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken, cancellationToken);
         var acquired = false;
         try
@@ -173,6 +192,11 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw new OperationCanceledException(cancellationToken);
+        }
+        catch (OperationCanceledException) when (IsDisposed)
+        {
+            // The gateway was disposed during discovery; the caller did not ask for cancellation.
+            throw new ObjectDisposedException(GetType().Name);
         }
         finally
         {

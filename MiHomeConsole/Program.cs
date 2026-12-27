@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.MqttGateway;
 
 namespace MiHomeConsole;
@@ -7,16 +9,19 @@ public class Program
 {
     public static async Task Main()
     {       
-        await using var gw = new MultimodeGateway("ip", "token");
-        {
-            gw.OnDeviceDiscoveredAsync += d =>
-            {
-                Console.WriteLine(d.ToString());
-                return Task.CompletedTask;
-            };
+        await RunAsync("ip", "token", "did");   
+    }
 
-            await gw.DiscoverDevicesAsync().ConfigureAwait(false);
-        }
+    public static async Task RunAsync(string ip, string token, string did, CancellationToken cancellationToken = default)
+    {
+        await using var gateway = new MultimodeGateway(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
+        gateway.OnDeviceDiscoveredAsync += device =>
+        {
+            Console.WriteLine(device);
+            return Task.CompletedTask;
+        };
+        await gateway.ConnectAsync(cancellationToken);
+        await gateway.DiscoverDevicesAsync(cancellationToken);
         Console.ReadLine();
     }
 }
