@@ -184,21 +184,21 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     }
 
 
-    /// <inheritdoc cref="Channel1PowerOnAsync"/>
+    /// <summary>Turns channel 1 on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task Channel1PowerOnAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(CHANNEL1_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="Channel1PowerOffAsync"/>
+    /// <summary>Turns channel 1 off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task Channel1PowerOffAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(CHANNEL1_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="Channel1ToggleStateAsync"/>
+    /// <summary>Switches channel 1 to the opposite of its last reported state.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.
     /// When the state is unknown the channel is switched on.</remarks>
     public async Task Channel1ToggleStateAsync(CancellationToken cancellationToken = default)
@@ -206,21 +206,21 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         await SendWriteCommandAsync(CHANNEL1_RES_NAME, Channel1 == ChannelState.On ? 0 : 1, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="Channel2PowerOnAsync"/>
+    /// <summary>Turns channel 2 on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task Channel2PowerOnAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(CHANNEL2_RES_NAME, 1, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="Channel2PowerOffAsync"/>
+    /// <summary>Turns channel 2 off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task Channel2PowerOffAsync(CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(CHANNEL2_RES_NAME, 0, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="Channel2ToggleStateAsync"/>
+    /// <summary>Switches channel 2 to the opposite of its last reported state.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.
     /// When the state is unknown the channel is switched on.</remarks>
     public async Task Channel2ToggleStateAsync(CancellationToken cancellationToken = default)
@@ -228,14 +228,14 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
         await SendWriteCommandAsync(CHANNEL2_RES_NAME, Channel2 == ChannelState.On ? 0 : 1, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
+    /// <summary>Sets which state the relay restores after a power failure.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
         await SendWriteCommandAsync(POWER_MEMORY_RES_NAME, (int)state, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc cref="SetInterlockAsync"/>
+    /// <summary>Sets whether the two channels are interlocked.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetInterlockAsync(InterlockState state, CancellationToken cancellationToken = default)
     {

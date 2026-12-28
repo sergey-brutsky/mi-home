@@ -81,7 +81,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     /// </summary>
     internal TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
-    internal Func<DateTime> GetUtcNow { get; set; } = () => DateTime.UtcNow;
+    internal Func<DateTime> GetUtcNow { get; set; } = () => MonotonicTime.UtcNow;
     internal Func<TimeSpan, CancellationToken, Task> WaitForReceiveTimeoutAsync { get; set; } = Task.Delay;
 
     public MiioTransport(string ip, string token, int port = 54321)
@@ -101,7 +101,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             $"and UDP port {_endpoint.Port} is not blocked by a firewall or VPN.");
 
     internal static async Task<List<(string ip, string type, string serial, string token)>> SendDiscoverMessageAsync(
-        IPEndPoint destination, TimeSpan receiveTimeout, CancellationToken cancellationToken = default)
+        IPEndPoint destination, TimeSpan receiveTimeout, CancellationToken cancellationToken = default,
+        IPAddress? stopAfterReplyFrom = null)
     {
         if (receiveTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(receiveTimeout));
         cancellationToken.ThrowIfCancellationRequested();
@@ -138,6 +139,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                     var packet = new MiioPacket(received.Buffer);
                     var device = (received.RemoteEndPoint.Address.ToString(), packet.GetDeviceType(), packet.GetSerial(), packet.GetChecksum());
                     if (seen.Add(device)) devices.Add(device);
+                    // The caller waits for one device only: its reply ends the collection early.
+                    if (stopAfterReplyFrom is not null && received.RemoteEndPoint.Address.Equals(stopAfterReplyFrom)) break;
                 }
                 catch (InvalidDataException) { }
                 if (deadline.IsCompleted) break;

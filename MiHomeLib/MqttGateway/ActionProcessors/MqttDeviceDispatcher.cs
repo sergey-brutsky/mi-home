@@ -10,6 +10,8 @@ namespace MiHomeLib.MqttGateway.ActionProcessors;
 internal sealed class MqttDeviceDispatcher(
     GatewayDevices devices, ILogger logger, string action)
 {
+    private readonly FirstOccurrences _unknownDids = new();
+
     public void Dispatch(string did, JsonElement payload, DateTime? timestamp) =>
         Dispatch(did, timestamp, device => device.ParseData(payload));
 
@@ -24,7 +26,7 @@ internal sealed class MqttDeviceDispatcher(
             if (expectedUnknown)
                 logger.LogDebug("Did '{Did}' is unknown. Skipping '{Action}' command for this device.", did, action);
             else
-                logger.LogWarning("Did '{Did}' is unknown. Cannot process '{Action}' command for this device.", did, action);
+                logger.Log(_unknownDids.LevelFor(did), "Did '{Did}' is unknown. Cannot process '{Action}' command for this device.", did, action);
             return;
         }
 

@@ -135,9 +135,18 @@ public abstract class MiioDevice : IDisposable
     /// <summary>Finds a device in the local network and returns its unsigned device identifier.</summary>
     /// <param name="ip">The device IP address.</param>
     /// <param name="cancellationToken">Token used to cancel local-network discovery.</param>
-    public static async Task<string> GetDeviceIdByIpAsync(string ip, CancellationToken cancellationToken = default) =>
-        GetDeviceIdByIp(ip, await MiioTransport.SendDiscoverMessageAsync(
-            new System.Net.IPEndPoint(System.Net.IPAddress.Broadcast, 54321), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false));
+    public static Task<string> GetDeviceIdByIpAsync(string ip, CancellationToken cancellationToken = default) =>
+        GetDeviceIdByIpAsync(ip, 54321, TimeSpan.FromSeconds(5), cancellationToken);
+
+    internal static async Task<string> GetDeviceIdByIpAsync(string ip, int port, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (ip is null) throw new ArgumentNullException(nameof(ip));
+        if (!System.Net.IPAddress.TryParse(ip, out var address))
+            throw new ArgumentException($"'{ip}' is not a valid IP address.", nameof(ip));
+        var devices = await MiioTransport.SendDiscoverMessageAsync(
+            new System.Net.IPEndPoint(address, port), timeout, cancellationToken, address).ConfigureAwait(false);
+        return GetDeviceIdByIp(address.ToString(), devices);
+    }
 
     internal static string GetDeviceIdByIp(string ip, IEnumerable<(string ip, string type, string serial, string token)> devices)
     {

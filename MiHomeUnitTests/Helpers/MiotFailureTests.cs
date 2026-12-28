@@ -118,6 +118,33 @@ public class MiotFailureTests : MiioDeviceTestBase
         await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("*siid: 2, aiid: 3*");
     }
 
+    [Fact]
+    public async Task Failed_Action_Of_Device_Without_Did_Does_Not_End_With_A_Dangling_For()
+    {
+        _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("action")))).ReturnsAsync("{\"result\":{\"code\":-4003}}");
+        var device = new ProbeWithoutDid(_miioTransport.Object);
+        Func<Task> action = device.ActAsync;
+
+        var exception = (await action.Should().ThrowAsync<InvalidOperationException>()).Which;
+
+        exception.Message.Should().StartWith("Unable to call action siid: 2, aiid: 3").And.NotContain(" for ");
+    }
+
+    [Fact]
+    public async Task Failed_Action_Of_Device_With_Did_Names_The_Did()
+    {
+        _miioTransport.Setup(x => x.SendMessageAsync(It.Is<string>(s => s.Contains("action")))).ReturnsAsync("{\"result\":{\"code\":-4003}}");
+        var device = new Probe(_miioTransport.Object);
+        Func<Task> action = device.ActAsync;
+
+        await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("Unable to call action siid: 2, aiid: 3 for test*");
+    }
+
+    private sealed class ProbeWithoutDid(IMiioTransport transport) : MiotGenericDevice(null, transport)
+    {
+        public Task ActAsync() => CallMiotActionAsync(2, 3, CancellationToken.None);
+    }
+
     private sealed class Probe(IMiioTransport transport) : MiotGenericDevice("test", transport)
     {
         public Task WriteAsync() => SetMiotPropertyAsync(2, 1, true);

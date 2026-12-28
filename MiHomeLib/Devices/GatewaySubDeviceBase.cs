@@ -44,7 +44,22 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     /// <summary>
     /// UTC time when the library received the last message from this device, null until the first message.
     /// </summary>
-    public DateTime? LastTimeMessageReceived { get; internal set; }
+    public DateTime? LastTimeMessageReceived
+    {
+        get => _lastTimeMessageReceived;
+        internal set
+        {
+            _lastTimeMessageReceived = value;
+            // Availability is checked against the monotonic scale, so a change of the system clock does not report devices unavailable.
+            _lastMessageMonotonicUtc = value is { } wall ? ToMonotonicTime(wall) : null;
+        }
+    }
+
+    private DateTime? _lastTimeMessageReceived;
+    private DateTime? _lastMessageMonotonicUtc;
+
+    /// <summary>Converts a system-clock time to the scale of <see cref="MonotonicTime.UtcNow"/>; replaced in tests.</summary>
+    internal Func<DateTime, DateTime> ToMonotonicTime { get; set; } = MonotonicTime.FromWallClock;
 
     /// <summary>UTC time supplied by the source of the last message, null when the message has no source timestamp.</summary>
     public DateTime? LastMessageSourceTimeUtc { get; internal set; }
@@ -126,7 +141,7 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
 
     internal void MarkAdded(DateTime utc)
     {
-        lock (_availabilityLock) _addedUtc = utc;
+        lock (_availabilityLock) _addedUtc = ToMonotonicTime(utc);
     }
 
     internal void CheckAvailability(DateTime nowUtc)
@@ -137,7 +152,7 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
             if (_availabilityTimeout is not { } timeout || Volatile.Read(ref _isAvailable) == 0)
                 return;
 
-            var lastMessageUtc = LastTimeMessageReceived ?? _addedUtc;
+            var lastMessageUtc = _lastMessageMonotonicUtc ?? _addedUtc;
             if (lastMessageUtc is null || nowUtc - lastMessageUtc.Value <= timeout)
                 return;
 

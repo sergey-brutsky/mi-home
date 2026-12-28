@@ -659,11 +659,11 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
                     var sent = Interlocked.Read(ref _pingSent);
                     if (sent != 0)
                     {
-                        if (DateTime.UtcNow.Ticks - sent > _owner._pingResponseTimeout.Ticks)
+                        if (MonotonicTime.UtcNow.Ticks - sent > _owner._pingResponseTimeout.Ticks)
                             throw new TimeoutException("MQTT broker did not answer the keep-alive ping.");
                         continue;
                     }
-                    Interlocked.Exchange(ref _pingSent, DateTime.UtcNow.Ticks);
+                    Interlocked.Exchange(ref _pingSent, MonotonicTime.UtcNow.Ticks);
                     await SendPacketAsync(0xC0, Array.Empty<byte>(), _cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -674,10 +674,10 @@ internal sealed class MqttTransport : IMqttTransport, IMqttConnectionEvents, IMq
         private async Task WaitForSubscriptionAckAsync(ushort packetId, int topicCount, CancellationToken cancellationToken)
         {
             MqttPacket response;
-            var deadline = DateTime.UtcNow + _owner._operationTimeout;
+            var deadline = MonotonicTime.UtcNow + _owner._operationTimeout;
             do
             {
-                var remaining = deadline - DateTime.UtcNow;
+                var remaining = deadline - MonotonicTime.UtcNow;
                 if (remaining <= TimeSpan.Zero) throw new TimeoutException("Timed out waiting for the MQTT subscription acknowledgement.");
                 response = await WaitForAsync(ReadPacketAsync(CancellationToken.None),
                     "receive the MQTT subscription acknowledgement", remaining, cancellationToken).ConfigureAwait(false);

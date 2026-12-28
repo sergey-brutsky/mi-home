@@ -168,7 +168,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<XiaomiWindowDoorSensor>();
         Skip.If(device is null, "No XiaomiWindowDoorSensor found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<Task> handler = () => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<ValueChange<WindowDoorSensorBase.DoorWindowContactState>, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnContactChangedAsync += handler;
         try
         {
@@ -185,7 +185,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<AqaraWindowDoorSensor>();
         Skip.If(device is null, "No AqaraWindowDoorSensor found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<Task> handler = () => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<ValueChange<WindowDoorSensorBase.DoorWindowContactState>, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnContactChangedAsync += handler;
         try
         {
@@ -202,7 +202,7 @@ public sealed class InteractiveTests(HardwareFixture fixture, ITestOutputHelper 
         var device = fixture.Find<XiaomiDoorWindowSensor2>();
         Skip.If(device is null, "No XiaomiDoorWindowSensor2 found");
         var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<XiaomiDoorWindowSensor2.ContactState, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
+        Func<ValueChange<XiaomiDoorWindowSensor2.ContactState>, Task> handler = _ => { received.TrySetResult(true); return Task.CompletedTask; };
         device!.OnContactChangeAsync += handler;
         try
         {

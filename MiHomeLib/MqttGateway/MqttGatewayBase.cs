@@ -576,7 +576,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
     /// <inheritdoc cref="SetAccidentalDeletionEnabledAsync"/>
     public async Task<bool> GetAccidentalDeletionEnabledAsync(CancellationToken cancellationToken = default) =>
-        short.Parse(await GetMiotPropertyAsync(7, 1, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        await ReadMiotValueAsync(7, 1, _did, raw => short.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false) == 1;
 
     /// <param name="value">Whether accidental deletion protection is enabled.</param>
     /// <param name="cancellationToken">Token used to cancel the request.</param>

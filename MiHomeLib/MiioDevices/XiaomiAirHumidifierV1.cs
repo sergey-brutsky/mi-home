@@ -48,7 +48,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
         Brightness LedBrightness, bool IsBuzzerOn, bool IsChildLockOn, int TargetHumidity);
 
 
-    /// <inheritdoc cref="GetStatusAsync"/>
+    /// <summary>Reads the power, mode, temperature, humidity, LED brightness, buzzer, child lock and target humidity in one request.</summary>
     public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetPropsAsync(cancellationToken, "power", "mode", "temp_dec", "humidity", "led_b", "buzzer", "child_lock", "limit_hum").ConfigureAwait(false);
@@ -147,7 +147,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
-    /// <inheritdoc cref="SetBuzzerEnabledAsync"/>
+    /// <summary>Enables or disables the buzzer.</summary>
     public async Task SetBuzzerEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
     {
         var response = await RequestArrayAsync("set_buzzer", cancellationToken, enabled ? "on" : "off").ConfigureAwait(false);
@@ -161,7 +161,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
-    /// <inheritdoc cref="SetChildLockEnabledAsync"/>
+    /// <summary>Enables or disables the child lock.</summary>
     public async Task SetChildLockEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
     {
         var response = await RequestArrayAsync("set_child_lock", cancellationToken, enabled ? "on" : "off").ConfigureAwait(false);

@@ -1,4 +1,4 @@
-# C# Library for using xiaomi/aqara gateways in your automation scenarious
+# C# Library for using xiaomi/aqara gateways in your automation scenarios
 
 [![Build project](https://github.com/sergey-brutsky/mi-home/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/sergey-brutsky/mi-home/actions/workflows/build-and-test.yml)
 [![Tests](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/sergey-brutsky/d70d7e06eb53484b7514bfd63cec6885/raw/test_results.json)](https://github.com/sergey-brutsky/mi-home/actions/workflows/build-and-test.yml)

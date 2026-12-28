@@ -54,7 +54,7 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     // Initialize requests from Random value in order to avoid overlapping requests with the same id    
     public XiaomiRobotVacuumMop3C(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
-    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
     public XiaomiRobotVacuumMop3C(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
     internal XiaomiRobotVacuumMop3C(IMiioTransport transport) : base("", transport) {}
@@ -64,7 +64,7 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
         SweepType SweepType, ushort VoiceLevel);
 
 
-    /// <inheritdoc cref="GetStatusAsync"/>
+    /// <summary>Reads the state, battery level, cleaning mode, sweep type and voice level in one request.</summary>
     public async Task<DeviceStatus> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var values = await GetMiotPropertiesAsync([(2, 1), (3, 1), (2, 4), (2, 8), (4, 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -77,15 +77,15 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetBatteryPercentAsync"/>
+    /// <summary>Reads the battery level in percent.</summary>
     public async Task<ushort> GetBatteryPercentAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetStateAsync"/>
+    /// <summary>Reads the current state of the vacuum.</summary>
     public async Task<Status> GetStateAsync(CancellationToken cancellationToken = default) => (Status)await ReadMiotValueAsync(2, 1, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="SetCleaningModeAsync"/>
+    /// <summary>Sets the cleaning mode.</summary>
     public async Task SetCleaningModeAsync(CleaningMode cleaningMode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(cleaningMode, nameof(cleaningMode));
@@ -93,11 +93,11 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetCleaningModeAsync"/>
+    /// <summary>Reads the cleaning mode.</summary>
     public async Task<CleaningMode> GetCleaningModeAsync(CancellationToken cancellationToken = default) => (CleaningMode)await ReadMiotValueAsync(2, 4, value => short.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="SetSweepTypeAsync"/>
+    /// <summary>Sets the sweep type.</summary>
     public async Task SetSweepTypeAsync(SweepType sweepType, CancellationToken cancellationToken = default)
     {
         ValidateEnum(sweepType, nameof(sweepType));
@@ -105,15 +105,15 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetSweepTypeAsync"/>
+    /// <summary>Reads the sweep type.</summary>
     public async Task<SweepType> GetSweepTypeAsync(CancellationToken cancellationToken = default) => (SweepType)await ReadMiotValueAsync(2, 8, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="FindMeAsync"/>
+    /// <summary>Makes the vacuum signal its location; the command is sent once and is not repeated on a lost answer.</summary>
     public async Task FindMeAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyOnceAsync(4, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="StartCleaningAsync"/>
+    /// <summary>Starts cleaning of the given type.</summary>
     public async Task StartCleaningAsync(CleaningType ct, CancellationToken cancellationToken = default)
     {
         ValidateEnum(ct, nameof(ct));
@@ -121,15 +121,15 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="StopCleaningAsync"/>
+    /// <summary>Stops cleaning.</summary>
     public async Task StopCleaningAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(2, 2, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GoHomeAsync"/>
+    /// <summary>Sends the vacuum back to its dock.</summary>
     public async Task GoHomeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(3, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="SetVoiceLevelAsync"/>
+    /// <summary>Sets the voice volume, 0–10.</summary>
     public async Task SetVoiceLevelAsync(ushort level, CancellationToken cancellationToken = default)
     {
         if (level < 0 || level > 10) throw new ArgumentOutOfRangeException(nameof(level));
@@ -138,11 +138,11 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetVoiceLevelAsync"/>
+    /// <summary>Reads the voice volume.</summary>
     public async Task<ushort> GetVoiceLevelAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(4, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetDndSettingsAsync"/>
+    /// <summary>Reads the do-not-disturb settings: whether the mode is enabled and its start and end time.</summary>
     public async Task<NoDisturbingSettings> GetDndSettingsAsync(CancellationToken cancellationToken = default)
     {
         var str = (await GetMiotPropertyAsync(12, 7, cancellationToken: cancellationToken).ConfigureAwait(false));
@@ -164,7 +164,7 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
     }
 
 
-    /// <inheritdoc cref="GetConsumablesAsync"/>
+    /// <summary>Reads the remaining life of the side brush, main brush, HEPA filter and mop in percent and hours.</summary>
     public async Task<SweepConsumables> GetConsumablesAsync(CancellationToken cancellationToken = default)
     {
         var values = (await GetMiotPropertiesAsync([(7, 8), (7, 9), (7, 10), (7, 11), (7, 12), (7, 13), (7, 14), (7, 15)], cancellationToken: cancellationToken).ConfigureAwait(false));

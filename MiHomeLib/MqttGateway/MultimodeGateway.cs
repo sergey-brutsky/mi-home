@@ -71,7 +71,7 @@ public sealed class MultimodeGateway : MqttGatewayBase
     /// <summary>Creates a gateway with default connection settings.</summary>
     public MultimodeGateway(string ip, string token) : this(ip, token, "", 1883, null, null, null) { }
 
-    /// <summary>Creates a gateway and connects to miIO and MQTT in 3.x. From 4.0, connection is deferred until needed.</summary>
+    /// <summary>Creates a gateway with the supplied settings. The constructor makes no network requests; the connection is opened by ConnectAsync or by the first call that needs it.</summary>
     public MultimodeGateway(MqttGatewayOptions options) : this(options, 54321, null) { }
 
     internal MultimodeGateway(MqttGatewayOptions options, int miioPort, IDevicesDiscoverer? devicesDiscoverer)
@@ -97,86 +97,98 @@ public sealed class MultimodeGateway : MqttGatewayBase
     }
 
 
-    /// <inheritdoc cref="GetLedEnabledAsync"/>
+    /// <summary>Reads whether the LED of the gateway is enabled.</summary>
     public async Task<bool> GetLedEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return int.Parse(await GetMiotPropertyAsync(6, 6, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 1;
+        return await ReadMiotValueAsync(6, 6, _did, raw => int.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false) == 1;
     }
 
 
-    /// <inheritdoc cref="SetLedEnabledAsync"/>
+    /// <summary>Enables or disables the LED of the gateway.</summary>
     public Task SetLedEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(6, 6, _did!, value ? 1 : 0, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetArmingModeAsync"/>
+    /// <summary>Reads the current arming mode.</summary>
     public async Task<ArmingModeValue> GetArmingModeAsync(CancellationToken cancellationToken = default)
     {
-        return (ArmingModeValue)ushort.Parse(await GetMiotPropertyAsync(3, 1, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        return WarnIfUndefined(await ReadMiotValueAsync(3, 1, _did, raw => (ArmingModeValue)ushort.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false), 3, 1);
     }
 
 
-    /// <inheritdoc cref="SetArmingModeAsync"/>
+    /// <summary>Sets the arming mode.</summary>
     public Task SetArmingModeAsync(ArmingModeValue value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(3, 1, _did!, value, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetAlarmStateAsync"/>
+    /// <summary>Reads the alarm state of the gateway.</summary>
     public async Task<AlarmStateValue> GetAlarmStateAsync(CancellationToken cancellationToken = default)
     {
-        return (AlarmStateValue)byte.Parse(await GetMiotPropertyAsync(3, 22, _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        return WarnIfUndefined(await ReadMiotValueAsync(3, 22, _did, raw => (AlarmStateValue)byte.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false), 3, 22);
     }
 
 
-    /// <inheritdoc cref="SetAlarmStateAsync"/>
+    /// <summary>Sets the alarm state of the gateway.</summary>
     public Task SetAlarmStateAsync(AlarmStateValue value, CancellationToken cancellationToken = default)
     {
         return SetMiotPropertyAsync(3, 22, _did!, value, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetDelayTimeForArmingModeAsync"/>
+    /// <summary>Reads the delay before the alarm sounds in the given arming mode, 0–60.</summary>
     public async Task<byte> GetDelayTimeForArmingModeAsync(ArmingModeValue armingMode, CancellationToken cancellationToken = default)
     {
-        return byte.Parse(await GetMiotPropertyAsync(3, _delayTimeMap[armingMode], _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+        ValidateEnum(armingMode, nameof(armingMode));
+        return await ReadMiotValueAsync(3, _delayTimeMap[armingMode], _did, raw => byte.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
     }
 
 
-    /// <inheritdoc cref="SetDelayTimeForArmingModeAsync"/>
+    /// <summary>Sets the delay before the alarm sounds in the given arming mode, 0–60.</summary>
     public Task SetDelayTimeForArmingModeAsync(ArmingModeValue armingMode, byte delayTime, CancellationToken cancellationToken = default)
     {
+        ValidateEnum(armingMode, nameof(armingMode));
         if (delayTime > 60) throw new ArgumentOutOfRangeException(nameof(delayTime), delayTime, "Delay time should be in range 0 - 60");
 
         return SetMiotPropertyAsync(3, _delayTimeMap[armingMode], _did!, delayTime, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetAlarmDurationForArmingModeAsync"/>
-    public async Task<uint> GetAlarmDurationForArmingModeAsync(ArmingModeValue armingMode, CancellationToken cancellationToken = default) =>
-        uint.Parse(await GetMiotPropertyAsync(3, _alarmDurationMap[armingMode], _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+    /// <summary>Reads how long the alarm sounds in the given arming mode.</summary>
+    public async Task<uint> GetAlarmDurationForArmingModeAsync(ArmingModeValue armingMode, CancellationToken cancellationToken = default)
+    {
+        ValidateEnum(armingMode, nameof(armingMode));
+        return await ReadMiotValueAsync(3, _alarmDurationMap[armingMode], _did, raw => uint.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+    }
 
 
-    /// <inheritdoc cref="SetAlarmDurationForArmingModeAsync"/>
+    /// <summary>Sets how long the alarm sounds in the given arming mode, 0–2147483647.</summary>
     public Task SetAlarmDurationForArmingModeAsync(ArmingModeValue armingMode, uint durationTime, CancellationToken cancellationToken = default)
     {
+        ValidateEnum(armingMode, nameof(armingMode));
         if (durationTime > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(durationTime), durationTime, "Duration time should be in range 0 - 2147483647");
 
         return SetMiotPropertyAsync(3, _alarmDurationMap[armingMode], _did!, durationTime, cancellationToken);
     }
 
 
-    /// <inheritdoc cref="GetAlarmVolumeForArmingModeAsync"/>
-    public async Task<VolumeLevelValue> GetAlarmVolumeForArmingModeAsync(ArmingModeValue armingMode, CancellationToken cancellationToken = default) =>
-        (VolumeLevelValue)byte.Parse(await GetMiotPropertyAsync(3, _alarmVolumeMap[armingMode], _did, cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
+    /// <summary>Reads the alarm volume in the given arming mode.</summary>
+    public async Task<VolumeLevelValue> GetAlarmVolumeForArmingModeAsync(ArmingModeValue armingMode, CancellationToken cancellationToken = default)
+    {
+        ValidateEnum(armingMode, nameof(armingMode));
+        return WarnIfUndefined(await ReadMiotValueAsync(3, _alarmVolumeMap[armingMode], _did, raw => (VolumeLevelValue)byte.Parse(raw, CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false), 3, _alarmVolumeMap[armingMode]);
+    }
 
 
-    /// <inheritdoc cref="SetAlarmVolumeForArmingModeAsync"/>
-    public Task SetAlarmVolumeForArmingModeAsync(ArmingModeValue armingMode, VolumeLevelValue volumeLevel, CancellationToken cancellationToken = default) =>
-        SetMiotPropertyAsync(3, _alarmVolumeMap[armingMode], _did!, volumeLevel, cancellationToken);
+    /// <summary>Sets the alarm volume in the given arming mode.</summary>
+    public Task SetAlarmVolumeForArmingModeAsync(ArmingModeValue armingMode, VolumeLevelValue volumeLevel, CancellationToken cancellationToken = default)
+    {
+        ValidateEnum(armingMode, nameof(armingMode));
+        return SetMiotPropertyAsync(3, _alarmVolumeMap[armingMode], _did!, volumeLevel, cancellationToken);
+    }
 
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

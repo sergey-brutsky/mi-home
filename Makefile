@@ -15,7 +15,7 @@ run:
 	dotnet run --project MiHomeConsole
 
 test:
-	dotnet test MiHomeUnitTests
+	dotnet test MiHomeUnitTests -c Release
 
 clean:
 	dotnet clean

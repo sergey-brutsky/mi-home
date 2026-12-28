@@ -106,24 +106,24 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     }
 
 
-    /// <inheritdoc cref="ChannelLeftPowerOnAsync"/>
+    /// <summary>Turns the left channel on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelLeftPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, true, cancellationToken);
 
-    /// <inheritdoc cref="ChannelLeftPowerOffAsync"/>
+    /// <summary>Turns the left channel off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelLeftPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Left, false, cancellationToken);
 
-    /// <inheritdoc cref="ChannelRightPowerOnAsync"/>
+    /// <summary>Turns the right channel on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelRightPowerOnAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, true, cancellationToken);
 
-    /// <inheritdoc cref="ChannelRightPowerOffAsync"/>
+    /// <summary>Turns the right channel off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ChannelRightPowerOffAsync(CancellationToken cancellationToken = default) => SetChannelAsync(Button.Right, false, cancellationToken);
 
 
-    /// <inheritdoc cref="SetWirelessModeAsync"/>
+    /// <summary>Sets whether the left or the right button works in wireless mode.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetWirelessModeAsync(Button button, bool wireless, CancellationToken cancellationToken = default)
     {
@@ -138,7 +138,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     }
 
 
-    /// <inheritdoc cref="SetLedAsync"/>
+    /// <summary>Enables or disables the LED of the switch.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetLedAsync(bool enabled, CancellationToken cancellationToken = default)
     {

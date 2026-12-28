@@ -320,7 +320,8 @@ public partial class XiaomiGateway2
         if (!ProtocolDeviceRegistry.IsSupported(DeviceProtocol.XiaomiGateway2, cmd.Model))
         {
             MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "unsupported_model");
-            _logger.LogWarning("Model '{Model}' is not supported, please contribute to support", cmd.Model);
+            _logger.Log(_unsupportedModels.LevelFor(cmd.Model ?? string.Empty),
+                "Model '{Model}' is not supported, please contribute to support", cmd.Model);
             return Task.CompletedTask;
         }
 
@@ -415,7 +416,7 @@ public partial class XiaomiGateway2
         var raiseAvailabilityEvent = false;
         lock (_gatewayAvailabilityLock)
         {
-            _lastGatewayMessageUtc = MessageReception.UtcNow;
+            _lastGatewayMessageUtc = MonotonicTime.FromWallClock(MessageReception.UtcNow);
             var state = Volatile.Read(ref _gatewayAvailabilityState);
             if (state < 0)
                 Interlocked.CompareExchange(ref _gatewayAvailabilityState, 1, -1);
@@ -453,7 +454,8 @@ public partial class XiaomiGateway2
                     Ip = value.GetString();
                     break;
                 default:
-                    _logger.LogWarning("Gateway property '{Property}' is not supported yet. Please contribute to support.", property.Name);
+                    _logger.Log(_unsupportedGatewayProperties.LevelFor(property.Name),
+                        "Gateway property '{Property}' is not supported yet. Please contribute to support.", property.Name);
                     break;
             }
         }

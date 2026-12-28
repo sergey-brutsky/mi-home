@@ -11,7 +11,15 @@ internal static class GatewayTimeRange
         if (parts.Length != 4) throw new FormatException("Expected hh:mm-hh:mm.");
         var result = (ushort.Parse(parts[0], CultureInfo.InvariantCulture), ushort.Parse(parts[1], CultureInfo.InvariantCulture),
             ushort.Parse(parts[2], CultureInfo.InvariantCulture), ushort.Parse(parts[3], CultureInfo.InvariantCulture));
-        Format(result.Item1, result.Item2, result.Item3, result.Item4);
+        try
+        {
+            Format(result.Item1, result.Item2, result.Item3, result.Item4);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw new FormatException("Hours must be 0-23 and minutes 0-59.", exception);
+        }
+
         return result;
     }
 

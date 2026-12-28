@@ -14,34 +14,34 @@ public sealed class MijiaSmartSocket2China : MiotGenericDevice
 
     public MijiaSmartSocket2China(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
-    /// <summary>Creates a device with the supplied connection settings, including its initial miIO.info request in 3.x. From 4.0, network requests are deferred until needed.</summary>
+    /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
     public MijiaSmartSocket2China(MiioDeviceOptions options) : this(ConnectionOptions.CreateMiio(options)) { }
 
     internal MijiaSmartSocket2China(IMiioTransport transport) : base("", transport)
     {}
 
 
-    /// <inheritdoc cref="GetPowerStateAsync"/>
+    /// <summary>Reads whether the socket is on.</summary>
     public async Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOnAsync"/>
+    /// <summary>Turns the socket on.</summary>
     public async Task TurnOnAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, true, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TurnOffAsync"/>
+    /// <summary>Turns the socket off.</summary>
     public async Task TurnOffAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyAsync(2, 1, false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="TogglePowerAsync"/>
+    /// <summary>Toggles the socket; the command is sent once and is not repeated on a lost answer.</summary>
     public async Task TogglePowerAsync(CancellationToken cancellationToken = default) => await SetMiotPropertyOnceAsync(4, 6, true, cancellationToken: cancellationToken).ConfigureAwait(false);
     
 
 
-    /// <inheritdoc cref="GetLedEnabledAsync"/>
+    /// <summary>Reads whether the LED of the socket is enabled.</summary>
     public async Task<bool> GetLedEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(3, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetLedEnabledAsync"/>
+    /// <summary>Enables or disables the LED of the socket.</summary>
     public async Task SetLedEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(3, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -52,27 +52,27 @@ public sealed class MijiaSmartSocket2China : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetTemperatureAsync"/>
+    /// <summary>Reads the temperature reported by the socket.</summary>
     public async Task<byte> GetTemperatureAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(2, 6, value => byte.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetElectricCurrentAsync"/>
+    /// <summary>Reads the electric current reported by the socket.</summary>
     public async Task<ushort> GetElectricCurrentAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(5, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetVoltageAsync"/>
+    /// <summary>Reads the voltage reported by the socket.</summary>
     public async Task<ushort> GetVoltageAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(5, 3, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
 
-    /// <inheritdoc cref="GetElectricPowerAsync"/>
+    /// <summary>Reads the electric power reported by the socket.</summary>
     public async Task<float> GetElectricPowerAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(5, 6, value => uint.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false)/100.0f;
 
 
 
-    /// <inheritdoc cref="GetOverPowerEnabledAsync"/>
+    /// <summary>Reads whether the over-power protection is enabled.</summary>
     public async Task<bool> GetOverPowerEnabledAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(7, 1, bool.Parse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetOverPowerEnabledAsync"/>
+    /// <summary>Enables or disables the over-power protection.</summary>
     public async Task SetOverPowerEnabledAsync(bool value, CancellationToken cancellationToken = default)
     {
         await SetMiotPropertyAsync(7, 1, value, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -80,10 +80,10 @@ public sealed class MijiaSmartSocket2China : MiotGenericDevice
 
 
 
-    /// <inheritdoc cref="GetOverPowerThresholdAsync"/>
+    /// <summary>Reads the over-power protection threshold.</summary>
     public async Task<ushort> GetOverPowerThresholdAsync(CancellationToken cancellationToken = default) => await ReadMiotValueAsync(7, 2, value => ushort.Parse(value, System.Globalization.CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc cref="SetOverPowerThresholdAsync"/>
+    /// <summary>Sets the over-power protection threshold, 0–65525.</summary>
     public async Task SetOverPowerThresholdAsync(ushort value, CancellationToken cancellationToken = default)
     {
         if (value > 65525) throw new ArgumentOutOfRangeException(nameof(value), value, "Over power threshold should be in range 0 - 65525");

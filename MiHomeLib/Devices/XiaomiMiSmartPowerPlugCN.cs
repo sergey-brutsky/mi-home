@@ -177,7 +177,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     }
 
 
-    /// <inheritdoc cref="PowerOnAsync"/>
+    /// <summary>Turns the plug on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task PowerOnAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.On, cancellationToken);
 
@@ -192,17 +192,17 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
 
 
 
-    /// <inheritdoc cref="PowerOffAsync"/>
+    /// <summary>Turns the plug off.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task PowerOffAsync(CancellationToken cancellationToken = default) => SetStateAsync(PlugState.Off, cancellationToken);
 
 
-    /// <inheritdoc cref="ToggleStateAsync"/>
+    /// <summary>Switches the plug to the opposite of its last reported state; a plug that is not reported on is turned on.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public Task ToggleStateAsync(CancellationToken cancellationToken = default) => SetStateAsync(State == PlugState.On ? PlugState.Off : PlugState.On, cancellationToken);
 
 
-    /// <inheritdoc cref="SetPowerMemoryStateAsync"/>
+    /// <summary>Sets which state the plug restores after a power failure.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetPowerMemoryStateAsync(PowerMemoryState state, CancellationToken cancellationToken = default)
     {
@@ -210,7 +210,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     }
 
 
-    /// <inheritdoc cref="SetChargeProtectionAsync"/>
+    /// <summary>Sets the charge protection of the plug.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetChargeProtectionAsync(ChargeProtect state, CancellationToken cancellationToken = default)
     {
@@ -218,7 +218,7 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
     }
 
 
-    /// <inheritdoc cref="SetLedStateAsync"/>
+    /// <summary>Sets the LED state of the plug.</summary>
     /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
     public async Task SetLedStateAsync(LedState state, CancellationToken cancellationToken = default)
     {

@@ -22,7 +22,7 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore -s https://api.nuget.org/v3/index.json
     - name: Test
-      run: dotnet test --no-restore MiHomeUnitTests
+      run: dotnet test --no-restore -c Release MiHomeUnitTests
     - name: Pack
       run: dotnet pack MiHomeLib --no-restore -c Release -o artifacts -p:UseReadmeAsPackageDescription=true
     - name: Push MiHomeLib ${{ steps.version.outputs.value }}

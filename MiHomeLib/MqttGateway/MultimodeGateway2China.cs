@@ -18,7 +18,7 @@ public sealed class MultimodeGateway2China : MultimodeGateway2Base
     /// <summary>Creates a gateway with default connection settings.</summary>
     public MultimodeGateway2China(string ip, string token, string did) : base(ip, token, did, 1883, "~ # ", null, null, null) { }
 
-    /// <summary>Creates a gateway and connects to miIO and MQTT in 3.x. From 4.0, connection is deferred until needed.</summary>
+    /// <summary>Creates a gateway with the supplied settings. The constructor makes no network requests; the connection is opened by ConnectAsync or by the first call that needs it.</summary>
     public MultimodeGateway2China(MqttGatewayOptions options) : base(options, "~ # ") { }
 
 
