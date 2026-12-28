@@ -17,9 +17,9 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.value }}
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Setup dotnet core
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
     - name: Read package version
@@ -56,8 +56,8 @@ jobs:
           framework: net10.0
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v5
-    - uses: actions/setup-dotnet@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
         dotnet-version: 8.0.x
@@ -79,8 +79,8 @@ jobs:
     name: 'Publish to nuget.org'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
-    - uses: actions/setup-dotnet@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
     - uses: actions/download-artifact@v8
