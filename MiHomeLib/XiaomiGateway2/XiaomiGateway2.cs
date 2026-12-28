@@ -111,6 +111,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     internal TimeSpan ForeignAckGracePeriod { get; set; } = TimeSpan.FromSeconds(1);
     internal Func<Task>? OnDiscoveryWaitExpiredAsync { get; set; }
     internal TimeSpan DiscoveryTimeout { get; set; } = TimeSpan.FromSeconds(10);
+    internal TimeSpan DiscoveryRepeatInterval { get; set; } = TimeSpan.FromSeconds(2);
     private readonly IGateway2Transport _messageTransport;
     private readonly GatewayDeviceHost _host;
     private readonly GatewayDevices _devices;
@@ -119,6 +120,9 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     private int _gatewayAvailabilityState = -1;
     private readonly FirstOccurrences _unsupportedModels = new();
     private readonly FirstOccurrences _unsupportedGatewayProperties = new();
+    private readonly FirstOccurrences _unknownCommands = new();
+    private IPAddress? _gatewaySource;
+    private HashSet<string>? _gatewayDeviceSids;
 
     internal TimeSpan ReadDeviceInterval { get; set; } = TimeSpan.FromMilliseconds(25);
     internal TimeSpan ReadAnswerTimeout { get; set; } = TimeSpan.FromSeconds(1);

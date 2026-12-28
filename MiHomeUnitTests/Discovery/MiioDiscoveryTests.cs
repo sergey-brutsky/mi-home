@@ -45,6 +45,28 @@ public class MiioDiscoveryTests
     }
 
     [Fact]
+    public async Task Device_Id_Lookup_Repeats_A_Lost_Hello()
+    {
+        using var device = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var port = ((IPEndPoint)device.Client.LocalEndPoint).Port;
+        var lookup = MiioDevice.GetDeviceIdByIpAsync("127.0.0.1", port, TimeSpan.FromSeconds(3), cancellation.Token);
+        try
+        {
+            var first = await device.ReceiveAsync(cancellation.Token);
+            var second = await device.ReceiveAsync(cancellation.Token);
+            second.Buffer.Should().Equal(first.Buffer);
+            await device.SendAsync("21310020000000000404a850002e58735d3a2f018c90097a850558c35c953b77".ToByteArray(), second.RemoteEndPoint);
+            (await lookup).Should().Be("67414096");
+        }
+        finally
+        {
+            await cancellation.CancelAsync();
+            await Record.ExceptionAsync(() => lookup);
+        }
+    }
+
+    [Fact]
     public async Task Device_Id_Lookup_Of_Silent_Device_Reports_An_Invalid_Operation()
     {
         using var silent = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

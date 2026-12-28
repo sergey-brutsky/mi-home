@@ -29,6 +29,28 @@ namespace MiHomeUnitTests.Gateways.Mqtt;
 
 public class MqttGatewayDiscoveryTests : MqttGatewayTestBase
 {
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 5)]
+    public async Task Initial_Reads_Stop_After_Three_Timeouts_In_A_Row(bool thirdAnswers, int expectedRequests)
+    {
+        SetupZigBeeDevices(Enumerable.Range(1, 5)
+            .Select(i => ($"switch-{i}", XiaomiSmartWirelessSwitch.LUMI_MQTT_MODEL, new[] { 3000, 90, 120, 25 }))
+            .ToList());
+        var requests = 0;
+        _miioTransport.Setup(transport => transport.SendMessageAsync(It.Is<string>(request => request.Contains("get_device_prop"))))
+            .Returns(() => ++requests == 3 && thirdAnswers
+                ? Task.FromResult("""{"code":0,"result":[3000,90,120,25]}""")
+                : Task.FromException<string>(new TimeoutException("miIO is silent")));
+
+        await Gateway.DiscoverDevicesAsync();
+
+        requests.Should().Be(expectedRequests);
+        Gateway.GetDevices().Should().HaveCount(5);
+        _loggerFactory.Entries.Count(entry => entry.Level == LogLevel.Warning &&
+            entry.Message.Contains("property requests in a row")).Should().Be(thirdAnswers ? 0 : 1);
+    }
+
     [Fact]
     public async Task Retry_Awaits_The_Original_Subscriber_And_Replays_Pending_Clicks()
     {

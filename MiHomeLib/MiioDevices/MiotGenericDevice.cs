@@ -19,6 +19,7 @@ public abstract class MiotGenericDevice : MiioDevice
 {
     private protected readonly string? _did;
     private MiioDeviceInfo? _info;
+    private readonly FirstOccurrences _undefinedValues = new();
 
     /// <summary>Logger that logs under the concrete device type.</summary>
     protected ILogger Logger { get; }
@@ -133,7 +134,8 @@ public abstract class MiotGenericDevice : MiioDevice
     private protected T WarnIfUndefined<T>(T value, int siid, int piid) where T : struct, Enum
     {
         if (!Enum.IsDefined(typeof(T), value))
-            Logger.LogWarning("The device reported value {Value} for MI-spec property {Siid}/{Piid}; {Type} does not define it.",
+            Logger.Log(_undefinedValues.LevelFor($"{siid}/{piid}={value}"),
+                "The device reported value {Value} for MI-spec property {Siid}/{Piid}; {Type} does not define it.",
                 value, siid, piid, typeof(T).Name);
         return value;
     }

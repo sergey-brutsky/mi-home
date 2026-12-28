@@ -144,7 +144,7 @@ public abstract class MiioDevice : IDisposable
         if (!System.Net.IPAddress.TryParse(ip, out var address))
             throw new ArgumentException($"'{ip}' is not a valid IP address.", nameof(ip));
         var devices = await MiioTransport.SendDiscoverMessageAsync(
-            new System.Net.IPEndPoint(address, port), timeout, cancellationToken, address).ConfigureAwait(false);
+            new System.Net.IPEndPoint(address, port), timeout, cancellationToken, address, TimeSpan.FromSeconds(1)).ConfigureAwait(false);
         return GetDeviceIdByIp(address.ToString(), devices);
     }
 

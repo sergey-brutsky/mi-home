@@ -19,6 +19,21 @@ public sealed class Gateway2RepeatedWarningsTests : Gateway2TestBase
         _loggerFactory.Entries.Where(x => x.Message.Contains(text)).Select(x => x.Level).ToArray();
 
     [Fact]
+    public async Task Unknown_Command_Is_Warned_Once_And_Own_Requests_Are_Not_Reported()
+    {
+        await DiscoverGatewayAsync();
+
+        RaiseMessage("""{"cmd":"read","sid":"test"}""");
+        RaiseMessage("""{"cmd":"iam","sid":"test"}""");
+        RaiseMessage("""{"cmd":"iam","sid":"test"}""");
+        RaiseGatewayMessage("report", _gatewaySid, """{"rgb":1}""");
+        await WaitForMessageAsync(() => _gateway.Rgb == 1);
+
+        Levels("Command 'read'").Should().BeEmpty();
+        Levels("Command 'iam'").Should().Equal(LogLevel.Warning, LogLevel.Debug);
+    }
+
+    [Fact]
     public async Task Repeated_Report_Of_An_Unsupported_Model_Is_Warned_Once()
     {
         await DiscoverGatewayAsync();

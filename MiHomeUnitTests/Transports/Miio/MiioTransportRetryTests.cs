@@ -166,12 +166,15 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
         {
             await _beforeReply(received).WaitAsync(_stop.Token);
             foreach (var answerId in _answer(attempt, id))
-            {
-                var response = new JsonObject { ["id"] = answerId, ["result"] = new JsonArray("ok") }.ToJsonString();
-                var bytes = new MiioPacket(_helloResponse).BuildMessage(response, TOKEN).ToByteArray();
-                await _device.SendAsync(bytes, bytes.Length, received.RemoteEndPoint);
-            }
+                await ReplyWithIdAsync(received.RemoteEndPoint, answerId);
         }
+    }
+
+    private async Task ReplyWithIdAsync(IPEndPoint destination, int id)
+    {
+        var response = new JsonObject { ["id"] = id, ["result"] = new JsonArray("ok") }.ToJsonString();
+        var bytes = new MiioPacket(_helloResponse).BuildMessage(response, TOKEN).ToByteArray();
+        await _device.SendAsync(bytes, bytes.Length, destination);
     }
 
     [Fact]
@@ -291,27 +294,54 @@ public sealed class MiioTransportRetryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Next_Request_After_Reboot_Timeout_Refreshes_Hello_And_Device_Clock()
+    public async Task Repeated_Attempt_After_Reboot_Refreshes_Hello_And_Device_Clock()
     {
         await _transport.SendMessageAsync("{\"id\":10,\"method\":\"get_prop\",\"params\":[]}");
         var acceptsCommands = false;
         _helloResponse = "21310020000000000404a850000000015d3a2f018c90097a850558c35c953b77";
         _onHello = () => acceptsCommands = true;
         _answer = (_, id) => acceptsCommands ? [id] : [];
-        _transport.ResponseTimeout = TimeSpan.FromMilliseconds(250);
-        _transport.AttemptTimeout = TimeSpan.FromMilliseconds(50);
-        Func<Task> failed = () => _transport.SendMessageAsync("{\"id\":20,\"method\":\"get_prop\",\"params\":[]}");
-        await failed.Should().ThrowAsync<TimeoutException>();
-        _hellos.Should().Be(1, "hello is refreshed on the next request, not by replaying the failed operation");
+        var response = await _transport.SendMessageAsync("{\"id\":20,\"method\":\"get_prop\",\"params\":[]}");
 
-        var response = await _transport.SendMessageAsync("{\"id\":30,\"method\":\"get_prop\",\"params\":[]}");
-
-        JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(30);
+        JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(_requestIds.Last());
+        _requestIds.Should().HaveCount(3);
         _hellos.Should().Be(2);
         _stamps.Last().Should().BeInRange(1u, 3u);
         await _transport.SendMessageAsync("{\"id\":40,\"method\":\"get_prop\",\"params\":[]}");
         _stamps.Last().Should().BeInRange(1u, 3u);
         _hellos.Should().Be(2, "a successful refresh is reused by subsequent requests");
+    }
+
+    [Fact]
+    public async Task Unanswered_Hello_Refresh_Does_Not_Stop_The_Repeated_Attempt()
+    {
+        await _transport.SendMessageAsync("""{"id":10,"method":"get_prop","params":[]}""");
+        _transport.HelloRefreshTimeout = TimeSpan.FromMilliseconds(50);
+        _beforeReply = received => received.Buffer.Length == 32 ? Task.Delay(100) : Task.CompletedTask;
+        _answer = (attempt, id) => attempt == 2 ? [] : [id];
+
+        var response = await _transport.SendMessageAsync("""{"id":20,"method":"get_prop","params":[]}""");
+
+        JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(_requestIds.Last());
+        _requestIds.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Late_Answer_During_Hello_Refresh_Is_Accepted()
+    {
+        await _transport.SendMessageAsync("""{"id":10,"method":"get_prop","params":[]}""");
+        _beforeReply = async received =>
+        {
+            if (received.Buffer.Length != 32) return;
+            await ReplyWithIdAsync(received.RemoteEndPoint, 20);
+            await Task.Delay(100);
+        };
+        _answer = (_, _) => [];
+
+        var response = await _transport.SendMessageAsync("""{"id":20,"method":"get_prop","params":[]}""");
+
+        JsonNode.Parse(response)["id"].GetValue<int>().Should().Be(20);
+        _requestIds.Should().Equal(10, 20);
     }
 
     [Fact]

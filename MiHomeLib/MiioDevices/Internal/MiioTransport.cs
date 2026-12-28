@@ -81,6 +81,9 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     /// </summary>
     internal TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>Maximum wait for a fresh hello before a retry. The previous hello is reused if the device does not reply.</summary>
+    internal TimeSpan HelloRefreshTimeout { get; set; } = TimeSpan.FromMilliseconds(500);
+
     internal Func<DateTime> GetUtcNow { get; set; } = () => MonotonicTime.UtcNow;
     internal Func<TimeSpan, CancellationToken, Task> WaitForReceiveTimeoutAsync { get; set; } = Task.Delay;
 
@@ -102,7 +105,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
 
     internal static async Task<List<(string ip, string type, string serial, string token)>> SendDiscoverMessageAsync(
         IPEndPoint destination, TimeSpan receiveTimeout, CancellationToken cancellationToken = default,
-        IPAddress? stopAfterReplyFrom = null)
+        IPAddress? stopAfterReplyFrom = null, TimeSpan? repeatInterval = null)
     {
         if (receiveTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(receiveTimeout));
         cancellationToken.ThrowIfCancellationRequested();
@@ -112,6 +115,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         await socket.SendAsync(hello, hello.Length, destination).ConfigureAwait(false);
         using var timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var deadline = Task.Delay(receiveTimeout, timeoutCancellation.Token);
+        var repeat = repeatInterval is { } first ? Task.Delay(first, timeoutCancellation.Token) : null;
         var devices = new List<(string ip, string type, string serial, string token)>();
         var seen = new HashSet<(string, string, string, string)>();
         Task<UdpReceiveResult>? pendingReceive = null;
@@ -120,8 +124,18 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                pendingReceive = socket.ReceiveAsync();
-                if (await Task.WhenAny(pendingReceive, deadline).ConfigureAwait(false) != pendingReceive)
+                pendingReceive ??= socket.ReceiveAsync();
+                var completed = await (repeat is null
+                    ? Task.WhenAny(pendingReceive, deadline)
+                    : Task.WhenAny(pendingReceive, deadline, repeat)).ConfigureAwait(false);
+                if (completed == repeat && !timeoutCancellation.IsCancellationRequested)
+                {
+                    // The hello or its answer may have been lost. Keep the receive pending.
+                    await socket.SendAsync(hello, hello.Length, destination).ConfigureAwait(false);
+                    repeat = Task.Delay(repeatInterval!.Value, timeoutCancellation.Token);
+                    continue;
+                }
+                if (completed != pendingReceive)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     // Closing the socket releases the outstanding receive on every target framework.
@@ -246,9 +260,42 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             // if no valid response arrives, so a single corrupted datagram does not fail the request.
             Exception? invalidResponse = null;
 
+            string? ReadResponse(byte[] received)
+            {
+                if (received.Length <= HELLO_LENGTH) return null; // a late answer to the hello
+
+                MiioPacket packet;
+                try { packet = new MiioPacket(received); }
+                catch (InvalidDataException) { return null; } // not a miio packet: wrong magic or length
+
+                string response;
+                try { response = packet.GetResponseData(_cipher); }
+                catch (Exception exception) when (exception is InvalidDataException or CryptographicException)
+                {
+                    invalidResponse = exception;
+                    return null;
+                }
+                if (!TryReadResponseId(response, out var responseId)) return null;
+                // A numbered request requires an actual matching id, including ids of its earlier attempts.
+                // Raw requests deliberately sent without an id retain compatibility with unnumbered object responses.
+                if (requestId.HasValue && (!responseId.HasValue || !sentIds.Contains(responseId.Value))) return null;
+                RememberDeviceStamp(packet.Stamp);
+                return response;
+            }
+
             while (GetUtcNow() < deadline && (!attemptLimit.HasValue || attempts < attemptLimit.Value))
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (attempts > 0)
+                {
+                    if (await RefreshHelloAsync(deadline, ReadResponse, cancellationToken).ConfigureAwait(false) is { } late)
+                    {
+                        outcome = "success";
+                        return late;
+                    }
+                    if (GetUtcNow() >= deadline) break;
+                }
+
                 var text = msg;
                 if (requestId is not null)
                 {
@@ -273,24 +320,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                 var attemptEnd = repeat ? Min(GetUtcNow() + AttemptTimeout, deadline) : deadline;
                 while (await ReceiveUntilAsync(attemptEnd, cancellationToken).ConfigureAwait(false) is { } received)
                 {
-                    if (received.Length <= HELLO_LENGTH) continue; // a late answer to the hello
-
-                    MiioPacket packet;
-                    try { packet = new MiioPacket(received); }
-                    catch (InvalidDataException) { continue; } // not a miio packet: wrong magic or length
-
-                    string response;
-                    try { response = packet.GetResponseData(_cipher); }
-                    catch (Exception exception) when (exception is InvalidDataException or CryptographicException)
-                    {
-                        invalidResponse = exception;
-                        continue;
-                    }
-                    if (!TryReadResponseId(response, out var responseId)) continue;
-                    // A numbered request requires an actual matching id, including ids of its earlier attempts.
-                    // Raw requests deliberately sent without an id retain compatibility with unnumbered object responses.
-                    if (requestId.HasValue && (!responseId.HasValue || !sentIds.Contains(responseId.Value))) continue;
-                    RememberDeviceStamp(packet.Stamp);
+                    if (ReadResponse(received) is not { } response) continue;
                     outcome = "success";
                     return response;
                 }
@@ -312,6 +342,31 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         {
             MiHomeMetrics.RecordMiioRequestDuration(stopwatch.Elapsed.TotalMilliseconds, method, outcome);
         }
+    }
+
+    // A reply to an earlier attempt can arrive while waiting for the new hello.
+    private async Task<string?> RefreshHelloAsync(DateTime deadline, Func<byte[], string?> readResponse,
+        CancellationToken cancellationToken)
+    {
+        var bytes = HELLO_REQUEST.ToByteArray();
+        await _udpClient.SendAsync(bytes, bytes.Length, _endpoint).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var refreshEnd = Min(GetUtcNow() + Min(HelloRefreshTimeout, AttemptTimeout), deadline);
+        while (await ReceiveUntilAsync(refreshEnd, cancellationToken).ConfigureAwait(false) is { } received)
+        {
+            if (received.Length != HELLO_LENGTH)
+            {
+                if (readResponse(received) is { } response) return response;
+                continue;
+            }
+
+            try { initialPacket = new MiioPacket(received); }
+            catch (InvalidDataException) { continue; }
+            RememberDeviceStamp(initialPacket.Stamp);
+            return null;
+        }
+        return null;
     }
 
     private void RememberDeviceStamp(uint stamp)
@@ -349,6 +404,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
     }
 
     private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+    private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
     /// <summary>
     /// Returns the next datagram, or null if none arrives until the given time

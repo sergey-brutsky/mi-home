@@ -166,6 +166,10 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     private protected virtual void OnMessageParsed() { }
 
     private readonly FirstOccurrences _unsupportedProperties = new();
+    private readonly FirstOccurrences _unsupportedValues = new();
+
+    /// <summary>Warning for the first unknown action or click code, Debug for repeats.</summary>
+    private protected LogLevel LevelForUnsupportedValue(string key) => _unsupportedValues.LevelFor(key);
 
     private void LogUnsupportedProperty(string property) =>
         _logger.Log(_unsupportedProperties.LevelFor(property),

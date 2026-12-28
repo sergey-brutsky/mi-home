@@ -109,7 +109,11 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
             };
 
             if (status == CubeStatus.Undefined)
-                _logger.LogWarning("Cube action '{Action}' is not supported yet. Please contribute to support.", value.GetRawText());
+            {
+                var rawAction = value.GetRawText();
+                _logger.Log(LevelForUnsupportedValue(rawAction),
+                    "Cube action '{Action}' is not supported yet. Please contribute to support.", rawAction);
+            }
 
             UpdateStatus(status);
         });
@@ -126,7 +130,8 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
                 return;
             }
 
-            _logger.LogWarning("Cube action code '{Code}' is not supported yet. Please contribute to support.", code);
+            _logger.Log(LevelForUnsupportedValue(code.ToString(CultureInfo.InvariantCulture)),
+                "Cube action code '{Code}' is not supported yet. Please contribute to support.", code);
             _reportedAction = CubeStatus.Undefined;
         });
         map.LumiMqtt("0.3.85", value => _reportedAngle = (value.ReadDouble() * 0.001).ToFiniteSingle());
