@@ -68,7 +68,7 @@ jobs:
       if: matrix.os == 'ubuntu-latest' && success()
       run: echo "${{ env.PASSED }}/${{ env.TOTAL }} tests passed"
     - name: Create the tests badge
-      if: matrix.os == 'ubuntu-latest' && success()
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.os == 'ubuntu-latest' && success()
       uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
@@ -78,7 +78,7 @@ jobs:
         message: ${{ env.PASSED }} passed ${{ env.FAILED }} failed
         color: green
     - name: Create code cov badge
-      if: matrix.os == 'ubuntu-latest' && success()
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.os == 'ubuntu-latest' && success()
       uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
