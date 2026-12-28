@@ -20,9 +20,9 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Setup dotnet core
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
     - name: Restore dependencies
@@ -68,7 +68,7 @@ jobs:
       if: matrix.os == 'ubuntu-latest' && success()
       run: echo "${{ env.PASSED }}/${{ env.TOTAL }} tests passed"
     - name: Create the tests badge
-      if: matrix.os == 'ubuntu-latest' && success()
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.os == 'ubuntu-latest' && success()
       uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
@@ -78,7 +78,7 @@ jobs:
         message: ${{ env.PASSED }} passed ${{ env.FAILED }} failed
         color: green
     - name: Create code cov badge
-      if: matrix.os == 'ubuntu-latest' && success()
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.os == 'ubuntu-latest' && success()
       uses: schneegans/dynamic-badges-action@v1.9.0
       with:
         auth: ${{ secrets.GIST_SECRET }}
@@ -96,8 +96,8 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v5
-    - uses: actions/setup-dotnet@v5
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
       with:
         global-json-file: global.json
     - name: Restore trimmed consumer
