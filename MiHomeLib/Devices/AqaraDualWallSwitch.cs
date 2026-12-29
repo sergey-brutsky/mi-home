@@ -210,7 +210,8 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
         var code = value.ReadInt32();
         if (!Enum.IsDefined(typeof(ClickArg), code))
         {
-            _logger.LogWarning("Click code '{Code}' of button {Button} is not supported yet. Please contribute to support.", code, button);
+            _logger.Log(LevelForUnsupportedValue($"{button}:{code}"),
+                "Click code '{Code}' of button {Button} is not supported yet. Please contribute to support.", code, button);
             return;
         }
 

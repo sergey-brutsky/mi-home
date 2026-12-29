@@ -42,7 +42,7 @@ public abstract class AqaraOppleWirelessSwitch : LumiBatteryDeviceBase
         if (Enum.IsDefined(typeof(ClickArg), value))
             RaiseEvent(eventName, handler, (ClickArg)value); // device-event: event name supplied by caller
         else
-            _logger.LogWarning("Click code '{Code}' is not supported yet.", value);
+            _logger.Log(LevelForUnsupportedValue($"{eventName}:{value}"), "Click code '{Code}' is not supported yet.", value);
     }
 
 

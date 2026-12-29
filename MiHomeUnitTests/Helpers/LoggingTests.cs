@@ -42,6 +42,38 @@ public class LoggingTests : MqttDeviceTestBase
             "{\"cmd\":\"report\",\"did\":\"unknown-did\",\"time\":1,\"params\":[]}");
 
     [Fact]
+    public async Task Repeated_Unknown_Command_And_Topic_Are_Warned_Once()
+    {
+        using var gateway = CreateGateway(_loggerFactory);
+        await gateway.DiscoverDevicesAsync();
+
+        for (var i = 0; i < 2; i++)
+        {
+            _mqttTransport.Raise(x => x.OnMessageReceived += null, "zigbee/send", """{"cmd":"unknown-command"}""");
+            _mqttTransport.Raise(x => x.OnMessageReceived += null, "unknown/topic", "{}");
+        }
+
+        _loggerFactory.Entries.Where(x => x.Message.Contains("Command/Method 'unknown-command'"))
+            .Select(x => x.Level).Should().Equal(LogLevel.Warning, LogLevel.Debug);
+        _loggerFactory.Entries.Where(x => x.Message.Contains("Topic 'unknown/topic'"))
+            .Select(x => x.Level).Should().Equal(LogLevel.Warning, LogLevel.Debug);
+    }
+
+    [Fact]
+    public void Repeated_Unknown_Click_Code_Is_Warned_Once()
+    {
+        using var cube = new MiHomeLib.Devices.AqaraCubeSensor("cube", 0, _loggerFactory);
+        cube.InitializeProtocol(MiHomeLib.Protocols.DeviceProtocol.LumiMqtt);
+        const string report = """[{"res_name":"13.1.85","value":9999}]""";
+
+        cube.ParseData(report);
+        cube.ParseData(report);
+
+        _loggerFactory.Entries.Where(x => x.Message.Contains("Cube action code '9999'"))
+            .Select(x => x.Level).Should().Equal(LogLevel.Warning, LogLevel.Debug);
+    }
+
+    [Fact]
     public async Task Gateway_Factory_Is_Used_By_Gateway_Processors_And_Devices()
     {
         using var gw = CreateGateway(_loggerFactory);

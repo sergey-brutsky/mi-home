@@ -31,6 +31,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private protected IDevicesDiscoverer _devicesDiscoverer;
     private readonly IMqttTransport _mqttTransport;
     private readonly Dictionary<string, IActionProcessor> _supportedActionProcessors;
+    private readonly FirstOccurrences _unsupportedTopics = new();
+    private readonly FirstOccurrences _unknownActions = new();
     private readonly GatewayDeviceHost _host;
     private readonly GatewayDevices _devices;
     private bool _subscribed;
@@ -44,6 +46,9 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     internal int MaxInitializationMessages { get => _buffer.MaxMessages; set => _buffer.MaxMessages = value; }
     internal int MaxInitializationBytes { get => _buffer.MaxBytes; set => _buffer.MaxBytes = value; }
     private readonly SemaphoreSlim _discoveryLock = new(1, 1);
+    // The gateway answers these requests. Consecutive timeouts suggest that its miIO port is unreachable.
+    private const int MAX_INITIAL_READ_TIMEOUTS = 3;
+    private int _initialReadTimeouts;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
     private CancellationTokenSource? _discoveryCancellation;
@@ -226,7 +231,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
                 break;
             default:
                 MiHomeMetrics.RecordMessageDropped("Mqtt", "unsupported_topic");
-                Logger.LogWarning("Topic '{Topic}' is not supported. Please contribute to support.", topic);
+                Logger.Log(_unsupportedTopics.LevelFor(topic), "Topic '{Topic}' is not supported. Please contribute to support.", topic);
                 return;
         }
 
@@ -239,7 +244,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             {
                 if (action is "write_ack" or "write_rsp") return;
                 MiHomeMetrics.RecordMessageDropped("Mqtt", "malformed");
-                Logger.LogWarning("Command/Method '{Action}' is unknown. Please contribute to support.", action);
+                Logger.Log(_unknownActions.LevelFor(action), "Command/Method '{Action}' is unknown. Please contribute to support.", action);
                 return;
             }
 
@@ -272,6 +277,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
     private protected virtual async Task DiscoverZigbeeDevices()
     {
+        _initialReadTimeouts = 0;
         var cancellationToken = GetDiscoveryToken();
         var zigbeeDeviceList = await _devicesDiscoverer.DiscoverZigBeeDevicesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -431,15 +437,22 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     // null when the gateway did not answer
     private async Task<JsonNode?> SendPropertyRequestAsync(string did, object[] parameters, CancellationToken cancellationToken)
     {
+        if (_initialReadTimeouts >= MAX_INITIAL_READ_TIMEOUTS) return null;
         try
         {
-            return JsonNode.Parse(await RequestArrayAsync("get_device_prop", cancellationToken, parameters).ConfigureAwait(false));
+            var response = await RequestArrayAsync("get_device_prop", cancellationToken, parameters).ConfigureAwait(false);
+            _initialReadTimeouts = 0;
+            return JsonNode.Parse(response);
         }
         catch (TimeoutException e)
         {
+            _initialReadTimeouts++;
             Logger.LogWarning(
                 "Gateway did not answer the request for the initial properties of device '{Did}', the device is added without them " +
                 "and gets its values with its next report. {Reason}", did, e.Message);
+            if (_initialReadTimeouts == MAX_INITIAL_READ_TIMEOUTS)
+                Logger.LogWarning("Gateway '{Ip}' did not answer {Count} property requests in a row; the remaining devices are added without " +
+                    "initial values and get them with their next reports", _miioTransport.Ip, MAX_INITIAL_READ_TIMEOUTS);
             return null;
         }
     }

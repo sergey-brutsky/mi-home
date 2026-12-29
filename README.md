@@ -434,7 +434,7 @@ listener.Start();
 | `mihome.mqtt.connection.lost` | `{event}` | — |
 | `mihome.mqtt.connection.restored` | `{event}` | — |
 | `mihome.messages.received` | `{message}` | `gateway` (`XiaomiGateway2`, `Mqtt`) |
-| `mihome.messages.dropped` | `{message}` | `gateway`, `reason` (`buffer_full`, `malformed`, `unsupported_model`, `unknown_device`, `unsupported_topic`) |
+| `mihome.messages.dropped` | `{message}` | `gateway`, `reason` (`buffer_full`, `foreign_gateway`, `invalid_discovery_row`, `malformed`, `receive_error`, `unconfirmed_device_buffer`, `unknown_device`, `unsupported_model`, `unsupported_topic`) |
 | `mihome.devices.availability.changed` | `{change}` | `available` |
 
 ## <a name="documentation">Documentation</a>

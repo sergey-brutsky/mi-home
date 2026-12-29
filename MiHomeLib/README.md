@@ -1,10 +1,10 @@
-## 4.1.4
+## 4.1.6
 
-- MQTT gateways: an invalid entry in the Zigbee device list is skipped with a warning, and a device list torn by a concurrent write is downloaded again.
-- Reading gateway files over telnet reports a clear error when the gateway does not return base64, and is limited in size (16 million characters) and total time (60 seconds).
-- `GetInfoAsync`: fields the device does not report are empty strings or 0 instead of an error.
-- Behavior change: calls after `Dispose` of a gateway or miIO device, and calls interrupted by `Dispose`, throw `ObjectDisposedException` instead of `OperationCanceledException`. Cancellation by the caller's token still throws `OperationCanceledException`.
-- The Gateway 2 warning about a gateway with another sid names the expected sid.
+- Gateway 2 filters reports and write errors from other gateways on the same multicast network. Use one instance per gateway and set `Gateway2Options.GatewaySid` to select a specific gateway when several share the network. The discovery fallback for an answer from a different address remains available when no SID is configured.
+- Gateway 2 discovery and `GetDeviceIdByIpAsync` retry lost UDP requests within their original timeouts.
+- miIO refreshes the handshake before retrying a repeatable request and accepts late replies. A command that cannot be repeated can still time out after the device restarts.
+- MQTT discovery skips the remaining initial Zigbee property reads after three consecutive miIO timeouts. Devices are still discovered and update from reports.
+- Repeated warnings for unknown commands, topics, action codes and enum values move to Debug. Multicast echoes of Gateway 2 requests no longer count as malformed messages.
 
 Supported targets: .NET Standard 2.0, .NET Framework 4.6.1 and 4.6.2, and .NET 10.
 

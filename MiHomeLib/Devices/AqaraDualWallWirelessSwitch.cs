@@ -104,7 +104,8 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
     {
         if (!Enum.IsDefined(typeof(ClickArg), code))
         {
-            _logger.LogWarning("Click code '{Code}' of button {Button} is not supported yet. Please contribute to support.", code, button);
+            _logger.Log(LevelForUnsupportedValue($"{button}:{code}"),
+                "Click code '{Code}' of button {Button} is not supported yet. Please contribute to support.", code, button);
             return;
         }
 
@@ -127,7 +128,8 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
 
         if (click is null)
         {
-            _logger.LogWarning("Action '{Action}' of button {Button} is not supported yet. Please contribute to support.", action, button);
+            _logger.Log(LevelForUnsupportedValue($"{button}:{action}"),
+                "Action '{Action}' of button {Button} is not supported yet. Please contribute to support.", action, button);
             return;
         }
 

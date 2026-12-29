@@ -104,6 +104,19 @@ public class MqttGatewayUnexpectedValueTests : MqttDeviceTestBase
     }
 
     [Fact]
+    public async Task Repeated_Undefined_Value_Is_Warned_Once()
+    {
+        SetupGetProperties((3, 1, GW_DID, 7));
+        using var gateway = CreateMultimodeGateway();
+
+        (await gateway.GetArmingModeAsync()).Should().Be((MultimodeGateway.ArmingModeValue)7);
+        (await gateway.GetArmingModeAsync()).Should().Be((MultimodeGateway.ArmingModeValue)7);
+
+        _loggerFactory.Entries.Where(entry => entry.Message.Contains("ArmingModeValue"))
+            .Select(entry => entry.Level).Should().Equal(LogLevel.Warning, LogLevel.Debug);
+    }
+
+    [Fact]
     public async Task Undefined_Arming_Mode_Argument_Throws_Before_Request()
     {
         SetupGetProperties((3, 9, GW_DID, 0));

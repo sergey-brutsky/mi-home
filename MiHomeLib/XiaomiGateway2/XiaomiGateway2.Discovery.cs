@@ -52,7 +52,7 @@ public partial class XiaomiGateway2
             _messageTransport.SendDiscover();
 
             // The timeout covers only the gateway's answer, reading the devices is bounded by ReadAttempts
-            if (!await discovery.Completion.Task.CompletesWithinAsync(DiscoveryTimeout, discoveryCancellation.Token).ConfigureAwait(false))
+            if (!await WaitForDiscoveryAckAsync(discovery.Completion.Task, discoveryCancellation.Token).ConfigureAwait(false))
             {
                 discoveryCancellation.Token.ThrowIfCancellationRequested();
                 if (OnDiscoveryWaitExpiredAsync is { } expired) await expired().ConfigureAwait(false);
@@ -92,6 +92,29 @@ public partial class XiaomiGateway2
                 lock (_notificationLock) _discoveryNotifications = null;
                 _awaitedReads.Clear();
                 _discoveryLock.Release();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Repeats the discovery request until the gateway answers or <see cref="DiscoveryTimeout"/> passes
+    /// </summary>
+    private async Task<bool> WaitForDiscoveryAckAsync(Task answer, CancellationToken cancellationToken)
+    {
+        var deadline = MonotonicTime.UtcNow + DiscoveryTimeout;
+        while (true)
+        {
+            var remaining = deadline - MonotonicTime.UtcNow;
+            if (remaining <= TimeSpan.Zero) return answer.IsCompleted;
+            var wait = remaining < DiscoveryRepeatInterval ? remaining : DiscoveryRepeatInterval;
+            if (await answer.CompletesWithinAsync(wait, cancellationToken).ConfigureAwait(false)) return true;
+            if (wait == remaining) return answer.IsCompleted;
+
+            _logger.LogDebug("Gateway 2 did not answer the discovery request, repeating it");
+            try { _messageTransport.SendDiscover(); }
+            catch (System.Net.Sockets.SocketException exception)
+            {
+                _logger.LogDebug(exception, "Could not repeat the Gateway 2 discovery request.");
             }
         }
     }
@@ -218,13 +241,22 @@ public partial class XiaomiGateway2
 
             if (cmd.Type == Gateway2MessageType.Unknown)
             {
+                // Requests from this library and other clients come back through the multicast group.
+                if (cmd.Command is "get_id_list" or "read" or "write") return;
+
                 MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "malformed");
-                _logger.LogWarning("Command '{Command}' is not a response command, skipping it", cmd.Command);
+                _logger.Log(_unknownCommands.LevelFor(cmd.Command), "Command '{Command}' is not a response command, skipping it", cmd.Command);
                 return;
             }
 
             if (cmd.Type == Gateway2MessageType.WriteAck)
             {
+                if (!IsOwnDevice(cmd.Sid!, source))
+                {
+                    _logger.LogDebug("Ignoring a write acknowledgement of device '{Sid}' from {Source}: it belongs to another gateway.", cmd.Sid, source);
+                    return;
+                }
+
                 using var acknowledgement = JsonDocument.Parse(cmd.Data!);
                 var data = acknowledgement.RootElement;
                 if (data.ValueKind != JsonValueKind.Object)
@@ -263,12 +295,12 @@ public partial class XiaomiGateway2
                             _ = AcceptForeignAckAsync(pending, cmd, source);
                         }
                     }
-                    else AcceptDiscoveryAck(cmd);
+                    else AcceptDiscoveryAck(cmd, source);
                 }
                 return;
             }
 
-            var processing = ProcessAndAcknowledgeAsync(cmd);
+            var processing = ProcessAndAcknowledgeAsync(cmd, source);
             // State is applied synchronously. Gateway events and discovery subscribers may await
             // other reports, so their completion must not hold up the message queue.
             if (processing.IsCompleted)
@@ -286,10 +318,10 @@ public partial class XiaomiGateway2
         }
     }
 
-    private async Task ProcessAndAcknowledgeAsync(Gateway2Message cmd)
+    private async Task ProcessAndAcknowledgeAsync(Gateway2Message cmd, IPAddress? source)
     {
         Task notification = Task.CompletedTask;
-        try { notification = ProcessDeviceMessage(cmd); }
+        try { notification = ProcessDeviceMessage(cmd, source); }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
         catch (JsonException exception)
         {
@@ -309,11 +341,28 @@ public partial class XiaomiGateway2
         catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
     }
 
-    private Task ProcessDeviceMessage(Gateway2Message cmd)
+    // Gateway 2 devices share one multicast group.
+    private bool IsOwnDevice(string sid, IPAddress? source)
+    {
+        if (source is null || _devices.Contains(sid)) return true;
+        if (Volatile.Read(ref _gatewayDeviceSids)?.Contains(sid) == true) return true;
+        var expected = Volatile.Read(ref _gatewaySource)
+            ?? (IPAddress.TryParse(_miioTransport.Ip, out var configured) ? configured : null);
+        return expected is null || expected.Equals(source);
+    }
+
+    private Task ProcessDeviceMessage(Gateway2Message cmd, IPAddress? source)
     {
         if (cmd.Model == GATEWAY_SUB_DEVICE_MODEL)
         {
-            ProcessGatewayMessage(cmd);
+            ProcessGatewayMessage(cmd, source);
+            return Task.CompletedTask;
+        }
+
+        if (!IsOwnDevice(cmd.Sid!, source))
+        {
+            MiHomeMetrics.RecordMessageDropped("XiaomiGateway2", "foreign_gateway");
+            _logger.LogDebug("Ignoring a message of device '{Sid}' from {Source}: it belongs to another gateway.", cmd.Sid, source);
             return Task.CompletedTask;
         }
 
@@ -402,7 +451,7 @@ public partial class XiaomiGateway2
     }
 
     // The gateway reports its own state the same way as its sub-devices, under the model "gateway"
-    private void ProcessGatewayMessage(Gateway2Message cmd)
+    private void ProcessGatewayMessage(Gateway2Message cmd, IPAddress? source)
     {
         // Other gateways in the same multicast group report themselves as well
         var expectedSid = Sid ?? _gatewaySid;
@@ -412,6 +461,7 @@ public partial class XiaomiGateway2
             return;
         }
         if (cmd.Sid != expectedSid) return;
+        if (source is not null) Volatile.Write(ref _gatewaySource, source);
 
         var raiseAvailabilityEvent = false;
         lock (_gatewayAvailabilityLock)
@@ -478,14 +528,14 @@ public partial class XiaomiGateway2
                 if (!ReferenceEquals(pending, _asyncDiscovery)) return;
                 _logger.LogWarning("Gateway 2 with sid '{Sid}' answered discovery from {Source}, not from the configured address {Ip}. If several Gateway 2 devices are on this network, set GatewaySid to choose one.",
                     ack.Sid, source, _miioTransport.Ip);
-                AcceptDiscoveryAck(ack);
+                AcceptDiscoveryAck(ack, source);
             }
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
         catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
     }
 
-    private void AcceptDiscoveryAck(Gateway2Message ack)
+    private void AcceptDiscoveryAck(Gateway2Message ack, IPAddress? source)
     {
         var asyncDiscovery = Interlocked.Exchange(ref _asyncDiscovery, null);
         if (asyncDiscovery is null) return; // duplicate or unsolicited acknowledgement
@@ -498,6 +548,8 @@ public partial class XiaomiGateway2
 
             // the gateway itself is read first, then its sub-devices
             List<string> sids = [ack.Sid!, .. JsonNode.Parse(ack.Data!)!.AsArray().Select(x => x!.ToString()!)];
+            Volatile.Write(ref _gatewayDeviceSids, new HashSet<string>(sids, StringComparer.Ordinal));
+            Volatile.Write(ref _gatewaySource, source);
             readingDevices = ReadDevicesAsync(sids, asyncDiscovery.Token);
         }
         catch (Exception e)
