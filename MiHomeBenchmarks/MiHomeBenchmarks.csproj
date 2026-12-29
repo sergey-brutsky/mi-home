@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.22" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <ProjectReference Include="../MiHomeLib/MiHomeLib.csproj" />
   </ItemGroup>
 
