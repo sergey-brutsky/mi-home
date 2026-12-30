@@ -1,3 +1,7 @@
 [*.cs]
 # Library code must not resume on the caller's synchronization context.
 dotnet_diagnostic.CA2007.severity = error
+# Protocol values must not depend on the language of the operating system.
+dotnet_diagnostic.CA1304.severity = error
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1311.severity = error

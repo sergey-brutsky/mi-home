@@ -1,5 +1,6 @@
 using MiHomeLib.Protocols;
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -36,8 +37,8 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
-        map.XiaomiGateway2("temperature", value => UpdateTemperature(int.Parse(value.ReadString()) / 100f));
-        map.XiaomiGateway2("humidity", value => UpdateHumidity(int.Parse(value.ReadString()) / 100f));
+        map.XiaomiGateway2("temperature", value => UpdateTemperature(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 100f));
+        map.XiaomiGateway2("humidity", value => UpdateHumidity(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 100f));
 
         map.LumiMqtt("0.1.85", "temperature",
             value => UpdateTemperature(value.ReadInt32() / 100f),

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -94,7 +95,7 @@ public partial class XiaomiGateway2
     public async Task PlaySoundAsync(Sound sound, int volume, CancellationToken cancellationToken = default)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume), volume, "Volume must be in range 0-100");
-        CheckMessage(await RequestArrayAsync("play_music_new", cancellationToken, ((int)sound).ToString(), volume).ConfigureAwait(false), $"Unable to play sound {sound}");
+        CheckMessage(await RequestArrayAsync("play_music_new", cancellationToken, ((int)sound).ToString(CultureInfo.InvariantCulture), volume).ConfigureAwait(false), $"Unable to play sound {sound}");
     }
 
     public async Task SoundsOffAsync(CancellationToken cancellationToken = default)
@@ -107,7 +108,7 @@ public partial class XiaomiGateway2
         if (soundNo <= 10_000) throw new ArgumentOutOfRangeException(nameof(soundNo), soundNo, "Custom sounds must start from 10001");
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume), volume, "Volume must be in range 0-100");
 
-        CheckMessage(await RequestArrayAsync("play_music_new", cancellationToken, soundNo.ToString(), volume).ConfigureAwait(false), $"Unable to play custom sound {soundNo}");
+        CheckMessage(await RequestArrayAsync("play_music_new", cancellationToken, soundNo.ToString(CultureInfo.InvariantCulture), volume).ConfigureAwait(false), $"Unable to play custom sound {soundNo}");
     }
 
     public async Task<bool> IsArmingOnAsync(CancellationToken cancellationToken = default)
