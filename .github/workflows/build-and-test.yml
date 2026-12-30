@@ -106,3 +106,29 @@ jobs:
       run: dotnet publish TrimSmokeTests --no-restore -c Release -f net10.0 -r linux-x64 -p:PublishTrimmed=true -o artifacts/trimmed
     - name: Run trimmed consumer
       run: ./artifacts/trimmed/TrimSmokeTests
+
+  package_smoke:
+    name: 'Package smoke test'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        dotnet-version: 8.0.x
+    - name: Pack
+      run: dotnet pack MiHomeLib -c Release -o artifacts/package
+    - name: Read package version
+      run: echo "PACKAGE_VERSION=$(dotnet msbuild MiHomeLib -getProperty:Version -nologo)" >> "$GITHUB_ENV"
+    - name: Restore package consumer
+      run: dotnet restore PackageSmokeTests/PackageSmokeTests.csproj -p:MiHomePackageVersion=$PACKAGE_VERSION --configfile PackageSmokeTests/NuGet.Config
+    - name: Run package consumer
+      run: |
+        for framework in net461 net462 net8.0 net10.0; do
+          dotnet run --project PackageSmokeTests/PackageSmokeTests.csproj -c Release -f $framework -p:MiHomePackageVersion=$PACKAGE_VERSION --no-restore
+        done

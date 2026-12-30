@@ -32,6 +32,7 @@
     <ProjectReference Include="..\MiHomeSetup\MiHomeSetup.csproj" />
     <ProjectReference Include="..\MiHomeLib.Generators\MiHomeLib.Generators.csproj" />
     <ProjectReference Include="..\tools\MiotSpecImporter\MiotSpecImporter.csproj" />
+    <ProjectReference Include="..\DocSamples\DocSamples.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Fixtures/MiotSpec/*.json" CopyToOutputDirectory="PreserveNewest" />

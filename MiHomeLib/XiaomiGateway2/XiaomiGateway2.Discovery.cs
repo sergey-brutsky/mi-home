@@ -429,6 +429,21 @@ public partial class XiaomiGateway2
         {
             _logger.LogError(exception, "Failed to check availability for Gateway 2.");
         }
+        if (IsAvailable == false) RestoreMulticast();
+    }
+
+    // The system can drop multicast group membership silently when the network goes down.
+    private void RestoreMulticast()
+    {
+        try
+        {
+            _messageTransport.RejoinGroup();
+            if (Sid is { } sid) _messageTransport.SendRead(sid);
+        }
+        catch (Exception exception) when (exception is System.Net.Sockets.SocketException or ObjectDisposedException)
+        {
+            _logger.LogDebug(exception, "Could not join the Gateway 2 multicast group again.");
+        }
     }
 
     private void CheckGatewayAvailability(DateTime nowUtc)

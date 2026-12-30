@@ -85,6 +85,7 @@ public sealed class ProtocolFuzzTransportTests
     private sealed class FakeGateway2Transport(string deviceSid) : IGateway2Transport
     {
         public string Token { get; set; }
+        public void RejoinGroup() { }
         public event Action<string, System.Net.IPAddress> OnMessageReceived;
 
         public void SendDiscover() => Raise(

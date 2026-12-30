@@ -23,6 +23,9 @@ internal interface IGateway2Transport : IDisposable
     /// </summary>
     void SendWrite(string sid, string model, string gatewayPassword, params (string Key, string Value)[] data);
 
+    /// <summary>Joins the multicast group again after the network interface was unavailable.</summary>
+    void RejoinGroup();
+
     event Action<string, IPAddress?> OnMessageReceived;
 
     string? Token { get; set; }
