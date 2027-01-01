@@ -15,8 +15,11 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMesh, MODEL, PDID)]
 public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, IProtocolMappedMeshDevice, ISwitchable
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "DHKG01CM";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "zimi.switch.dhkg01";
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 1945;
 
     private const int SWITCH_SIID = 2;
@@ -32,7 +35,9 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     private const int CLICK_SIID = 8;
     private const int CLICK_EIID = 1;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
     bool? ISwitchable.IsOn => IsTurnedOn;
 
@@ -40,6 +45,7 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     Task ISwitchable.TurnOffAsync(CancellationToken cancellationToken) => TurnOffAsync(cancellationToken);
     Task ISwitchable.ToggleAsync(CancellationToken cancellationToken) => ToggleAsync(cancellationToken);
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public XiaomiMeshWallSwitchSingleOpen(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -56,9 +62,12 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
         map.LumiMeshMiSpecEvent(CLICK_SIID, CLICK_EIID, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync));
     }
 
+    /// <summary>Supported modes for the wired output and wireless switch.</summary>
     public enum WirelessMode
     {
+        /// <summary>Wired and wireless mode.</summary>
         WiredAndWireless = 0,
+        /// <summary>Wireless-only mode.</summary>
         WirelessOnly = 1,
     }
 
@@ -67,8 +76,11 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// </summary>
     public enum PowerChangeValue
     {
+        /// <summary>Power-change option labelled 15.</summary>
         Value15 = 0,
+        /// <summary>Power-change option labelled 20.</summary>
         Value20 = 1,
+        /// <summary>Power-change option labelled 25.</summary>
         Value25 = 2,
     }
 
@@ -147,5 +159,6 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
 
 
 
+    /// <inheritdoc/>
     public override string ToString() => GetBaseInfo(MARKET_MODEL, MODEL) + $"Mac: {Mac}, On: {IsTurnedOn}, Indicator light: {IsIndicatorLightEnabled}";
 }

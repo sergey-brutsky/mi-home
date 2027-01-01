@@ -11,20 +11,30 @@ namespace MiHomeLib.MiioDevices;
 /// <summary>SmartMi Air Humidifier CJJSQ01ZM (zhimi.humidifier.v1)</summary>
 public sealed class XiaomiAirHumidifierV1 : MiioDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "CJJSQ01ZM";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "zhimi.humidifier.v1";
 
+    /// <summary>Fan modes supported by the humidifier.</summary>
     public enum Mode
     {
+        /// <summary>Silent fan mode.</summary>
         Silent,
+        /// <summary>Medium fan mode.</summary>
         Medium,
+        /// <summary>High fan mode.</summary>
         High
     };
 
+    /// <summary>Indicator brightness levels accepted by the humidifier.</summary>
     public enum Brightness
     {
+        /// <summary>Bright indicator.</summary>
         Bright = 0,
+        /// <summary>Dim indicator.</summary>
         Dim = 1,
+        /// <summary>Indicator off.</summary>
         Off = 2,
     };
 
@@ -36,6 +46,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     };
 
 
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public XiaomiAirHumidifierV1(string ip, string token) : base(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings. From 4.0, network requests are deferred until needed.</summary>
@@ -73,12 +84,14 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
 
 
 
+    /// <summary>Reads whether the humidifier is on.</summary>
     public async Task<bool> GetPowerStateAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("power", MiioResponseReader.OnOff, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
 
+    /// <summary>Turns on the humidifier.</summary>
     public async Task TurnOnAsync(CancellationToken cancellationToken = default)
     {
         var response = await RequestArrayAsync("set_power", cancellationToken, "on").ConfigureAwait(false);
@@ -86,6 +99,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Turns off the humidifier.</summary>
     public async Task TurnOffAsync(CancellationToken cancellationToken = default)
     {
         var response = await RequestArrayAsync("set_power", cancellationToken, "off").ConfigureAwait(false);
@@ -93,6 +107,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Reads the humidifier's fan mode.</summary>
     public async Task<Mode> GetModeAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("mode", value => _mapMode.TryGetValue(value, out var mode)
@@ -100,6 +115,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Sets the humidifier's fan mode.</summary>
     public async Task SetModeAsync(Mode mode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(mode, nameof(mode));
@@ -108,18 +124,21 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Reads the temperature in degrees Celsius.</summary>
     public async Task<float> GetTemperatureAsync(CancellationToken cancellationToken = default)
     {
         return (await ReadPropertyValueAsync("temp_dec", value => int.Parse(value, CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false)) / 10f;
     }
 
 
+    /// <summary>Reads the humidity reported by the humidifier.</summary>
     public async Task<int> GetHumidityAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("humidity", value => int.Parse(value, CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
 
+    /// <summary>Reads the brightness setting of the indicator.</summary>
     public async Task<Brightness> GetBrightnessAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("led_b", value => Enum.TryParse<Brightness>(value, out var brightness)
@@ -127,6 +146,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Sets the brightness of the indicator.</summary>
     public async Task SetBrightnessAsync(Brightness brightness, CancellationToken cancellationToken = default)
     {
         ValidateEnum(brightness, nameof(brightness));
@@ -135,12 +155,14 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Reads the configured humidity limit.</summary>
     public async Task<int> GetTargetHumidityAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("limit_hum", value => int.Parse(value, CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
 
+    /// <summary>Reads whether the buzzer is enabled.</summary>
     public async Task<bool> GetBuzzerEnabledAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("buzzer", MiioResponseReader.OnOff, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -155,6 +177,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     }
 
 
+    /// <summary>Reads whether the child lock is enabled.</summary>
     public async Task<bool> GetChildLockEnabledAsync(CancellationToken cancellationToken = default)
     {
         return await ReadPropertyValueAsync("child_lock", MiioResponseReader.OnOff, cancellationToken: cancellationToken).ConfigureAwait(false);

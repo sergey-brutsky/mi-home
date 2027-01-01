@@ -52,6 +52,18 @@ internal sealed class GatewayDeviceHost(object owner, ILogger logger)
         EventTasks.Run(() => AsyncEvents.InvokeAsync(handlers, handler => handler(deviceEvent),
             exception => logger.LogError(exception, "Device event subscriber failed."), owner));
 
+    /// <summary>Notifies about a device already taken out of <see cref="Devices"/> and disposes it afterwards.</summary>
+    internal Task RaiseDeviceRemovedAsync(Func<GatewaySubDeviceBase, Task> handlers, GatewaySubDeviceBase device) =>
+        EventTasks.Run(() => Task.Run(async () =>
+        {
+            try
+            {
+                await AsyncEvents.InvokeAsync(handlers, handler => handler(device),
+                    exception => logger.LogError(exception, "Device removal subscriber failed."), owner).ConfigureAwait(false);
+            }
+            finally { device.Dispose(); }
+        }));
+
     internal Task WaitForEventsAsync(IReadOnlyList<GatewaySubDeviceBase> devicesBeforeDispose, ILogger disposalLogger)
     {
         if (AsyncEvents.IsInsideEventHandlerFor(owner)) return Task.CompletedTask;

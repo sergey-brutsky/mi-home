@@ -19,7 +19,9 @@ namespace MiHomeLib.MqttGateway;
 /// </summary>    
 public sealed class MultimodeGateway : MqttGatewayBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "ZNDMWG03LM";
+    /// <summary>Model ID reported by the gateway.</summary>
     public const string MODEL = "lumi.gateway.mgl03";
     private readonly Dictionary<ArmingModeValue, ushort> _delayTimeMap = new()
     {
@@ -45,26 +47,40 @@ public sealed class MultimodeGateway : MqttGatewayBase
         { ArmingModeValue.Sleep, 20 },
     };
 
+    /// <summary>Arming modes supported by the gateway.</summary>
     public enum ArmingModeValue
     {
+        /// <summary>Basic arming mode.</summary>
         Basic = 0,
+        /// <summary>Home arming mode.</summary>
         Home = 1,
+        /// <summary>Away arming mode.</summary>
         Away = 2,
+        /// <summary>Sleep arming mode.</summary>
         Sleep = 3,
     }
 
+    /// <summary>Alarm states reported by the gateway.</summary>
     public enum AlarmStateValue
     {
+        /// <summary>No active alarm.</summary>
         NoAlarm = 0,
+        /// <summary>A security alarm is active.</summary>
         SecurityAlarm = 1,
+        /// <summary>A non-security alarm is active.</summary>
         NonSecurityAlarm = 2,
     }
 
+    /// <summary>Volume levels accepted by the gateway.</summary>
     public enum VolumeLevelValue
     {
+        /// <summary>Silent volume level.</summary>
         Silent = 0,
+        /// <summary>Low volume level.</summary>
         Low = 1,
+        /// <summary>Medium volume level.</summary>
         Middle = 2,
+        /// <summary>High volume level.</summary>
         High = 3,
     }
 
@@ -76,7 +92,10 @@ public sealed class MultimodeGateway : MqttGatewayBase
 
     internal MultimodeGateway(MqttGatewayOptions options, int miioPort, IDevicesDiscoverer? devicesDiscoverer)
         : this(ConnectionOptions.Validate(options, requireDid: false).Ip, options.Token, options.Did,
-            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays, miioPort, devicesDiscoverer) { }
+            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays, miioPort, devicesDiscoverer)
+    {
+        DiscoverNewDevices = options.DiscoverNewDevices;
+    }
 
 
 
@@ -190,5 +209,6 @@ public sealed class MultimodeGateway : MqttGatewayBase
         return SetMiotPropertyAsync(3, _alarmVolumeMap[armingMode], _did!, volumeLevel, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

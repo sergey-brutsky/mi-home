@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace MiHomeLib.Devices;
 
+/// <summary>Base class for sub-devices that map protocol fields to reported properties and events.</summary>
 public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
 {
     private DeviceProtocol _protocol;
@@ -72,6 +73,13 @@ public abstract class ProtocolMappedDeviceBase : GatewaySubDeviceBase
     internal void SetInitialProperties(JsonNode[] values) => _map!.SetInitialProperties(values);
 
     internal void SetInitialProperty(string name, JsonNode value) => _map!.SetInitialProperty(name, value);
+
+    internal void RefreshProperty(string name, JsonNode value) => _map!.RefreshProperty(name, value);
+
+    private protected static void UpdateIfChanged<T>(T current, T value, Action<T> update)
+    {
+        if (!EqualityComparer<T>.Default.Equals(current, value)) update(value);
+    }
 
     internal bool IsInitializedFor(DeviceProtocol protocol) => _map is not null && _protocol == protocol;
 

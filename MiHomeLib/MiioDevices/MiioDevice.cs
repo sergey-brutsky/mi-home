@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>Base class for devices controlled directly over miIO.</summary>
 public abstract class MiioDevice : IDisposable
 {
     private int _initialId;
@@ -159,5 +160,6 @@ public abstract class MiioDevice : IDisposable
         return Convert.ToUInt32(identities[0], 16).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Releases the resources used by the miIO device.</summary>
     public virtual void Dispose() => _miioTransport?.Dispose();
 }

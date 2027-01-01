@@ -8,30 +8,49 @@ using System.Threading.Tasks;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>First-generation Xiaomi robot vacuum controlled over miIO.</summary>
 public sealed class XiaomiRobotVacuumCleanerV1 : MiioDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "SDJQR02RR";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "rockrobo.vacuum.v1";
     
+    /// <summary>Operating states reported by the vacuum.</summary>
     public enum Status
     {
+        /// <summary>An undocumented state reported by the vacuum.</summary>
         Unknown1 = 1,
+        /// <summary>Charger disconnected.</summary>
         ChargerDisconnected = 2,
+        /// <summary>Waiting for a command.</summary>
         Idle = 3,
+        /// <summary>An undocumented state reported by the vacuum.</summary>
         Unknown2 = 4,
+        /// <summary>Cleaning.</summary>
         Cleaning = 5,
+        /// <summary>Returning to the dock.</summary>
         ReturningHome = 6,
+        /// <summary>Under manual control.</summary>
         ManualMode = 7,
+        /// <summary>Charging the battery.</summary>
         Charging = 8,
+        /// <summary>An undocumented state reported by the vacuum.</summary>
         Unknown3 = 9,
+        /// <summary>Operation is paused.</summary>
         Paused = 10,
+        /// <summary>Cleaning a spot.</summary>
         SpotCleaning = 11,
+        /// <summary>An error has been reported.</summary>
         Error = 12,
+        /// <summary>An undocumented state reported by the vacuum.</summary>
         Unknown4 = 13,
+        /// <summary>Installing an update.</summary>
         Updating = 14,
     };
     
 
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public XiaomiRobotVacuumCleanerV1(string ip, string token): base(new MiioTransport(ip, token)) {}
 
     /// <summary>Creates a device with the supplied connection settings. From 4.0, network requests are deferred until needed.</summary>

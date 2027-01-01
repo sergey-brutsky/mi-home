@@ -13,8 +13,11 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase, IProtocolMappedBleDevice, ITemperatureSensor, IHumiditySensor, IBatteryPowered
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "MJWSD05MMC";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "miaomiaoce.sensor_ht.t9";
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 10290;
     private const int SENSOR_SIID = 3;
     private const int TEMPERATURE_PIID = 1001;
@@ -26,9 +29,12 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
     private bool _hasHumidityReport;
     private bool _hasBatteryReport;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public XiaomiBluetoothHygrothermograph3(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -75,8 +81,11 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
         });
     }
 
+    /// <inheritdoc/>
     public float Temperature { get; private set; }
+    /// <summary>Most recently reported relative humidity in percent.</summary>
     public byte Humidity { get; private set; }
+    /// <inheritdoc/>
     public byte BatteryPercent { get; private set; }
     float IHumiditySensor.Humidity => Humidity;
 
@@ -95,6 +104,7 @@ public sealed class XiaomiBluetoothHygrothermograph3 : ProtocolMappedDeviceBase,
     /// </summary>
     public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = (_) => Task.CompletedTask;
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var temperature = _hasTemperatureReport ? $"{Temperature}°C" : "Unknown";

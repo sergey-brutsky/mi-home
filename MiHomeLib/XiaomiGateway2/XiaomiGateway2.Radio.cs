@@ -107,6 +107,7 @@ public partial class XiaomiGateway2
     /// <param name="Type">Channel type reported by the gateway.</param>
     public sealed record RadioChannel(int Id, string Url, int Type)
     {
+        /// <inheritdoc/>
         public override string ToString() => $"Radio channel -> Id: {Id}, Url: {Url}";
     }
 }

@@ -10,10 +10,14 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class XiaomiWindowDoorSensor : WindowDoorSensorBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "MCCGQ01LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "magnet";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_magnet";
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public XiaomiWindowDoorSensor(string deviceId, int shortId, ILoggerFactory loggerFactory)
         : this(deviceId, shortId, loggerFactory, new SimpleTimer(TimeSpan.FromMinutes(1)), new SimpleTimer(TimeSpan.FromMinutes(5))) { }
 

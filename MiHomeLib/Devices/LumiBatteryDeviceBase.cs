@@ -28,6 +28,7 @@ public abstract class LumiBatteryDeviceBase : ProtocolMappedDeviceBase, IBattery
 
     private protected LumiBatteryDeviceBase(ILoggerFactory loggerFactory) : base(loggerFactory) { }
 
+    /// <summary>Most recently reported voltage in volts.</summary>
     public float Voltage { get; private set; }
 
     /// <summary>
@@ -75,20 +76,25 @@ public abstract class LumiBatteryDeviceBase : ProtocolMappedDeviceBase, IBattery
             map.XiaomiGateway2("voltage", value => UpdateVoltage(value.ReadInt32() / 1000f));
 
         Map(map, "8.0.2008", "voltage", initial.HasFlag(InitialBatteryValues.Voltage),
-            value => UpdateVoltage(value.ReadInt32() / 1000f), value => Voltage = value / 1000f);
+            value => UpdateVoltage(value.ReadInt32() / 1000f), value => Voltage = value / 1000f,
+            value => UpdateIfChanged(Voltage, value / 1000f, UpdateVoltage));
         Map(map, "8.0.2001", "battery", initial.HasFlag(InitialBatteryValues.BatteryPercent),
-            value => UpdateBatteryPercent(value.ReadByte()), value => BatteryPercent = checked((byte)value));
+            value => UpdateBatteryPercent(value.ReadByte()), value => BatteryPercent = checked((byte)value),
+            value => UpdateIfChanged(BatteryPercent, checked((byte)value), UpdateBatteryPercent));
         Map(map, "8.0.2007", "lqi", initial.HasFlag(InitialBatteryValues.LinkQuality),
-            value => UpdateLinkQuality(value.ReadByte()), value => LinkQuality = checked((byte)value));
+            value => UpdateLinkQuality(value.ReadByte()), value => LinkQuality = checked((byte)value),
+            value => UpdateIfChanged(LinkQuality, checked((byte)value), UpdateLinkQuality));
         Map(map, "8.0.2006", "chip_temperature", initial.HasFlag(InitialBatteryValues.ChipTemperature),
-            value => UpdateChipTemperature(value.ReadByte()), value => ChipTemperature = checked((byte)value));
+            value => UpdateChipTemperature(value.ReadByte()), value => ChipTemperature = checked((byte)value),
+            value => UpdateIfChanged(ChipTemperature, checked((byte)value), UpdateChipTemperature));
     }
 
     private static void Map(ProtocolDeviceMap map, string resource, string propertyName, bool initial,
-        Action<JsonElement> update, Action<int> initialize)
+        Action<JsonElement> update, Action<int> initialize, Action<int> refresh)
     {
         if (initial)
-            map.LumiMqtt(resource, propertyName, update, value => initialize(value.GetValue<int>()));
+            map.LumiMqtt(resource, propertyName, update, value => initialize(value.GetValue<int>()),
+                value => refresh(value.GetValue<int>()));
         else
             map.LumiMqtt(resource, update);
     }

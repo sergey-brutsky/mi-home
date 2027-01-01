@@ -12,10 +12,10 @@ internal sealed class PropertiesChangedMethodProcessor : IActionProcessor
     private readonly ILogger _logger;
     private readonly MqttDeviceDispatcher _dispatcher;
 
-    public PropertiesChangedMethodProcessor(GatewayDevices devices, ILoggerFactory loggerFactory)
+    public PropertiesChangedMethodProcessor(GatewayDevices devices, ILoggerFactory loggerFactory, Action<string>? onUnknownDevice = null)
     {
         _logger = loggerFactory.CreateLogger<PropertiesChangedMethodProcessor>();
-        _dispatcher = new MqttDeviceDispatcher(devices, _logger, ACTION);
+        _dispatcher = new MqttDeviceDispatcher(devices, _logger, ACTION, onUnknownDevice);
     }
 
     // A properties_changed batch is buffered one property at a time.

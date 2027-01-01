@@ -12,7 +12,9 @@ namespace MiHomeLib.MqttGateway;
 /// </summary>
 public sealed class MultimodeGateway2Global : MultimodeGateway2Base
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "ZNDMWG04LM";
+    /// <summary>Model ID reported by the gateway.</summary>
     public const string MODEL = "lumi.gateway.mgl001";
 
     /// <summary>Creates a gateway with default connection settings.</summary>
@@ -23,5 +25,6 @@ public sealed class MultimodeGateway2Global : MultimodeGateway2Base
 
 
     
+    /// <inheritdoc/>
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

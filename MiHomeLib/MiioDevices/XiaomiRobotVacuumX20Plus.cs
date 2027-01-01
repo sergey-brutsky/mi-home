@@ -14,23 +14,96 @@ using System;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>Xiaomi Robot Vacuum X20 Plus and its docking station controlled over MIoT.</summary>
 public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 {
     #region Types and snapshots
 
+    /// <summary>Operating states reported by the X20 Plus.</summary>
     public enum VacuumState
     {
-        Sweeping = 1, Idle = 2, Paused = 3, Error = 4, ReturningToDock = 5,
-        Charging = 6, Mopping = 7, Drying = 8, WashingMop = 9, ReturningToWash = 10,
-        BuildingMap = 11, SweepingAndMopping = 12, ChargingCompleted = 13,
-        Upgrading = 14, WaterInspecting = 19, WashingPaused = 21,
-        CollectingDust = 22, RemoteCleaning = 23
+        /// <summary>Sweeping.</summary>
+        Sweeping = 1,
+        /// <summary>Waiting for a command.</summary>
+        Idle = 2,
+        /// <summary>Operation is paused.</summary>
+        Paused = 3,
+        /// <summary>The robot is in an error state.</summary>
+        Error = 4,
+        /// <summary>Returning to the dock.</summary>
+        ReturningToDock = 5,
+        /// <summary>Charging the battery.</summary>
+        Charging = 6,
+        /// <summary>Mopping.</summary>
+        Mopping = 7,
+        /// <summary>Drying the mop pads.</summary>
+        Drying = 8,
+        /// <summary>Washing the mop pads.</summary>
+        WashingMop = 9,
+        /// <summary>Returning to the dock to wash the mop pads.</summary>
+        ReturningToWash = 10,
+        /// <summary>Building a map.</summary>
+        BuildingMap = 11,
+        /// <summary>Sweeping and mopping.</summary>
+        SweepingAndMopping = 12,
+        /// <summary>Battery charging has completed.</summary>
+        ChargingCompleted = 13,
+        /// <summary>Installing a firmware update.</summary>
+        Upgrading = 14,
+        /// <summary>Checking the water supply.</summary>
+        WaterInspecting = 19,
+        /// <summary>Mop washing is paused.</summary>
+        WashingPaused = 21,
+        /// <summary>Collecting dust at the station.</summary>
+        CollectingDust = 22,
+        /// <summary>Cleaning in remote mode.</summary>
+        RemoteCleaning = 23
     }
 
-    public enum ChargingState { Charging = 1, NotCharging = 2, ReturningToDock = 5 }
-    public enum SuctionMode { Silent = 0, Standard = 1, Strong = 2, Max = 3 }
-    public enum WaterLevel { Low = 1, Medium = 2, High = 3 }
-    public enum ConsumableType { MainBrush = 9, SideBrush = 10, Filter = 11, Mop = 18 }
+    /// <summary>Charging states reported by the robot.</summary>
+    public enum ChargingState
+    {
+        /// <summary>Charging the battery.</summary>
+        Charging = 1,
+        /// <summary>The battery is not charging.</summary>
+        NotCharging = 2,
+        /// <summary>Returning to the dock.</summary>
+        ReturningToDock = 5
+    }
+    /// <summary>Suction modes supported by the robot.</summary>
+    public enum SuctionMode
+    {
+        /// <summary>Silent suction mode.</summary>
+        Silent = 0,
+        /// <summary>Standard suction mode.</summary>
+        Standard = 1,
+        /// <summary>Strong suction mode.</summary>
+        Strong = 2,
+        /// <summary>Maximum suction mode.</summary>
+        Max = 3
+    }
+    /// <summary>Water levels supported for mopping.</summary>
+    public enum WaterLevel
+    {
+        /// <summary>Low water level.</summary>
+        Low = 1,
+        /// <summary>Medium water level.</summary>
+        Medium = 2,
+        /// <summary>High water level.</summary>
+        High = 3
+    }
+    /// <summary>Consumables that the robot tracks.</summary>
+    public enum ConsumableType
+    {
+        /// <summary>Main brush.</summary>
+        MainBrush = 9,
+        /// <summary>Side brush.</summary>
+        SideBrush = 10,
+        /// <summary>Filter.</summary>
+        Filter = 11,
+        /// <summary>Mop.</summary>
+        Mop = 18
+    }
 
     /// <summary>A fresh status snapshot. Area retains the device's reported units; work, task and station codes retain unknown values.</summary>
     public sealed record DeviceStatus(VacuumState State, byte FaultCode, byte BatteryPercent,
@@ -39,6 +112,11 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     /// <summary>Remaining consumable life in hours and percent.</summary>
     public sealed record Consumable(ushort RemainingHours, byte RemainingPercent);
+    /// <summary>Remaining life of the brushes, filter and mop.</summary>
+    /// <param name="MainBrush">Main brush life.</param>
+    /// <param name="SideBrush">Side brush life.</param>
+    /// <param name="Filter">Filter life.</param>
+    /// <param name="Mop">Mop life.</param>
     public sealed record ConsumablesInfo(Consumable MainBrush, Consumable SideBrush, Consumable Filter, Consumable Mop);
 
     /// <summary>Lifetime counters. The first-clean value and areas retain the device's numeric representation.</summary>
@@ -47,12 +125,22 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     /// <summary>Times use the robot's configured time zone.</summary>
     public sealed record DndSettings(bool Enabled, TimeSpan StartTime, TimeSpan EndTime);
+    /// <summary>Current settings read from the X20 Plus.</summary>
+    /// <param name="Suction">Suction mode.</param>
+    /// <param name="Water">Water level.</param>
+    /// <param name="ResumeAfterCharging">Whether cleaning resumes after charging.</param>
+    /// <param name="CarpetBoost">Whether carpet boost is enabled.</param>
+    /// <param name="ChildLock">Whether child lock is enabled.</param>
+    /// <param name="Volume">Speaker volume.</param>
+    /// <param name="DoNotDisturb">Do-not-disturb settings.</param>
+    /// <param name="TimeZone">Configured time zone.</param>
     public sealed record DeviceSettings(SuctionMode Suction, WaterLevel Water, bool ResumeAfterCharging,
         bool CarpetBoost, bool ChildLock, byte Volume, DndSettings DoNotDisturb, string TimeZone);
 
     /// <summary>A property value or its protocol error. Values retain the firmware's string representation.</summary>
     public sealed record DiagnosticProperty(int ServiceId, int PropertyId, string Name, string? Value, string? Error)
     {
+        /// <summary>Whether the property was read without a protocol error.</summary>
         public bool IsAvailable => Error is null;
     }
 
@@ -62,13 +150,19 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
 
     /// <summary>Firmware-specific timer-clean data preserved verbatim, together with the robot's time zone.</summary>
     public sealed record CleaningSchedule(string Data, string TimeZone);
+    /// <summary>Voice packet information reported by the robot.</summary>
+    /// <param name="PacketId">Identifier of the voice packet.</param>
+    /// <param name="State">Voice packet state reported by the firmware.</param>
+    /// <param name="Progress">Voice packet progress reported by the firmware.</param>
     public sealed record VoiceSettings(string PacketId, string? State, int Progress);
 
     #endregion
 
     #region Constants and construction
 
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "X20 Plus";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "xiaomi.vacuum.c102gl";
     private const int VACUUM_SIID = 2;
     private const int START_SWEEP_AIID = 1;
@@ -81,6 +175,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     private const int AUDIO_SIID = 7;
     private const int POSITION_AIID = 1;
 
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public XiaomiRobotVacuumX20Plus(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
@@ -112,6 +207,7 @@ public sealed class XiaomiRobotVacuumX20Plus : MiotGenericDevice
     /// <summary>Makes the vacuum signal its location.</summary>
     public async Task FindMeAsync(CancellationToken cancellationToken = default) => await CallMiotActionAsync(AUDIO_SIID, POSITION_AIID, cancellationToken: cancellationToken).ConfigureAwait(false);
 
+    /// <inheritdoc/>
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
 
     #endregion

@@ -11,13 +11,20 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITemperatureSensor, IHumiditySensor
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "WSDCGQ01LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "sensor_ht";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_ht";
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <inheritdoc/>
     public float Temperature { get; private set; }
+    /// <inheritdoc/>
     public float Humidity { get; private set; }
 
     /// <summary>
@@ -29,6 +36,7 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
     /// </summary>
     public event Func<ValueChange<float>, Task> OnHumidityChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public XiaomiTemperatureHumiditySensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -42,10 +50,12 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
 
         map.LumiMqtt("0.1.85", "temperature",
             value => UpdateTemperature(value.ReadInt32() / 100f),
-            value => Temperature = value.GetValue<int>() / 100f);
+            value => Temperature = value.GetValue<int>() / 100f,
+            value => UpdateIfChanged(Temperature, value.GetValue<int>() / 100f, UpdateTemperature));
         map.LumiMqtt("0.2.85", "humidity",
             value => UpdateHumidity(value.ReadInt32() / 100f),
-            value => Humidity = value.GetValue<int>() / 100f);
+            value => Humidity = value.GetValue<int>() / 100f,
+            value => UpdateIfChanged(Humidity, value.GetValue<int>() / 100f, UpdateHumidity));
         MapBattery(map, InitialBatteryValues.BatteryPercent);
     }
 
@@ -63,6 +73,7 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var model = Model ?? LUMI_MQTT_MODEL;

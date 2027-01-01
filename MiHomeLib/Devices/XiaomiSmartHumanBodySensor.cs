@@ -10,10 +10,14 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class XiaomiSmartHumanBodySensor : MotionSensorBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "RTCGQ01LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "motion";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_motion";
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public XiaomiSmartHumanBodySensor(string deviceId, int shortId, ILoggerFactory loggerFactory)
         : this(deviceId, shortId, loggerFactory, period => new SimpleTimer(period)) { }
 

@@ -11,22 +11,34 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMappedManageableDevice, IPowerMeter, ISwitchable
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "SSM-U01";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.switch.n0agl1";
+    /// <summary>States reported by the relay.</summary>
     public enum RelayState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>The output is on.</summary>
         On = 1,
+        /// <summary>The output is off.</summary>
         Off = 0,
     }
+    /// <summary>State to apply when power is restored.</summary>
     public enum PowerMemoryState
     {
+        /// <summary>Leave the output off when power is restored.</summary>
         PowerOff = 0,
+        /// <summary>Restore the preceding output state when power returns.</summary>
         Previous = 1,
     }
+    /// <summary>Supported input modes for the external switch.</summary>
     public enum PowerMode
     {
+        /// <summary>Momentary input mode.</summary>
         Momentary = 1,
+        /// <summary>Toggle input mode.</summary>
         Toggle = 2,
     }
     private static readonly (int siid, int piid) STATE_RES = (2, 1);
@@ -35,9 +47,12 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
     private static readonly (int siid, int piid) POWER_MEMORY_RES = (5, 1);
     private static readonly (int siid, int piid) POWER_MODE_RES = (7, 2);
     private static readonly (int siid, int piid) POWER_OVERLOAD_RES = (5, 6);
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraT1WithNeutral(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -68,8 +83,11 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         await transport.SendWriteCommandAsync(DeviceId, resource, value, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc/>
     public float LoadPower { get; private set; }
+    /// <summary>Reported energy consumption in kilowatt-hours.</summary>
     public float PowerConsumption { get; private set; }
+    /// <summary>Most recently reported relay state.</summary>
     public RelayState State { get; private set; } = RelayState.Unknown;
     bool? ISwitchable.IsOn => State switch
     {
@@ -144,6 +162,7 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
 
         await SendWriteCommandAsync(POWER_OVERLOAD_RES, threshold, cancellationToken).ConfigureAwait(false);
     }
+    /// <inheritdoc/>
     public override string ToString()
     {
         return GetBaseInfo(MARKET_MODEL, LUMI_MQTT_MODEL) +

@@ -27,7 +27,9 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     private const int HOTSPOT_PASSWORD = 3;
     private const int HOTSPOT_CLIENTS = 4;
 
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "ZHWG16LM";
+    /// <summary>Model ID reported by the gateway.</summary>
     public const string MODEL = "lumi.gateway.aqcn02";
     /// <summary>Creates a gateway with default connection settings.</summary>
     public AqaraHubE1China(string ip, string token, string did) : this(ip, token, did, 1883, null, null, null) { }
@@ -35,7 +37,10 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     /// <summary>Creates a gateway with the supplied settings. The constructor makes no network requests; the connection is opened by ConnectAsync or by the first call that needs it.</summary>
     public AqaraHubE1China(MqttGatewayOptions options)
         : this(ConnectionOptions.Validate(options, requireDid: true).Ip, options.Token, options.Did,
-            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays) { }
+            options.MqttPort, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays)
+    {
+        DiscoverNewDevices = options.DiscoverNewDevices;
+    }
 
 
 
@@ -138,5 +143,6 @@ public sealed class AqaraHubE1China : MqttGatewayBase
     public async Task<(string ip, string mac, string name)[]> GetHotspotClientsAsync(CancellationToken cancellationToken = default) =>
         await ReadMiotValueAsync(HOTSPOT_SERVICE, HOTSPOT_CLIENTS, _did, HotspotClientsParser.Parse, cancellationToken).ConfigureAwait(false);
 
+    /// <inheritdoc/>
     public override string ToString() => $"Model: {MARKET_MODEL} {MODEL}";
 }

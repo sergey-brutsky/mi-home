@@ -11,23 +11,36 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtocolMappedManageableDevice, ILinkQualityReporter, IPowerMeter
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "LLKZMK11LM";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.relay.c2acn01";
+    /// <summary>State reported for a relay channel.</summary>
     public enum ChannelState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>The output is on.</summary>
         On = 1,
+        /// <summary>The output is off.</summary>
         Off = 0,
     }
+    /// <summary>State to apply when power is restored.</summary>
     public enum PowerMemoryState
     {
+        /// <summary>Leave the output off when power is restored.</summary>
         PowerOff = 0,
+        /// <summary>Restore the preceding output state when power returns.</summary>
         Previous = 1,
     }
+    /// <summary>Interlock states reported and accepted by the relay.</summary>
     public enum InterlockState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>Interlock is enabled.</summary>
         Enabled = 1,
+        /// <summary>Interlock is disabled.</summary>
         Disabled = 0,
     }
     private const string CHANNEL1_RES_NAME = "4.1.85";
@@ -38,7 +51,9 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     private const string LOAD_CURRENT_RES_NAME = "0.14.85";
     private const string POWER_MEMORY_RES_NAME = "8.0.2030";
     private const string INTERLOCK_RES_NAME = "4.9.85";
+    /// <summary>Most recently reported state of the first relay channel.</summary>
     public ChannelState Channel1 { get; private set; } = ChannelState.Unknown;
+    /// <summary>Most recently reported state of the second relay channel.</summary>
     public ChannelState Channel2 { get; private set; } = ChannelState.Unknown;
     /// <summary>
     /// Voltage in volts
@@ -56,6 +71,7 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     /// Load current in milliamperes
     /// </summary>
     public float Current { get; private set; }
+    /// <summary>Most recently reported interlock state.</summary>
     public InterlockState Interlock { get; private set; } = InterlockState.Unknown;
     /// <summary>Raised only when the channel state changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<ChannelState>, Task> OnChannel1StateChangeAsync = _ => Task.CompletedTask;
@@ -69,9 +85,13 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     public event Func<ValueChange<float>, Task> OnEnergyChangeAsync = _ => Task.CompletedTask;
     /// <summary>Raised on every report, including unchanged values; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<float>, Task> OnCurrentChangeAsync = _ => Task.CompletedTask;
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <inheritdoc/>
     public byte LinkQuality { get; private set; }
+    /// <summary>Most recently reported chip temperature.</summary>
     public byte ChipTemperature { get; private set; }
 
     /// <summary>Raised on every report; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
@@ -79,6 +99,7 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     /// <summary>Raised on every report; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraDualWirelessRelayCN(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -92,30 +113,56 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
     {
         map.LumiMqtt(CHANNEL1_RES_NAME, "channel_0",
             value => UpdateChannel1(ToChannelState(value.ReadInt32())),
-            value => Channel1 = StringToState(value.GetValue<string>()));
+            value => Channel1 = StringToState(value.GetValue<string>()),
+            value =>
+            {
+                var state = StringToState(value.GetValue<string>());
+                if (state != ChannelState.Unknown) UpdateChannel1(state);
+            });
         map.LumiMqtt(CHANNEL2_RES_NAME, "channel_1",
             value => UpdateChannel2(ToChannelState(value.ReadInt32())),
-            value => Channel2 = StringToState(value.GetValue<string>()));
+            value => Channel2 = StringToState(value.GetValue<string>()),
+            value =>
+            {
+                var state = StringToState(value.GetValue<string>());
+                if (state != ChannelState.Unknown) UpdateChannel2(state);
+            });
         map.LumiMqtt(VOLTAGE_RES_NAME, "load_voltage",
-            value => SetAndRaise(nameof(OnVoltageChangeAsync), Voltage, () => Voltage = value.ReadInt32() / 1000f, OnVoltageChangeAsync),
-            value => Voltage = value.GetValue<int>() / 1000f);
+            value => UpdateVoltage(value.ReadInt32() / 1000f),
+            value => Voltage = value.GetValue<int>() / 1000f,
+            value => UpdateIfChanged(Voltage, value.GetValue<int>() / 1000f, UpdateVoltage));
         map.LumiMqtt(LOAD_POWER_RES_NAME, "load_power",
-            value => SetAndRaise(nameof(OnLoadPowerChangeAsync), LoadPower, () => LoadPower = value.ReadSingle(), OnLoadPowerChangeAsync),
-            value => LoadPower = value.ReadSingle());
+            value => UpdateLoadPower(value.ReadSingle()),
+            value => LoadPower = value.ReadSingle(),
+            value => UpdateIfChanged(LoadPower, value.ReadSingle(), UpdateLoadPower));
         map.LumiMqtt(INTERLOCK_RES_NAME, "enable_motor_mode",
             value => Interlock = ToInterlockState(value.ReadInt32()),
             value => Interlock = ToInterlockState(value.GetValue<int>()));
         map.LumiMqtt("8.0.2007", "lqi",
-            value => SetAndRaise(nameof(OnLinkQualityChangeAsync), LinkQuality, () => LinkQuality = value.ReadByte(), OnLinkQualityChangeAsync),
-            value => LinkQuality = checked((byte)value.GetValue<int>()));
+            value => UpdateLinkQuality(value.ReadByte()),
+            value => LinkQuality = checked((byte)value.GetValue<int>()),
+            value => UpdateIfChanged(LinkQuality, checked((byte)value.GetValue<int>()), UpdateLinkQuality));
         map.LumiMqtt("8.0.2006", "chip_temperature",
-            value => SetAndRaise(nameof(OnChipTemperatureChangeAsync), ChipTemperature, () => ChipTemperature = value.ReadByte(), OnChipTemperatureChangeAsync),
-            value => ChipTemperature = checked((byte)value.GetValue<int>()));
+            value => UpdateChipTemperature(value.ReadByte()),
+            value => ChipTemperature = checked((byte)value.GetValue<int>()),
+            value => UpdateIfChanged(ChipTemperature, checked((byte)value.GetValue<int>()), UpdateChipTemperature));
         map.LumiMqtt(ENERGY_RES_NAME, value => SetAndRaise(nameof(OnEnergyChangeAsync), Energy, () => Energy = value.ReadSingle(), OnEnergyChangeAsync));
         map.LumiMqtt(LOAD_CURRENT_RES_NAME, value => SetAndRaise(nameof(OnCurrentChangeAsync), Current, () => Current = value.ReadSingle(), OnCurrentChangeAsync));
         // Acknowledgement of a setting that is not exposed as a reported property.
         map.LumiMqtt(POWER_MEMORY_RES_NAME, _ => { });
     }
+
+    private void UpdateVoltage(float value) =>
+        SetAndRaise(nameof(OnVoltageChangeAsync), Voltage, () => Voltage = value, OnVoltageChangeAsync);
+
+    private void UpdateLoadPower(float value) =>
+        SetAndRaise(nameof(OnLoadPowerChangeAsync), LoadPower, () => LoadPower = value, OnLoadPowerChangeAsync);
+
+    private void UpdateLinkQuality(byte value) =>
+        SetAndRaise(nameof(OnLinkQualityChangeAsync), LinkQuality, () => LinkQuality = value, OnLinkQualityChangeAsync);
+
+    private void UpdateChipTemperature(byte value) =>
+        SetAndRaise(nameof(OnChipTemperatureChangeAsync), ChipTemperature, () => ChipTemperature = value, OnChipTemperatureChangeAsync);
 
     private static ChannelState ToChannelState(int value) =>
         value == 1 ? ChannelState.On : value == 0 ? ChannelState.Off : ChannelState.Unknown;
@@ -157,6 +204,7 @@ public sealed class AqaraDualWirelessRelayCN : ProtocolMappedDeviceBase, IProtoc
             _ => ChannelState.Unknown
         };
     }
+    /// <inheritdoc/>
     public override string ToString()
     {
         return GetBaseInfo(MARKET_MODEL, LUMI_MQTT_MODEL) +

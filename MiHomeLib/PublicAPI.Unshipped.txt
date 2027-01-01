@@ -1,1 +1,5 @@
 #nullable enable
+MiHomeLib.MqttGateway.MqttGatewayBase.OnDeviceRemovedAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!
+MiHomeLib.MqttGatewayOptions.DiscoverNewDevices.get -> bool
+MiHomeLib.MqttGatewayOptions.DiscoverNewDevices.init -> void
+MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnDeviceRemovedAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!

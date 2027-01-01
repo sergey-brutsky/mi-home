@@ -30,5 +30,6 @@ public sealed class DeviceEvent
     /// <summary>UTC time the library received the message that caused the event.</summary>
     public DateTime TimestampUtc { get; }
 
+    /// <inheritdoc/>
     public override string ToString() => $"{Device.DeviceId} {EventName}({string.Join(", ", Arguments)})";
 }

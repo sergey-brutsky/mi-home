@@ -9,29 +9,44 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtocolMappedBleDevice, IBatteryPowered, IContactSensor
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "MCCGQ02HL";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "isa.magnet.dw2hl";
+    /// <summary>Contact states reported by the sensor.</summary>
     public enum ContactState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>The contact is open.</summary>
         Open = 0,
+        /// <summary>The contact is closed.</summary>
         Closed = 1,
         // To configure timeout, connect to the device via bluetooth and configure timeout in the
         // mobile application
+        /// <summary>The contact remained open past the configured timeout.</summary>
         NotClosedAfterConfiguredTimeout = 2,
     }
+    /// <summary>Ambient light states reported by the sensor.</summary>
     public enum LightState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>Light was not detected.</summary>
         NoLight = 0,
+        /// <summary>Light was detected.</summary>
         LightDiscovered = 1,
     }
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 2443;
     private const int CONTACT_EID = 4121;
     private const int LIGHT_EID = 4120;
     private bool _hasBatteryReport;
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
+    /// <inheritdoc/>
     public byte BatteryPercent { get; private set; }
     bool? IContactSensor.IsOpen => Contact switch
     {
@@ -43,6 +58,7 @@ public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtoco
     /// <summary>Raised on every battery report, including unchanged values.</summary>
     public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public XiaomiDoorWindowSensor2(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -80,12 +96,15 @@ public sealed class XiaomiDoorWindowSensor2 : ProtocolMappedDeviceBase, IProtoco
         });
     }
 
+    /// <summary>Most recently reported contact state.</summary>
     public ContactState Contact { get; private set; } = ContactState.Unknown;
     /// <summary>Raised only when contact changes.</summary>
     public event Func<ValueChange<ContactState>, Task> OnContactChangeAsync = (_) => Task.CompletedTask;
+    /// <summary>Most recently reported light state.</summary>
     public LightState Light { get; private set; } = LightState.Unknown;
     /// <summary>Raised only when light changes.</summary>
     public event Func<ValueChange<LightState>, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
+    /// <inheritdoc/>
     public override string ToString()
     {
         var battery = _hasBatteryReport ? $"{BatteryPercent}%" : "Unknown";

@@ -8,16 +8,24 @@ namespace MiHomeLib.Devices;
 /// <summary>Common state and protocol mapping for Aqara Opple wireless switches.</summary>
 public abstract class AqaraOppleWirelessSwitch : LumiBatteryDeviceBase
 {
+    /// <summary>Types of button actions reported by the device.</summary>
     public enum ClickArg
     {
+        /// <summary>One click.</summary>
         SingleClick = 1,
+        /// <summary>Two clicks in succession.</summary>
         DoubleClick = 2,
+        /// <summary>Three clicks in succession.</summary>
         TripleClick = 3,
+        /// <summary>A button was pressed and held.</summary>
         LongPressHold = 16,
+        /// <summary>A held button was released.</summary>
         LongPressRelease = 17,
     }
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
 
@@ -49,6 +57,7 @@ public abstract class AqaraOppleWirelessSwitch : LumiBatteryDeviceBase
 
 
 
+    /// <inheritdoc/>
     public override string ToString() =>
         $"Device: {MarketModel} {LumiMqttModel} {DeviceId}, Voltage: {Voltage}V, " +
         $"BatteryPercent: {BatteryPercent}%, ChipTemperature: {ChipTemperature}°C, LinkQuality: {LinkQuality}";

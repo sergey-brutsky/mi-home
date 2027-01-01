@@ -24,7 +24,9 @@ namespace MiHomeLib.XiaomiGateway2;
 /// </summary>
 public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable, IGateway2Writer, IEventTaskTracker
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "DGNWG02LM";
+    /// <summary>Model ID reported by the gateway.</summary>
     public const string MODEL = "lumi.gateway.v3";
     // The model the gateway reports itself with in the UDP protocol, next to its sub-devices
     private const string GATEWAY_SUB_DEVICE_MODEL = "gateway";
@@ -44,6 +46,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     /// </summary>
     public int Rgb { get; private set; }
 
+    /// <summary>Protocol version reported by the gateway.</summary>
     public string? ProtoVersion { get; private set; }
 
     /// <summary>
@@ -100,6 +103,10 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     private bool _foreignAckPending;
     private PendingDiscovery? _asyncDiscovery;
 
+    // Set while a repeated list request waits for its answer.
+    private TaskCompletionSource<HashSet<string>>? _confirmationList;
+    internal TimeSpan RemovalConfirmationDelay { get; set; } = TimeSpan.FromSeconds(2);
+
     private sealed class PendingDiscovery(CancellationToken token)
     {
         public CancellationToken Token { get; } = token;
@@ -132,36 +139,71 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
     private readonly ConcurrentDictionary<string, byte> _awaitedReads = new();
     internal int AwaitedReadCount => _awaitedReads.Count;
     private TaskCompletionSource<bool>? _allReadsAnswered;
+    /// <summary>Sounds that can be played through the gateway speaker.</summary>
     public enum Sound
     {
+        /// <summary>Police car sound 1.</summary>
         PoliceCar1 = 0,
+        /// <summary>Police car sound 2.</summary>
         PoliceCar2 = 1,
+        /// <summary>Accident sound.</summary>
         Accident = 2,
+        /// <summary>Countdown sound.</summary>
         Countdown = 3,
+        /// <summary>Ghost sound.</summary>
         Ghost = 4,
+        /// <summary>Sniper rifle sound.</summary>
         SniperRifle = 5,
+        /// <summary>Battle sound.</summary>
         Battle = 6,
+        /// <summary>Air raid sound.</summary>
         AirRaid = 7,
+        /// <summary>Barking sound.</summary>
         Bark = 8,
+        /// <summary>Doorbell sound.</summary>
         Doorbell = 10,
+        /// <summary>Door knock sound.</summary>
         KnockAtDoor = 11,
+        /// <summary>Amuse sound.</summary>
         Amuse = 12,
+        /// <summary>Alarm clock sound.</summary>
         AlarmClock = 13,
+        /// <summary>Mimix sound.</summary>
         Mimix = 20,
+        /// <summary>Enthusiastic sound.</summary>
         Enthusiastic = 21,
+        /// <summary>Classical guitar sound.</summary>
         GuitarClassic = 22,
+        /// <summary>Ice World piano sound.</summary>
         IceWorldPiano = 23,
+        /// <summary>Leisure Time sound.</summary>
         LeisureTime = 24,
+        /// <summary>Childhood sound.</summary>
         ChildHood = 25,
+        /// <summary>Morning Stream List sound.</summary>
         MorningStreamList = 26,
+        /// <summary>Music box sound.</summary>
         MusicBox = 27,
+        /// <summary>Orange sound.</summary>
         Orange = 28,
+        /// <summary>Thinker sound.</summary>
         Thinker = 29,
+        /// <summary>Custom sound slot 1.</summary>
         Custom1 = 10001,
+        /// <summary>Custom sound slot 2.</summary>
         Custom2 = 10002,
+        /// <summary>Custom sound slot 3.</summary>
         Custom3 = 10003,
     }
+    /// <summary>Raised when a new sub-device is added to the gateway.</summary>
     public event Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync = (_) => Task.CompletedTask;
+
+    /// <summary>
+    /// Raised when a repeated discovery finds that the device is no longer paired with the gateway. The device is not in
+    /// <see cref="GetDevices"/> any more and is disposed after the handlers return; if it is paired again,
+    /// <see cref="OnDeviceDiscoveredAsync"/> passes a new object.
+    /// </summary>
+    public event Func<GatewaySubDeviceBase, Task> OnDeviceRemovedAsync = _ => Task.CompletedTask;
     /// <summary>
     /// Raised for every event of every sub-device after it has been discovered.
     /// Handlers of the device itself and of this event run concurrently.
@@ -262,6 +304,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
         if (IsDisposed) throw new ObjectDisposedException(GetType().Name);
     }
 
+    /// <inheritdoc/>
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
@@ -313,6 +356,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
         }
     }
 
+    /// <inheritdoc/>
     public override string ToString() =>
         $"Model: {MARKET_MODEL} {MODEL}, Sid: {Sid}, Illumination: {Illumination}, Rgb: {Rgb}, ProtoVersion: {ProtoVersion}";
 }

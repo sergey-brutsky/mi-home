@@ -9,32 +9,48 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class XiaomiSmartHumanBodySensor2 : ProtocolMappedDeviceBase, IProtocolMappedBleDevice, IBatteryPowered
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "RTCGQ02LM";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "lumi.motion.bmgl01";
+    /// <summary>Motion and ambient light combinations reported by the sensor.</summary>
     public enum MotionState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>Motion was detected without light.</summary>
         MotionWithoutLight = 0,
+        /// <summary>Motion was detected with light.</summary>
         MotionWithLight = 100,
     }
+    /// <summary>Intervals reported after motion stops.</summary>
     public enum NoMotionState
     {   // Only these intervals are exposed by the sensor
+        /// <summary>No motion for 120 seconds.</summary>
         Idle120Seconds = 120,
+        /// <summary>No motion for 300 seconds.</summary>
         Idle300Seconds = 300,
     }
+    /// <summary>Ambient light states reported by the sensor.</summary>
     public enum LightState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>The sensor reports no light.</summary>
         LightOff = 0,
+        /// <summary>The sensor reports light.</summary>
         LightOn = 1,
     }
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 2701;
     private const int MOTION_EID = 15;
     private const int LIGHT_EID = 4120;
     private const int IDLE_TIME_EID = 4119;
+    /// <summary>Most recently reported motion state.</summary>
     public MotionState Motion { get; private set; } = MotionState.Unknown;
     /// <summary>Raised only when the reported motion state changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<MotionState>, Task> OnMotionDetectedAsync = (_) => Task.CompletedTask;
+    /// <summary>Most recently reported light state.</summary>
     public LightState Light { get; private set; } = LightState.Unknown;
     /// <summary>Raised only when light changes; the previous and the new states are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<LightState>, Task> OnLightChangeAsync = (_) => Task.CompletedTask;
@@ -45,13 +61,17 @@ public sealed class XiaomiSmartHumanBodySensor2 : ProtocolMappedDeviceBase, IPro
     public event Func<ValueChange<NoMotionState>, Task> OnNoMotionDetectedAsync = (_) => Task.CompletedTask;
     private NoMotionState _noMotion;
     private bool _hasBatteryReport;
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
+    /// <inheritdoc/>
     public byte BatteryPercent { get; private set; }
 
     /// <summary>Raised on every battery report; the previous and the new values are passed in <see cref="ValueChange{T}"/>.</summary>
     public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public XiaomiSmartHumanBodySensor2(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -94,6 +114,7 @@ public sealed class XiaomiSmartHumanBodySensor2 : ProtocolMappedDeviceBase, IPro
         });
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var battery = _hasBatteryReport ? $"{BatteryPercent}%" : "Unknown";
