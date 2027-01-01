@@ -15,9 +15,12 @@ namespace MiHomeLib.Devices;
 /// </summary>
 public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSensor
 {
+    /// <summary>Contact states reported by the door or window sensor.</summary>
     public enum DoorWindowContactState
     {
+        /// <summary>The contact is closed.</summary>
         Closed = 0,
+        /// <summary>The contact is open.</summary>
         Opened = 1
     }
 
@@ -26,8 +29,11 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     private readonly object _contactLock = new();
     private long _contactGeneration;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <summary>Most recently reported contact state.</summary>
     public DoorWindowContactState Contact { get; private set; }
     bool? IContactSensor.IsOpen => Contact == DoorWindowContactState.Opened;
 
@@ -40,7 +46,9 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
 
 
 
+    /// <summary>Raised on each open contact report, even when the contact was already open.</summary>
     public event Func<Task> OnOpenAsync = () => Task.CompletedTask;
+    /// <summary>Raised on each closed contact report, even when the contact was already closed.</summary>
     public event Func<Task> OnCloseAsync = () => Task.CompletedTask;
 
     /// <summary>
@@ -71,6 +79,7 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
         _fiveMinutesTimer = fiveMinutesTimer;
     }
 
+    /// <inheritdoc/>
     public override void Dispose()
     {
         lock (_contactLock)
@@ -188,6 +197,7 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.XiaomiGateway2))

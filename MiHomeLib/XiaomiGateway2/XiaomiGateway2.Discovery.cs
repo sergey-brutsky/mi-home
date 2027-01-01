@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MiHomeLib.MiioDevices;
+using MiHomeLib.MiioDevices.Internal;
 
 
 namespace MiHomeLib.XiaomiGateway2;
@@ -74,6 +75,7 @@ public partial class XiaomiGateway2
             await notifications.ConfigureAwait(false);
             ThrowIfMessageBufferFailed();
             discoveryCancellation.Token.ThrowIfCancellationRequested();
+            await RemoveMissingDevicesAsync(discoveryCancellation.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -465,6 +467,13 @@ public partial class XiaomiGateway2
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
     }
 
+    // miIO commands follow the gateway to its new address.
+    private void RememberGatewaySource(IPAddress? source)
+    {
+        Volatile.Write(ref _gatewaySource, source);
+        if (source is not null && _miioTransport is MiioTransport transport) transport.OfferAddress(source);
+    }
+
     // The gateway reports its own state the same way as its sub-devices, under the model "gateway"
     private void ProcessGatewayMessage(Gateway2Message cmd, IPAddress? source)
     {
@@ -476,7 +485,7 @@ public partial class XiaomiGateway2
             return;
         }
         if (cmd.Sid != expectedSid) return;
-        if (source is not null) Volatile.Write(ref _gatewaySource, source);
+        if (source is not null) RememberGatewaySource(source);
 
         var raiseAvailabilityEvent = false;
         lock (_gatewayAvailabilityLock)
@@ -550,10 +559,56 @@ public partial class XiaomiGateway2
         catch (Exception exception) { _logger.LogError(exception, "Unexpected error"); }
     }
 
+    // A device is removed when two lists in a row do not contain it and it has sent nothing in between.
+    private async Task RemoveMissingDevicesAsync(CancellationToken cancellationToken)
+    {
+        var listed = Volatile.Read(ref _gatewayDeviceSids)!;
+        var missing = _devices.ToList().Where(device => !listed.Contains(device.DeviceId))
+            .Select(device => (Device: device, LastMessage: device.LastTimeMessageReceived)).ToList();
+        if (missing.Count == 0) return;
+
+        await Task.Delay(RemovalConfirmationDelay, cancellationToken).ConfigureAwait(false);
+        var confirmation = new TaskCompletionSource<HashSet<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _confirmationList, confirmation);
+        try
+        {
+            _messageTransport.SendDiscover();
+            if (!await WaitForDiscoveryAckAsync(confirmation.Task, cancellationToken).ConfigureAwait(false))
+            {
+                _logger.LogDebug("Gateway 2 did not confirm its device list, no device is removed.");
+                return;
+            }
+        }
+        catch (System.Net.Sockets.SocketException exception)
+        {
+            _logger.LogDebug(exception, "Could not request the Gateway 2 device list again, no device is removed.");
+            return;
+        }
+        finally { Volatile.Write(ref _confirmationList, null); }
+
+        var confirmed = await confirmation.Task.ConfigureAwait(false);
+        foreach (var (device, lastMessage) in missing)
+        {
+            if (confirmed.Contains(device.DeviceId) || device.LastTimeMessageReceived != lastMessage ||
+                !_devices.Remove(device)) continue;
+            _logger.LogInformation("Device '{Sid}' is no longer paired with the gateway and has been removed.", device.DeviceId);
+            await _host.RaiseDeviceRemovedAsync(OnDeviceRemovedAsync, device)
+                .CompletesWithinAsync(null, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static List<string> ReadDeviceSids(Gateway2Message ack) =>
+        [ack.Sid!, .. JsonNode.Parse(ack.Data!)!.AsArray().Select(x => x!.ToString()!)];
+
     private void AcceptDiscoveryAck(Gateway2Message ack, IPAddress? source)
     {
         var asyncDiscovery = Interlocked.Exchange(ref _asyncDiscovery, null);
-        if (asyncDiscovery is null) return; // duplicate or unsolicited acknowledgement
+        if (asyncDiscovery is null)
+        {
+            var confirmation = Volatile.Read(ref _confirmationList);
+            confirmation?.TrySetResult(new HashSet<string>(ReadDeviceSids(ack), StringComparer.Ordinal));
+            return;
+        }
         Task readingDevices;
 
         try
@@ -562,9 +617,9 @@ public partial class XiaomiGateway2
             Sid = ack.Sid;
 
             // the gateway itself is read first, then its sub-devices
-            List<string> sids = [ack.Sid!, .. JsonNode.Parse(ack.Data!)!.AsArray().Select(x => x!.ToString()!)];
+            var sids = ReadDeviceSids(ack);
             Volatile.Write(ref _gatewayDeviceSids, new HashSet<string>(sids, StringComparer.Ordinal));
-            Volatile.Write(ref _gatewaySource, source);
+            RememberGatewaySource(source);
             readingDevices = ReadDevicesAsync(sids, asyncDiscovery.Token);
         }
         catch (Exception e)

@@ -35,19 +35,21 @@ internal sealed class MqttActionProcessor : IActionProcessor
 
     private MqttActionProcessor(string action,
         Func<JsonElement, (string Did, JsonElement Payload, DateTime? Time)> read,
-        Func<JsonElement, JsonElement> deviceIdSource, GatewayDevices devices, ILoggerFactory loggerFactory)
+        Func<JsonElement, JsonElement> deviceIdSource, GatewayDevices devices, ILoggerFactory loggerFactory,
+        Action<string>? onUnknownDevice)
     {
         _action = action;
         _read = read;
         _deviceIdSource = deviceIdSource;
         _logger = loggerFactory.CreateLogger("MiHomeLib.MqttGateway.ActionProcessors." + Definitions[action].LoggerName);
-        _dispatcher = new MqttDeviceDispatcher(devices, _logger, action);
+        _dispatcher = new MqttDeviceDispatcher(devices, _logger, action, onUnknownDevice);
     }
 
-    internal static MqttActionProcessor Create(string action, GatewayDevices devices, ILoggerFactory loggerFactory)
+    internal static MqttActionProcessor Create(string action, GatewayDevices devices, ILoggerFactory loggerFactory,
+        Action<string>? onUnknownDevice = null)
     {
         var definition = Definitions[action];
-        return new MqttActionProcessor(action, definition.Read, definition.DeviceIdSource, devices, loggerFactory);
+        return new MqttActionProcessor(action, definition.Read, definition.DeviceIdSource, devices, loggerFactory, onUnknownDevice);
     }
 
     public string ReadDeviceId(JsonElement message) => MqttJson.DeviceId(_deviceIdSource(message));

@@ -29,6 +29,7 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
         _eventTasks.Stop();
         return true;
     }
+    /// <summary>Stops event delivery and releases the device's resources.</summary>
     public virtual void Dispose() => BeginDispose();
 
     // Category is the concrete device type, so logging can be tuned per device

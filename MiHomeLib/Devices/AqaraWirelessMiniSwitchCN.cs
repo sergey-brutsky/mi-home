@@ -10,27 +10,39 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraWirelessMiniSwitchCN : LumiBatteryDeviceBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "WXKG11LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "remote.b1acn01";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.remote.b1acn01";
 
+    /// <summary>Types of button actions reported by the device.</summary>
     public enum ClickArg
     {
+        /// <summary>One click.</summary>
         SingleClick = 1,
+        /// <summary>Two clicks in succession.</summary>
         DoubleClick = 2,
+        /// <summary>A button was pressed and held.</summary>
         LongPressHold = 16,
+        /// <summary>A held button was released.</summary>
         LongPressRelease = 17
     }
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
     private string? _status;
 
     /// <summary>The last recognized click, or null before the first click.</summary>
     public ClickArg? LastClick { get; private set; }
 
+    /// <summary>Raised for each recognized button action, including repeated actions of the same type.</summary>
     public event Func<ClickArg, Task> OnClickAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraWirelessMiniSwitchCN(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -77,6 +89,7 @@ public sealed class AqaraWirelessMiniSwitchCN : LumiBatteryDeviceBase
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.XiaomiGateway2))

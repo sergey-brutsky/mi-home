@@ -14,20 +14,29 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappedManageableDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "DJT11LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "vibration";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.vibration.aq1";
 
+    /// <summary>Sensitivity levels accepted by the vibration sensor.</summary>
     public enum SensitivityState
     {
+        /// <summary>Low sensitivity.</summary>
         Low = 21,
+        /// <summary>Medium sensitivity.</summary>
         Middle = 11,
+        /// <summary>High sensitivity.</summary>
         High = 1,
     }
 
     private const string SENSIVITY_RES_NAME = "14.1.85";
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
     /// <summary>
@@ -50,8 +59,11 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
 
 
 
+    /// <summary>Raised for each vibration report.</summary>
     public event Func<Task> OnVibrationAsync = () => Task.CompletedTask;
+    /// <summary>Raised for each tilt report.</summary>
     public event Func<Task> OnTiltAsync = () => Task.CompletedTask;
+    /// <summary>Raised for each free-fall report.</summary>
     public event Func<Task> OnFreeFallAsync = () => Task.CompletedTask;
 
     /// <summary>
@@ -73,6 +85,7 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
 
 
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraVibrationSensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -143,6 +156,7 @@ public sealed class AqaraVibrationSensor : LumiBatteryDeviceBase, IProtocolMappe
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.XiaomiGateway2))

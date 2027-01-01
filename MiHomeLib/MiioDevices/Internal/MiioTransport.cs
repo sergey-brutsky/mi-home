@@ -27,14 +27,20 @@ namespace MiHomeLib.MiioDevices.Internal;
 
 internal partial class MiioTransport : IMiioTransport, IMiioRequests
 {
-    private readonly string _ip;
+    private volatile string _ip;
     private readonly string _token;
     private readonly UdpClient _udpClient;
     private readonly SemaphoreSlim _requests = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
     private int _disposed;
-    private readonly IPEndPoint _endpoint;
+    // Changed only while the request queue is held.
+    private IPEndPoint _endpoint;
+    // Unlike initialPacket, the id survives a timeout: it proves that a new address belongs to the same device.
+    private uint? _knownDeviceId;
+    private IPEndPoint? _offeredEndpoint;
+    private IPEndPoint? _rejectedEndpoint;
+    private const int OfferedAddressAttempts = 2;
     private const int HELLO_LENGTH = 32;
     // Added to the request id of every repeated attempt: some devices ignore a request whose id they have already seen
     private const int RETRY_ID_STEP = 1_000_000;
@@ -212,6 +218,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
             await _requests.WaitAsync(effectiveToken).ConfigureAwait(false);
             acquired = true;
             effectiveToken.ThrowIfCancellationRequested();
+            await MoveToOfferedEndpointAsync(effectiveToken).ConfigureAwait(false);
             return await ExchangeAsync(msg, request, requestId, attemptLimit, retryPolicy, effectiveToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -230,6 +237,7 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         catch (TimeoutException)
         {
             initialPacket = null;
+            Volatile.Write(ref _rejectedEndpoint, null);
             _deviceStamp = 0;
             _sinceDeviceStamp.Reset();
             throw;
@@ -238,6 +246,61 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
         {
             if (acquired) _requests.Release();
         }
+    }
+
+    /// <summary>
+    /// Remembers an address the device was seen at. The next request moves there if the device answers a hello from it.
+    /// </summary>
+    internal void OfferAddress(IPAddress address) => OfferEndpoint(new IPEndPoint(address, Volatile.Read(ref _endpoint).Port));
+
+    internal void OfferEndpoint(IPEndPoint endpoint)
+    {
+        if (endpoint.Equals(Volatile.Read(ref _endpoint)))
+            Volatile.Write(ref _offeredEndpoint, null);
+        else if (!endpoint.Equals(Volatile.Read(ref _rejectedEndpoint)))
+            Volatile.Write(ref _offeredEndpoint, endpoint);
+    }
+
+    private async Task MoveToOfferedEndpointAsync(CancellationToken cancellationToken)
+    {
+        if (Interlocked.Exchange(ref _offeredEndpoint, null) is not { } offered || offered.Equals(_endpoint)) return;
+
+        var previous = _endpoint;
+        var moved = false;
+        Volatile.Write(ref _endpoint, offered);
+        try
+        {
+            var bytes = HELLO_REQUEST.ToByteArray();
+            for (var attempt = 0; attempt < OfferedAddressAttempts && !moved; attempt++)
+            {
+                try { await _udpClient.SendAsync(bytes, bytes.Length, offered).ConfigureAwait(false); }
+                catch (SocketException) { break; } // no route to the offered address
+                var end = GetUtcNow() + HelloRefreshTimeout;
+                while (!moved && await ReceiveUntilAsync(end, cancellationToken).ConfigureAwait(false) is { } received)
+                {
+                    if (received.Length != HELLO_LENGTH) continue;
+                    MiioPacket hello;
+                    try { hello = new MiioPacket(received); }
+                    catch (InvalidDataException) { continue; }
+                    if (_knownDeviceId is { } known && hello.DeviceId != known) continue;
+                    RememberHello(hello);
+                    _ip = offered.Address.ToString();
+                    moved = true;
+                }
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref _rejectedEndpoint, moved ? null : offered);
+            if (!moved) Volatile.Write(ref _endpoint, previous);
+        }
+    }
+
+    private void RememberHello(MiioPacket hello)
+    {
+        initialPacket = hello;
+        _knownDeviceId = hello.DeviceId;
+        RememberDeviceStamp(hello.Stamp);
     }
 
     private async Task<string> ExchangeAsync(string msg, JsonObject? request, int? requestId, int? attemptLimit,
@@ -361,9 +424,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                 continue;
             }
 
-            try { initialPacket = new MiioPacket(received); }
+            try { RememberHello(new MiioPacket(received)); }
             catch (InvalidDataException) { continue; }
-            RememberDeviceStamp(initialPacket.Stamp);
             return null;
         }
         return null;
@@ -476,9 +538,8 @@ internal partial class MiioTransport : IMiioTransport, IMiioRequests
                 // hello response message must be 32 bytes, anything else is a late answer to an earlier request
                 if (received.Length != HELLO_LENGTH) continue;
 
-                try { initialPacket = new MiioPacket(received); }
+                try { RememberHello(new MiioPacket(received)); }
                 catch (InvalidDataException) { continue; }
-                RememberDeviceStamp(initialPacket.Stamp);
                 return;
             }
         }

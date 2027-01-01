@@ -12,29 +12,46 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL_86SW2_ES1)]
 public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBatteryPowered
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "WXKG02LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "remote.b286acn01";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.remote.b286acn01";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL_86SW2 = "lumi.sensor_86sw2";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL_86SW2_ES1 = "lumi.sensor_86sw2.es1";
 
+    /// <summary>Buttons that a click report can identify.</summary>
     public enum Button
     {
+        /// <summary>Left button.</summary>
         Left,
+        /// <summary>Right button.</summary>
         Right,
+        /// <summary>Both buttons.</summary>
         Both,
     }
 
+    /// <summary>Types of button actions reported by the device.</summary>
     public enum ClickArg
     {
+        /// <summary>One click.</summary>
         SingleClick = 1,
+        /// <summary>Two clicks in succession.</summary>
         DoubleClick = 2,
+        /// <summary>A button was pressed and held.</summary>
         LongPressHold = 16,
+        /// <summary>A held button was released.</summary>
         LongPressRelease = 17,
     }
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <summary>Most recently reported voltage in volts.</summary>
     public float Voltage { get; private set; }
 
     /// <summary>
@@ -72,6 +89,7 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
     /// </summary>
     public event Func<ValueChange<byte>, Task> OnChipTemperatureChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraDualWallWirelessSwitch(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -91,10 +109,12 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
         map.LumiMqtt("13.5.85", value => RaiseLumiClick(Button.Both, value.ReadInt32()));
         map.LumiMqtt("8.0.2008", "voltage",
             value => UpdateVoltage(value.ReadInt32() / 1000f),
-            value => Voltage = value.GetValue<int>() / 1000f);
+            value => Voltage = value.GetValue<int>() / 1000f,
+            value => UpdateIfChanged(Voltage, value.GetValue<int>() / 1000f, UpdateVoltage));
         map.LumiMqtt("8.0.2001", "battery",
-            value => SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () => BatteryPercent = value.ReadByte(), OnBatteryPercentChangeAsync),
-            value => BatteryPercent = checked((byte)value.GetValue<int>()));
+            value => UpdateBatteryPercent(value.ReadByte()),
+            value => BatteryPercent = checked((byte)value.GetValue<int>()),
+            value => UpdateIfChanged(BatteryPercent, checked((byte)value.GetValue<int>()), UpdateBatteryPercent));
         map.LumiMqtt("8.0.9001", value => BatteryLow = value.ReadInt32() == 1);
         map.LumiMqtt("8.0.2006",
             value => SetAndRaise(nameof(OnChipTemperatureChangeAsync), ChipTemperature, () => ChipTemperature = value.ReadByte(), OnChipTemperatureChangeAsync));
@@ -111,6 +131,9 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
 
         RaiseEvent(nameof(OnButtonClickAsync), OnButtonClickAsync, button, (ClickArg)code);
     }
+
+    private void UpdateBatteryPercent(byte value) =>
+        SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () => BatteryPercent = value, OnBatteryPercentChangeAsync);
 
     private void UpdateVoltage(float value) => SetAndRaise(nameof(OnVoltageChangeAsync), Voltage, () => Voltage = value, OnVoltageChangeAsync);
 
@@ -136,6 +159,7 @@ public sealed class AqaraDualWallWirelessSwitch : ProtocolMappedDeviceBase, IBat
         RaiseEvent(nameof(OnButtonClickAsync), OnButtonClickAsync, button, click.Value);
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.LumiMqtt))

@@ -10,11 +10,13 @@ namespace MiHomeLib.Protocols;
 
 internal sealed class ProtocolDeviceMap
 {
-    private sealed class Mapping(string? propertyName, Action<JsonElement> update, Action<JsonNode>? initialize)
+    private sealed class Mapping(string? propertyName, Action<JsonElement> update, Action<JsonNode>? initialize,
+        Action<JsonNode>? refresh = null)
     {
         public string? PropertyName { get; } = propertyName;
         public Action<JsonElement> Update { get; } = update;
         public Action<JsonNode>? Initialize { get; } = initialize;
+        public Action<JsonNode>? Refresh { get; } = refresh ?? initialize;
     }
 
     private readonly Dictionary<DeviceProtocol, Dictionary<string, Mapping>> _mappings = [];
@@ -76,13 +78,14 @@ internal sealed class ProtocolDeviceMap
         string resource,
         string propertyName,
         Action<JsonElement> update,
-        Action<JsonNode>? initialize)
+        Action<JsonNode>? initialize,
+        Action<JsonNode>? refresh = null)
     {
         ValidateInitialPropertyName(propertyName);
         if (initialize is null)
             throw new ArgumentNullException(nameof(initialize));
 
-        var mapping = Add(DeviceProtocol.LumiMqtt, resource, propertyName, update, initialize);
+        var mapping = Add(DeviceProtocol.LumiMqtt, resource, propertyName, update, initialize, refresh);
         _initialProperties.Add(mapping);
         _initialPropertyNames.Add(propertyName);
     }
@@ -142,12 +145,20 @@ internal sealed class ProtocolDeviceMap
         mapping.Initialize!(value);
     }
 
+    public void RefreshProperty(string name, JsonNode value)
+    {
+        var mapping = _initialProperties.FirstOrDefault(property => property.PropertyName == name)
+            ?? throw new ArgumentException($"Initial property '{name}' is not mapped.", nameof(name));
+        mapping.Refresh!(value);
+    }
+
     private Mapping Add(
         DeviceProtocol protocol,
         string key,
         string? propertyName,
         Action<JsonElement> update,
-        Action<JsonNode>? initialize)
+        Action<JsonNode>? initialize,
+        Action<JsonNode>? refresh = null)
     {
         if (key is null) throw new ArgumentNullException(nameof(key));
         if (string.IsNullOrWhiteSpace(key))
@@ -155,7 +166,7 @@ internal sealed class ProtocolDeviceMap
         if (update is null)
             throw new ArgumentNullException(nameof(update));
 
-        var mapping = new Mapping(propertyName, update, initialize);
+        var mapping = new Mapping(propertyName, update, initialize, refresh);
         if (!_mappings.TryGetValue(protocol, out var protocolMappings))
         {
             protocolMappings = new Dictionary<string, Mapping>(StringComparer.Ordinal);

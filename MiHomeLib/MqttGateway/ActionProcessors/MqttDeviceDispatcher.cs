@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace MiHomeLib.MqttGateway.ActionProcessors;
 
 internal sealed class MqttDeviceDispatcher(
-    GatewayDevices devices, ILogger logger, string action)
+    GatewayDevices devices, ILogger logger, string action, Action<string>? onUnknownDevice = null)
 {
     private readonly FirstOccurrences _unknownDids = new();
 
@@ -26,7 +26,10 @@ internal sealed class MqttDeviceDispatcher(
             if (expectedUnknown)
                 logger.LogDebug("Did '{Did}' is unknown. Skipping '{Action}' command for this device.", did, action);
             else
+            {
                 logger.Log(_unknownDids.LevelFor(did), "Did '{Did}' is unknown. Cannot process '{Action}' command for this device.", did, action);
+                onUnknownDevice?.Invoke(did);
+            }
             return;
         }
 

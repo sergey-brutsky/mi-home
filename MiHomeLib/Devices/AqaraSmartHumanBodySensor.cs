@@ -11,8 +11,11 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraSmartHumanBodySensor : MotionSensorBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "RTCGQ11LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "sensor_motion.aq2";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_motion.aq2";
 
     /// <summary>
@@ -25,6 +28,7 @@ public sealed class AqaraSmartHumanBodySensor : MotionSensorBase
     /// </summary>
     public event Func<ValueChange<int>, Task> OnLuxChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraSmartHumanBodySensor(string deviceId, int shortId, ILoggerFactory loggerFactory)
         : this(deviceId, shortId, loggerFactory, period => new SimpleTimer(period)) { }
 

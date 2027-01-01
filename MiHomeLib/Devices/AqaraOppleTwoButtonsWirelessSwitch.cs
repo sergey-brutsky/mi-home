@@ -9,7 +9,9 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraOppleTwoButtonsWirelessSwitch : AqaraOppleWirelessSwitch
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "WXCJKG11LM";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.remote.b286opcn01";
 
     private protected override string MarketModel => MARKET_MODEL;
@@ -20,6 +22,7 @@ public sealed class AqaraOppleTwoButtonsWirelessSwitch : AqaraOppleWirelessSwitc
     /// <summary>Raised for each supported click report from button 2.</summary>
     public event Func<ClickArg, Task> OnButton2ClickAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraOppleTwoButtonsWirelessSwitch(string deviceId, int shortId, ILoggerFactory loggerFactory)
         : base(deviceId, shortId, loggerFactory) { }
 

@@ -7,11 +7,15 @@ using System;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>Mijia Smart Socket 2 for the Chinese market.</summary>
 public sealed class MijiaSmartSocket2China : MiotGenericDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "ZNCZ07CM";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "chuangmi.plug.212a01";
 
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public MijiaSmartSocket2China(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
@@ -90,5 +94,6 @@ public sealed class MijiaSmartSocket2China : MiotGenericDevice
         await SetMiotPropertyAsync(7, 2, value, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc/>
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
 }

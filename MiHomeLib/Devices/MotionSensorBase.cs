@@ -26,7 +26,9 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
     private readonly object _timerLock = new();
     private long _motionGeneration;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
     /// <summary>UTC time the library received the last motion report, null until the first one</summary>
@@ -62,6 +64,7 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
             .ToArray();
     }
 
+    /// <inheritdoc/>
     public override void Dispose()
     {
         lock (_timerLock)
@@ -154,6 +157,7 @@ public abstract class MotionSensorBase : LumiBatteryDeviceBase
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.XiaomiGateway2))

@@ -11,11 +11,15 @@ using MiHomeLib.MiioDevices;
 
 namespace MiHomeLib.MqttGateway;
 
+/// <summary>Shared miIO commands and MQTT discovery for the Multimode Gateway 2 variants.</summary>
 public abstract class MultimodeGateway2Base : MqttGatewayBase
 {
     private protected MultimodeGateway2Base(MqttGatewayOptions options, string endMarker)
         : this(ConnectionOptions.Validate(options, requireDid: true).Ip, options.Token, options.Did,
-            options.MqttPort, endMarker, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays) { }
+            options.MqttPort, endMarker, options.LoggerFactory, options.MiioResponseTimeout, options.ReconnectDelays)
+    {
+        DiscoverNewDevices = options.DiscoverNewDevices;
+    }
 
 
 
@@ -34,10 +38,14 @@ public abstract class MultimodeGateway2Base : MqttGatewayBase
     private protected MultimodeGateway2Base(string did, IMiioTransport miioTransport, IMqttTransport mqttTransport, IDevicesDiscoverer devicesDiscoverer, ILoggerFactory? loggerFactory)
         : base(did, miioTransport, mqttTransport, devicesDiscoverer, loggerFactory) { }
     
+    /// <summary>Network access modes reported and accepted by the gateway.</summary>
     public enum AccessModeValue
     {
+        /// <summary>Wired LAN access.</summary>
         LAN = 0,
+        /// <summary>2.4 GHz wireless access.</summary>
         Wireless2G = 1,
+        /// <summary>5 GHz wireless access.</summary>
         Wireless5G = 2,
     }
 

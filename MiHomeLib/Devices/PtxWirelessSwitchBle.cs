@@ -12,14 +12,21 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class PtxWirelessSwitchBle : ProtocolMappedDeviceBase, IProtocolMappedBleDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "PTX-YK1-QMIMB";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "090615.remote.btsw1";
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 14523;
 
+    /// <summary>Types of button actions reported by the device.</summary>
     public enum ClickArg
     {
+        /// <summary>One click.</summary>
         SingleClick = 1012,
+        /// <summary>Two clicks in succession.</summary>
         DoubleClick = 1013,
+        /// <summary>A long press was reported.</summary>
         LongPressClick = 1014, // press & hold more than 5 seconds
     }
 
@@ -29,9 +36,12 @@ public sealed class PtxWirelessSwitchBle : ProtocolMappedDeviceBase, IProtocolMa
     // unfortunately percentage is not available for this device :(
     private const int LOW_BATTERY_SIID = 3; 
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public PtxWirelessSwitchBle(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -57,5 +67,6 @@ public sealed class PtxWirelessSwitchBle : ProtocolMappedDeviceBase, IProtocolMa
     /// </summary>
     public event Func<Task> OnLowBatteryAsync = () => Task.CompletedTask;
 
+    /// <inheritdoc/>
     public override string ToString() => GetBaseInfo(MARKET_MODEL, MODEL) + $"Mac: {Mac}";
 }

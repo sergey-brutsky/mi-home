@@ -6,17 +6,25 @@ using Microsoft.Extensions.Logging;
 
 namespace MiHomeLib.Devices;
 
+/// <summary>Aqara Zigbee sensor for temperature, humidity and pressure.</summary>
 [ProtocolDeviceModel(DeviceProtocol.XiaomiGateway2, XIAOMI_GATEWAY2_MODEL)]
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraTemperatureHumiditySensor : LumiBatteryDeviceBase, ITemperatureSensor, IHumiditySensor, IPressureSensor
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "WSDCGQ11LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "weather.v1";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.weather";
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <inheritdoc/>
     public float Temperature { get; private set; }
+    /// <inheritdoc/>
     public float Humidity { get; private set; }
     /// <summary>Atmospheric pressure in hectopascals.</summary>
     public float Pressure { get; private set; }
@@ -34,6 +42,7 @@ public sealed class AqaraTemperatureHumiditySensor : LumiBatteryDeviceBase, ITem
     /// </summary>
     public event Func<ValueChange<float>, Task> OnPressureChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraTemperatureHumiditySensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -48,13 +57,16 @@ public sealed class AqaraTemperatureHumiditySensor : LumiBatteryDeviceBase, ITem
 
         map.LumiMqtt("0.3.85", "pressure",
             value => UpdatePressure(value.ReadInt32() / 100f),
-            value => Pressure = value.GetValue<int>() / 100f);
+            value => Pressure = value.GetValue<int>() / 100f,
+            value => UpdateIfChanged(Pressure, value.GetValue<int>() / 100f, UpdatePressure));
         map.LumiMqtt("0.1.85", "temperature",
             value => UpdateTemperature(value.ReadInt32() / 100f),
-            value => Temperature = value.GetValue<int>() / 100f);
+            value => Temperature = value.GetValue<int>() / 100f,
+            value => UpdateIfChanged(Temperature, value.GetValue<int>() / 100f, UpdateTemperature));
         map.LumiMqtt("0.2.85", "humidity",
             value => UpdateHumidity(value.ReadInt32() / 100f),
-            value => Humidity = value.GetValue<int>() / 100f);
+            value => Humidity = value.GetValue<int>() / 100f,
+            value => UpdateIfChanged(Humidity, value.GetValue<int>() / 100f, UpdateHumidity));
         MapBattery(map);
     }
 
@@ -77,6 +89,7 @@ public sealed class AqaraTemperatureHumiditySensor : LumiBatteryDeviceBase, ITem
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var model = Model ?? LUMI_MQTT_MODEL;

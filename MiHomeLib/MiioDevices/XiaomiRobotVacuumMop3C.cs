@@ -8,50 +8,83 @@ using System.Linq;
 
 namespace MiHomeLib.MiioDevices;
 
+/// <summary>Xiaomi Robot Vacuum Mop 3C controlled over MIoT.</summary>
 public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "B106CN";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "ijai.vacuum.v18";
 
+    /// <summary>Operating states reported by the vacuum.</summary>
     public enum Status
     {
+        /// <summary>Sleeping.</summary>
         Sleep = 0,
+        /// <summary>Waiting for a command.</summary>
         Idle = 1,
+        /// <summary>Operation is paused.</summary>
         Paused = 2,
+        /// <summary>Returning to charge.</summary>
         GoCharging = 3,
+        /// <summary>Charging the battery.</summary>
         Charging = 4,
+        /// <summary>Sweeping.</summary>
         Sweeping = 5,
+        /// <summary>Sweeping and mopping.</summary>
         SweepingAndMopping = 6,
+        /// <summary>Mopping.</summary>
         Mopping = 7,
+        /// <summary>Installing a firmware update.</summary>
         Upgrading = 8,
     }
+    /// <summary>Cleaning modes accepted by the vacuum.</summary>
     public enum CleaningMode
     {
+        /// <summary>Sweep only.</summary>
         Sweep = 0,
+        /// <summary>Sweep and mop.</summary>
         SweepAndMop = 1,
+        /// <summary>Mop only.</summary>
         Mop = 2,
     }
+    /// <summary>Sweep types reported and accepted by the vacuum.</summary>
     public enum SweepType
     {
+        /// <summary>Global sweep.</summary>
         Global = 0,
+        /// <summary>Mop only.</summary>
         Mop = 1,
+        /// <summary>Edge sweep.</summary>
         Edge = 2,
+        /// <summary>Area sweep.</summary>
         Area = 3,
+        /// <summary>Point sweep.</summary>
         Point = 4,
+        /// <summary>Remote sweep.</summary>
         Remote = 5,
+        /// <summary>Exploration sweep.</summary>
         Explore = 6,
+        /// <summary>Room sweep.</summary>
         Room = 7,
+        /// <summary>Floor sweep.</summary>
         Floor = 8,
     }
+    /// <summary>Cleaning actions that can be started by the vacuum.</summary>
     public enum CleaningType
     {
+        /// <summary>Start a global sweep.</summary>
         GlobalSweep = 1,
+        /// <summary>Start sweeping only.</summary>
         OnlySweep = 3,
+        /// <summary>Sweep and mop.</summary>
         SweepAndMop = 5,
+        /// <summary>Start mopping only.</summary>
         OnlyMop = 6
     }
     
     // Initialize requests from Random value in order to avoid overlapping requests with the same id    
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public XiaomiRobotVacuumMop3C(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
@@ -182,25 +215,41 @@ public sealed class XiaomiRobotVacuumMop3C : MiotGenericDevice
         }, "Unable to read sweep consumables (7/8-15)");
     }
     
+    /// <inheritdoc/>
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
     
+    /// <summary>Do-not-disturb settings read from the vacuum.</summary>
     public sealed class NoDisturbingSettings
     {
+        /// <summary>Whether do-not-disturb mode is enabled.</summary>
         public bool IsNoDisturbingEnabled { get; internal set; }
+        /// <summary>Hour when do-not-disturb starts.</summary>
         public int DndStartingHour { get; internal set; }
+        /// <summary>Minute when do-not-disturb starts.</summary>
         public int DndStartingMinute { get; internal set; }
+        /// <summary>Hour when do-not-disturb ends.</summary>
         public int DndEndingHour { get; internal set; }
+        /// <summary>Minute when do-not-disturb ends.</summary>
         public int DndEndingMinute { get; internal set; }
     }
+    /// <summary>Remaining life of the vacuum's consumables.</summary>
     public sealed class SweepConsumables
     {    
+        /// <summary>Remaining side brush life in hours.</summary>
         public uint SideBrushLifeHours { get; internal set; }
+        /// <summary>Remaining side brush life in percent.</summary>
         public ushort SideBrushLifePercent { get; internal set; }
+        /// <summary>Remaining main brush life in percent.</summary>
         public ushort MainBrushLifePercent { get; internal set; }
+        /// <summary>Remaining main brush life in hours.</summary>
         public uint MainBrushLifeHours { get; internal set; }
+        /// <summary>Remaining HEPA filter life in percent.</summary>
         public ushort HepaFilterLifePercent { get; internal set; }
+        /// <summary>Remaining HEPA filter life in hours.</summary>
         public uint HepaFilterLifeHours { get; internal set; }
+        /// <summary>Remaining mop life in percent.</summary>
         public ushort MopLifePercent { get; internal set; }
+        /// <summary>Remaining mop life in hours.</summary>
         public uint MopLifeHours { get; internal set; }
     }
 }

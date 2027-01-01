@@ -47,6 +47,14 @@ internal sealed class GatewayDevices
         }
     }
 
+    /// <summary>Removes the device unless another one has taken its id; the caller disposes it.</summary>
+    public bool Remove(GatewaySubDeviceBase device)
+    {
+        lock (_lock)
+            return _devices.TryGetValue(device.DeviceId, out var current) && ReferenceEquals(current, device) &&
+                   _devices.Remove(device.DeviceId);
+    }
+
     public List<GatewaySubDeviceBase> ToList()
     {
         lock (_lock) return [.. _devices.Values];

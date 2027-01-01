@@ -15,24 +15,45 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMappedManageableDevice, IProtocolMappedGateway2ManageableDevice
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "QBKG03LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "ctrl_neutral2";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.ctrl_neutral2";
 
+    /// <summary>Buttons that a click report can identify.</summary>
     public enum Button
     {
+        /// <summary>Left button.</summary>
         Left,
+        /// <summary>Right button.</summary>
         Right,
+        /// <summary>Both buttons.</summary>
         Both,
     }
 
-    public enum SwitchChannelState { Unknown = -1, Off = 0, On = 1 }
+    /// <summary>States reported for a switch channel.</summary>
+    public enum SwitchChannelState
+    {
+        /// <summary>No recognized state has been reported.</summary>
+        Unknown = -1,
+        /// <summary>The output is off.</summary>
+        Off = 0,
+        /// <summary>The output is on.</summary>
+        On = 1
+    }
 
+    /// <summary>Types of button actions reported by the device.</summary>
     public enum ClickArg
     {
+        /// <summary>One click.</summary>
         SingleClick = 1,
+        /// <summary>Two clicks in succession.</summary>
         DoubleClick = 2,
+        /// <summary>A button was pressed and held.</summary>
         LongPressHold = 16,
+        /// <summary>A held button was released.</summary>
         LongPressRelease = 17,
     }
 
@@ -48,7 +69,9 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     private SwitchChannelState _leftChannel = SwitchChannelState.Unknown;
     private SwitchChannelState _rightChannel = SwitchChannelState.Unknown;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
 
@@ -75,6 +98,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
     /// </summary>
     public event Func<Button, ClickArg, Task> OnButtonClickAsync = (_, _) => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraDualWallSwitch(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -234,6 +258,7 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
             OnSwitchChannelRightAsync);
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var model = Model ?? XIAOMI_GATEWAY2_MODEL;

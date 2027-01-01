@@ -9,23 +9,34 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocolMappedBleDevice, IBatteryPowered, ISmokeSensor
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "JTYJ-GD-03MI";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "lumi.sensor_smoke.mcn02";
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 2455;
     private const int SMOKE_DETECTED_EID = 4117;
     private const int BATTERY_EID = 4106;
     private bool _hasBatteryReport;
 
+    /// <summary>Smoke states reported by the detector.</summary>
     public enum SmokeState
     {
+        /// <summary>No recognized state has been reported.</summary>
         Unknown = -1,
+        /// <summary>The detector reports smoke.</summary>
         SmokeDetected = 1,
+        /// <summary>The detector reports no smoke.</summary>
         NoSmokeDetected = 0,
     }
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
+    /// <summary>Most recently reported smoke state.</summary>
     public SmokeState Smoke { get; private set; } = SmokeState.Unknown;
+    /// <inheritdoc/>
     public byte BatteryPercent { get; private set; }
     bool? ISmokeSensor.IsSmokeDetected => Smoke switch
     {
@@ -40,6 +51,7 @@ public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocol
     /// <summary>Raised on every battery report, including unchanged values.</summary>
     public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifier and logger factory.</summary>
     public XiaomiSmokeSensorGuard(string deviceId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -69,6 +81,7 @@ public sealed class XiaomiSmokeSensorGuard : ProtocolMappedDeviceBase, IProtocol
         });
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var battery = _hasBatteryReport ? $"{BatteryPercent}%" : "Unknown";

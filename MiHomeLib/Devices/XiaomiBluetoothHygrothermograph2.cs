@@ -9,18 +9,26 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiBle, MODEL, PDID)]
 public sealed class XiaomiBluetoothHygrothermograph2(string deviceId, ILoggerFactory loggerFactory) : ProtocolMappedDeviceBase(loggerFactory), IProtocolMappedBleDevice, ITemperatureSensor, IHumiditySensor, IBatteryPowered
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "LYWSD03MMC";
+    /// <summary>Model ID of the device.</summary>
     public const string MODEL = "miaomiaoce.sensor_ht";
+    /// <summary>Product ID used in gateway discovery.</summary>
     public const int PDID = 1371;
 
     private bool _hasTemperatureReport;
     private bool _hasHumidityReport;
     private bool _hasBatteryReport;
 
+    /// <inheritdoc/>
     public override string DeviceId { get; } = deviceId;
+    /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
+    /// <inheritdoc/>
     public float Temperature { get; private set; }
+    /// <inheritdoc/>
     public float Humidity { get; private set; }
+    /// <inheritdoc/>
     public byte BatteryPercent { get; private set; }
 
     /// <summary>
@@ -63,6 +71,7 @@ public sealed class XiaomiBluetoothHygrothermograph2(string deviceId, ILoggerFac
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var temperature = _hasTemperatureReport ? $"{Temperature}°C" : "Unknown";

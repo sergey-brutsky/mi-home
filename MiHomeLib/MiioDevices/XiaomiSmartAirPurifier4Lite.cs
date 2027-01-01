@@ -7,11 +7,54 @@ using System.Threading.Tasks;
 
 namespace MiHomeLib.MiioDevices;
 
-public enum FaultState { NoFaults = 0, Motor = 2, Pm25Sensor = 3 }
-public enum OperationMode { Auto = 0, Sleep = 1, Favorite = 2 }
-public enum ScreenBrightness { Off = 0, Bright = 1, Brightest = 2 }
-public enum AirQuality { Excellent = 0, Good = 1, Moderate = 2, Poor = 3, HeavyPollution = 4, Hazardous = 5 }
+/// <summary>Fault states reported by the purifier.</summary>
+public enum FaultState
+{
+    /// <summary>No fault is reported.</summary>
+    NoFaults = 0,
+    /// <summary>Motor fault.</summary>
+    Motor = 2,
+    /// <summary>PM2.5 sensor fault.</summary>
+    Pm25Sensor = 3
+}
+/// <summary>Operating modes supported by the purifier.</summary>
+public enum OperationMode
+{
+    /// <summary>Automatic mode.</summary>
+    Auto = 0,
+    /// <summary>Sleep mode.</summary>
+    Sleep = 1,
+    /// <summary>Favorite mode.</summary>
+    Favorite = 2
+}
+/// <summary>Brightness levels supported by the purifier display.</summary>
+public enum ScreenBrightness
+{
+    /// <summary>Display off.</summary>
+    Off = 0,
+    /// <summary>Bright display.</summary>
+    Bright = 1,
+    /// <summary>Maximum display brightness.</summary>
+    Brightest = 2
+}
+/// <summary>Air quality categories reported by the purifier.</summary>
+public enum AirQuality
+{
+    /// <summary>Excellent air quality.</summary>
+    Excellent = 0,
+    /// <summary>Good air quality.</summary>
+    Good = 1,
+    /// <summary>Moderate air quality.</summary>
+    Moderate = 2,
+    /// <summary>Poor air quality.</summary>
+    Poor = 3,
+    /// <summary>Heavy pollution.</summary>
+    HeavyPollution = 4,
+    /// <summary>Hazardous air quality.</summary>
+    Hazardous = 5
+}
 
+/// <summary>Xiaomi Smart Air Purifier 4 Lite controlled over MIoT.</summary>
 public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 {
     #region Types and snapshots
@@ -35,9 +78,12 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
     #region Constants and construction
 
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "AC-M17-SC";
+    /// <summary>Model ID reported by the device.</summary>
     public const string MODEL = "zhimi.airp.rma3";
 
+    /// <summary>Creates a device with the specified IP address and miIO token.</summary>
     public XiaomiSmartAirPurifier4Lite(string ip, string token) : this(new MiioTransport(ip, token)) { }
 
     /// <summary>Creates a device with the supplied connection settings. The constructor makes no network requests; the connection is made by the first call that needs it.</summary>
@@ -253,5 +299,6 @@ public sealed class XiaomiSmartAirPurifier4Lite : MiotGenericDevice
 
     #endregion
 
+    /// <inheritdoc/>
     public override string ToString() => GetDeviceInfo(MARKET_MODEL, MODEL);
 }

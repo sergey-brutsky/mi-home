@@ -13,9 +13,13 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL_LEGACY)]
 public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "MFKZQ01LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "sensor_cube.aqgl01";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_cube.aqgl01";
+    /// <summary>Legacy model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL_LEGACY = "lumi.sensor_cube";
 
     // Action codes of the 13.1.85 resource on Lumi MQTT gateways. Not verified on a real cube yet:
@@ -35,21 +39,34 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
     private float? _reportedAngle;
     private int? _reportedDuration;
 
+    /// <summary>Actions reported by the cube.</summary>
     public enum CubeStatus
     {
+        /// <summary>No recognized action has been reported.</summary>
         Undefined,
+        /// <summary>The cube rotated.</summary>
         Rotated,
+        /// <summary>The cube moved.</summary>
         Move,
+        /// <summary>The cube flipped by 90 degrees.</summary>
         Flip90,
+        /// <summary>The cube flipped by 180 degrees.</summary>
         Flip180,
+        /// <summary>The cube was tapped twice.</summary>
         TapTwice,
+        /// <summary>The cube was shaken in the air.</summary>
         ShakeAir,
+        /// <summary>The cube swung.</summary>
         Swing,
+        /// <summary>The cube reported an alert.</summary>
         Alert,
+        /// <summary>The cube detected free fall.</summary>
         FreeFall,
     }
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
 
     /// <summary>
@@ -63,6 +80,7 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
     /// </summary>
     public CubeRotate Rotate { get; private set; }
 
+    /// <summary>Most recently reported voltage in volts.</summary>
     public float Voltage { get; private set; }
 
     /// <summary>
@@ -85,6 +103,7 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
     /// </summary>
     public event Func<ValueChange<byte>, Task> OnBatteryPercentChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraCubeSensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -138,10 +157,12 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
         map.LumiMqtt("0.2.85", value => _reportedDuration = value.ReadInt32());
         map.LumiMqtt("8.0.2008", "voltage",
             value => UpdateVoltage(value.ReadInt32() / 1000f),
-            value => Voltage = value.GetValue<int>() / 1000f);
+            value => Voltage = value.GetValue<int>() / 1000f,
+            value => UpdateIfChanged(Voltage, value.GetValue<int>() / 1000f, UpdateVoltage));
         map.LumiMqtt("8.0.2001", "battery",
-            value => SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () => BatteryPercent = value.ReadByte(), OnBatteryPercentChangeAsync),
-            value => BatteryPercent = checked((byte)value.GetValue<int>()));
+            value => UpdateBatteryPercent(value.ReadByte()),
+            value => BatteryPercent = checked((byte)value.GetValue<int>()),
+            value => UpdateIfChanged(BatteryPercent, checked((byte)value.GetValue<int>()), UpdateBatteryPercent));
     }
 
     private protected override void OnMessageParsing() =>
@@ -161,6 +182,9 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
 
         UpdateStatus(action.Value);
     }
+
+    private void UpdateBatteryPercent(byte value) =>
+        SetAndRaise(nameof(OnBatteryPercentChangeAsync), BatteryPercent, () => BatteryPercent = value, OnBatteryPercentChangeAsync);
 
     private void UpdateVoltage(float value) => SetAndRaise(nameof(OnVoltageChangeAsync), Voltage, () => Voltage = value, OnVoltageChangeAsync);
 
@@ -187,6 +211,7 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
         RaiseEvent(nameof(OnStatusChangedAsync), OnStatusChangedAsync, status);
     }
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         if (IsInitializedFor(DeviceProtocol.LumiMqtt))
@@ -196,12 +221,18 @@ public sealed class AqaraCubeSensor : ProtocolMappedDeviceBase, IBatteryPowered
         return $"Device: {MARKET_MODEL} {Model ?? XIAOMI_GATEWAY2_MODEL} {DeviceId}, Voltage: {Voltage}V, Rotate: [{Rotate}], Status: {Status}";
     }
 
+    /// <summary>Angle and duration reported for a cube rotation.</summary>
+    /// <param name="shift">Angle in degrees.</param>
+    /// <param name="value">Duration in milliseconds.</param>
     public readonly struct CubeRotate(short shift, short value)
     {
+        /// <summary>Angle of the rotation in degrees.</summary>
         public short Shift { get; } = shift;
 
+        /// <summary>Duration of the rotation in milliseconds.</summary>
         public short Value { get; } = value;
 
+        /// <inheritdoc/>
         public override string ToString() => $"{Shift},{Value}";
     }
 }

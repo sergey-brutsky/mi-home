@@ -10,12 +10,18 @@ namespace MiHomeLib.Devices;
 [ProtocolDeviceModel(DeviceProtocol.LumiMqtt, LUMI_MQTT_MODEL)]
 public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
 {
+    /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "SJCGQ11LM";
+    /// <summary>Model ID reported by Xiaomi Gateway 2.</summary>
     public const string XIAOMI_GATEWAY2_MODEL = "sensor_wleak.aq1";
+    /// <summary>Model ID reported by Lumi MQTT gateways.</summary>
     public const string LUMI_MQTT_MODEL = "lumi.sensor_wleak.aq1";
 
+    /// <inheritdoc/>
     public override string DeviceId { get; }
+    /// <summary>Short identifier supplied when the device is discovered.</summary>
     public int ShortId { get; }
+    /// <summary>Whether the latest moisture report indicates a leak.</summary>
     public bool Moisture { get; private set; }
 
     /// <summary>
@@ -23,6 +29,7 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
     /// </summary>
     public event Func<ValueChange<bool>, Task> OnMoistureChangeAsync = _ => Task.CompletedTask;
 
+    /// <summary>Creates the device with its identifiers and logger factory.</summary>
     public AqaraWaterLeakSensor(string deviceId, int shortId, ILoggerFactory loggerFactory) : base(loggerFactory)
     {
         DeviceId = deviceId;
@@ -59,6 +66,7 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
 
 
 
+    /// <inheritdoc/>
     public override string ToString()
     {
         var model = Model ?? LUMI_MQTT_MODEL;

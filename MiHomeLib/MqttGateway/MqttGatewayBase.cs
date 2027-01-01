@@ -20,7 +20,8 @@ using MiHomeLib.MqttGateway.ActionProcessors;
 
 namespace MiHomeLib.MqttGateway;
 
-public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDisposable, IEventTaskTracker
+/// <summary>Base class for gateways that discover sub-devices and receive their reports over MQTT.</summary>
+public abstract partial class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDisposable, IEventTaskTracker
 {
 
     /// <summary>
@@ -48,7 +49,6 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     private readonly SemaphoreSlim _discoveryLock = new(1, 1);
     // The gateway answers these requests. Consecutive timeouts suggest that its miIO port is unreachable.
     private const int MAX_INITIAL_READ_TIMEOUTS = 3;
-    private int _initialReadTimeouts;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _lifetimeToken;
     private CancellationTokenSource? _discoveryCancellation;
@@ -59,7 +59,15 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         get => _host.AvailabilityCheckInterval;
         set => _host.AvailabilityCheckInterval = value;
     }
+    /// <summary>Raised when a new sub-device is added during discovery.</summary>
     public event Func<GatewaySubDeviceBase, Task> OnDeviceDiscoveredAsync = (_) => Task.CompletedTask;
+
+    /// <summary>
+    /// Raised when a repeated discovery finds that the device is no longer paired with the gateway. The device is not in
+    /// <see cref="GetDevices"/> any more and is disposed after the handlers return; if it is paired again,
+    /// <see cref="OnDeviceDiscoveredAsync"/> passes a new object.
+    /// </summary>
+    public event Func<GatewaySubDeviceBase, Task> OnDeviceRemovedAsync = _ => Task.CompletedTask;
     /// <summary>
     /// Raised for every event of every sub-device after it has been discovered.
     /// Handlers of the device itself and of this event run concurrently.
@@ -89,12 +97,12 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
         _supportedActionProcessors = new()
         {
-            { MqttActionProcessor.Report, MqttActionProcessor.Create(MqttActionProcessor.Report, _devices, LoggerFactory) },
-            { MqttActionProcessor.Heartbeat, MqttActionProcessor.Create(MqttActionProcessor.Heartbeat, _devices, LoggerFactory) },
+            { MqttActionProcessor.Report, MqttActionProcessor.Create(MqttActionProcessor.Report, _devices, LoggerFactory, OnUnknownDevice) },
+            { MqttActionProcessor.Heartbeat, MqttActionProcessor.Create(MqttActionProcessor.Heartbeat, _devices, LoggerFactory, OnUnknownDevice) },
             { ZigbeeReadResponseCommandProcessor.ACTION, new ZigbeeReadResponseCommandProcessor(_devices, LoggerFactory) },
-            { MqttActionProcessor.BleEvent, MqttActionProcessor.Create(MqttActionProcessor.BleEvent, _devices, LoggerFactory) },
-            { MqttActionProcessor.EventOccurred, MqttActionProcessor.Create(MqttActionProcessor.EventOccurred, _devices, LoggerFactory) },
-            { PropertiesChangedMethodProcessor.ACTION, new PropertiesChangedMethodProcessor(_devices, LoggerFactory) },
+            { MqttActionProcessor.BleEvent, MqttActionProcessor.Create(MqttActionProcessor.BleEvent, _devices, LoggerFactory, OnUnknownDevice) },
+            { MqttActionProcessor.EventOccurred, MqttActionProcessor.Create(MqttActionProcessor.EventOccurred, _devices, LoggerFactory, OnUnknownDevice) },
+            { PropertiesChangedMethodProcessor.ACTION, new PropertiesChangedMethodProcessor(_devices, LoggerFactory, OnUnknownDevice) },
         };
 
         _mqttTransport = mqttTransport;
@@ -110,9 +118,12 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionLostAsync, handler => handler(),
             exception => Logger.LogError(exception, "Connection event subscriber failed."), this));
 
-    private void OnMqttConnectionRestored() =>
+    private void OnMqttConnectionRestored()
+    {
         _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnConnectionRestoredAsync, handler => handler(),
             exception => Logger.LogError(exception, "Connection event subscriber failed."), this));
+        StartStateRefresh();
+    }
 
     private Task RaiseDeviceEventAsync(DeviceEvent deviceEvent) =>
         _host.RaiseDeviceEventAsync(OnDeviceEventAsync, deviceEvent);
@@ -187,12 +198,15 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
             await EnsureConnectedAsync(discoveryCancellation.Token).ConfigureAwait(false);
             await WaitForDiscoveryWorkAsync(unfinishedNotifications, discoveryCancellation.Token).ConfigureAwait(false);
+            _missingDevices.Clear();
             await DiscoverZigbeeDevices().ConfigureAwait(false);
             _buffer.ThrowIfFailed();
             discoveryCancellation.Token.ThrowIfCancellationRequested();
             await DiscoverBleAndMeshDevices().ConfigureAwait(false);
             _buffer.ThrowIfFailed();
             discoveryCancellation.Token.ThrowIfCancellationRequested();
+            await RemoveMissingDevicesAsync(discoveryCancellation.Token).ConfigureAwait(false);
+            Volatile.Write(ref _discoveredOnce, true);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -277,9 +291,10 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
 
     private protected virtual async Task DiscoverZigbeeDevices()
     {
-        _initialReadTimeouts = 0;
+        var reads = new PropertyReads("the device is added without them and gets its values with its next report");
         var cancellationToken = GetDiscoveryToken();
         var zigbeeDeviceList = await _devicesDiscoverer.DiscoverZigBeeDevicesAsync(cancellationToken).ConfigureAwait(false);
+        RememberMissingDevices(DeviceProtocol.LumiMqtt, zigbeeDeviceList.Select(device => device.Did));
 
         if (zigbeeDeviceList.Count == 0)
         {
@@ -303,6 +318,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
                 DeviceProtocol.LumiMqtt, model, did, 0, LoggerFactory, out var mihomeDevice))
             {
                 MiHomeMetrics.RecordMessageDropped("Mqtt", "unsupported_model");
+                IgnoreUnknownDevice(did);
                 Logger.LogWarning("Device '{Model}' is not supported yet. Please contribute to support", model);
                 continue;
             }
@@ -317,7 +333,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
             try
             {
                 if (props.Length > 0)
-                    await ReadInitialDevicePropertiesAsync(did, props, mappedDevice.SetInitialProperty, cancellationToken).ConfigureAwait(false);
+                    await ReadInitialDevicePropertiesAsync(did, props, mappedDevice.SetInitialProperty, reads,
+                        _buffer.ThrowIfFailed, cancellationToken).ConfigureAwait(false);
                 _buffer.ThrowIfFailed();
             }
             catch (Exception failure)
@@ -382,11 +399,11 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         Volatile.Read(ref _discoveryCancellation)?.Token ?? _lifetimeToken;
 
     private async Task ReadInitialDevicePropertiesAsync(string did, string[] properties, Action<string, JsonNode> setProperty,
-        CancellationToken cancellationToken)
+        PropertyReads reads, Action throwIfFailed, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         object[] request = [did, .. properties];
-        var response = await SendPropertyRequestAsync(did, request, cancellationToken).ConfigureAwait(false);
+        var response = await SendPropertyRequestAsync(did, request, reads, cancellationToken).ConfigureAwait(false);
         if (response is null) return;
 
         if (!IsSuccessfulMiioResponse(response))
@@ -409,8 +426,8 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         for (var i = 0; i < properties.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            _buffer.ThrowIfFailed();
-            response = await SendPropertyRequestAsync(did, [did, properties[i]], cancellationToken).ConfigureAwait(false);
+            throwIfFailed();
+            response = await SendPropertyRequestAsync(did, [did, properties[i]], reads, cancellationToken).ConfigureAwait(false);
             if (response is not null && TryGetMiioResultArray(response, out results) && results.Count == 1)
             {
                 ApplyProperty(properties[i], results[0]!);
@@ -435,24 +452,24 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     // The transport repeats lost requests itself, one call is enough. A device whose properties cannot be read
     // is still added: its values arrive with its next report, one silent device must not stop the discovery
     // null when the gateway did not answer
-    private async Task<JsonNode?> SendPropertyRequestAsync(string did, object[] parameters, CancellationToken cancellationToken)
+    private async Task<JsonNode?> SendPropertyRequestAsync(string did, object[] parameters, PropertyReads reads, CancellationToken cancellationToken)
     {
-        if (_initialReadTimeouts >= MAX_INITIAL_READ_TIMEOUTS) return null;
+        if (reads.Timeouts >= MAX_INITIAL_READ_TIMEOUTS) return null;
         try
         {
             var response = await RequestArrayAsync("get_device_prop", cancellationToken, parameters).ConfigureAwait(false);
-            _initialReadTimeouts = 0;
+            reads.Timeouts = 0;
             return JsonNode.Parse(response);
         }
         catch (TimeoutException e)
         {
-            _initialReadTimeouts++;
+            reads.Timeouts++;
             Logger.LogWarning(
-                "Gateway did not answer the request for the initial properties of device '{Did}', the device is added without them " +
-                "and gets its values with its next report. {Reason}", did, e.Message);
-            if (_initialReadTimeouts == MAX_INITIAL_READ_TIMEOUTS)
-                Logger.LogWarning("Gateway '{Ip}' did not answer {Count} property requests in a row; the remaining devices are added without " +
-                    "initial values and get them with their next reports", _miioTransport.Ip, MAX_INITIAL_READ_TIMEOUTS);
+                "Gateway did not answer the request for the initial properties of device '{Did}', {Consequence}. {Reason}",
+                did, reads.Consequence, e.Message);
+            if (reads.Timeouts == MAX_INITIAL_READ_TIMEOUTS)
+                Logger.LogWarning("Gateway '{Ip}' did not answer {Count} property requests in a row; the remaining devices are not asked and " +
+                    "get their values with their next reports", _miioTransport.Ip, MAX_INITIAL_READ_TIMEOUTS);
             return null;
         }
     }
@@ -483,7 +500,9 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     {
         var cancellationToken = GetDiscoveryToken();
         var ble = await _devicesDiscoverer.DiscoverBleDevicesAsync(cancellationToken).ConfigureAwait(false);
+        RememberMissingDevices(DeviceProtocol.LumiBle, ble.Select(device => device.Did));
         var mesh = await _devicesDiscoverer.DiscoverMeshDevicesAsync(cancellationToken).ConfigureAwait(false);
+        RememberMissingDevices(DeviceProtocol.LumiMesh, mesh.Select(device => device.Did));
         lock (_initializationLock)
         {
             foreach (var device in ble)
@@ -498,76 +517,58 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
         await DiscoverMeshDevices(mesh, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task DiscoverBleDevices(List<BleDeviceInfo> devices, CancellationToken cancellationToken)
-    {
-        foreach (var device in devices)
-        {
-            _buffer.ThrowIfFailed();
-            cancellationToken.ThrowIfCancellationRequested();
-            if (IsKnownDevice(device.Did)) continue;
+    private Task DiscoverBleDevices(List<BleDeviceInfo> devices, CancellationToken cancellationToken) =>
+        AddBluetoothDevicesAsync(devices.Select(device => (device.Did, device.Pdid, device.Mac)), "Device",
+            (string did, int pdid, [NotNullWhen(true)] out GatewaySubDeviceBase? device) =>
+                ProtocolDeviceRegistry.TryCreateBle(pdid, did, LoggerFactory, out device),
+            (device, mac) => ((IProtocolMappedBleDevice)device).SetMacAddress(DecodeBleMacAddress(mac)), cancellationToken);
 
-            if (!ProtocolDeviceRegistry.TryCreateBle(device.Pdid, device.Did, LoggerFactory, out var protocolDevice))
-            {
-                MiHomeMetrics.RecordMessageDropped("Mqtt", "unsupported_model");
-                Logger.LogWarning("Device with pdid '{Pdid}' is not supported yet. Please contribute to support.", device.Pdid);
-                continue;
-            }
-
-            if (protocolDevice is not IProtocolMappedBleDevice bleDevice)
-                throw new InvalidOperationException($"BLE device with pdid '{device.Pdid}' has no MAC address mapping.");
-
-            try
-            {
-                bleDevice.SetMacAddress(DecodeBleMacAddress(device.Mac));
-            }
-            catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidDataException)
-            {
-                protocolDevice.Dispose();
-                Logger.LogWarning("Skipping device '{Did}' during discovery: {Reason}", device.Did, exception.Message);
-                MiHomeMetrics.RecordMessageDropped("Mqtt", "invalid_discovery_row");
-                continue;
-            }
-            protocolDevice.EventSink = RaiseDeviceEventAsync;
-            protocolDevice.MarkAdded(MessageReception.UtcNow);
-            Logger.LogInformation("Device '{Model}' with did '{Did}' has been successfully discovered", protocolDevice.GetType().Name, device.Did);
-            await NotifyAndReplayReportsAsync(protocolDevice, cancellationToken).ConfigureAwait(false);
-        }
-    }
-    private async Task DiscoverMeshDevices(List<MeshDeviceInfo> devices, CancellationToken cancellationToken)
-    {
-        foreach (var device in devices)
-        {
-            _buffer.ThrowIfFailed();
-            cancellationToken.ThrowIfCancellationRequested();
-            if (IsKnownDevice(device.Did)) continue;
-
-            if (!ProtocolDeviceRegistry.TryCreateMesh(device.Pdid, device.Did, LoggerFactory, out var protocolDevice))
-            {
-                MiHomeMetrics.RecordMessageDropped("Mqtt", "unsupported_model");
-                Logger.LogWarning("Mesh device with pdid '{Pdid}' is not supported yet. Please contribute to support.", device.Pdid);
-                continue;
-            }
-
-            if (protocolDevice is not IProtocolMappedMeshDevice meshDevice)
-                throw new InvalidOperationException($"Mesh device with pdid '{device.Pdid}' has no transport mapping.");
-
-            try
+    private Task DiscoverMeshDevices(List<MeshDeviceInfo> devices, CancellationToken cancellationToken) =>
+        AddBluetoothDevicesAsync(devices.Select(device => (device.Did, device.Pdid, device.Mac)), "Mesh device",
+            (string did, int pdid, [NotNullWhen(true)] out GatewaySubDeviceBase? device) =>
+                ProtocolDeviceRegistry.TryCreateMesh(pdid, did, LoggerFactory, out device),
+            (device, mac) =>
             {
                 // mesh_device_v3 stores MAC already as aa:bb:cc:dd:ee:ff, unlike gateway_authed_table
-                meshDevice.SetMacAddress(device.Mac);
+                var meshDevice = (IProtocolMappedMeshDevice)device;
+                meshDevice.SetMacAddress(mac);
                 meshDevice.SetMqttTransport(_mqttTransport);
+            }, cancellationToken);
+
+    private delegate bool CreateBluetoothDevice(string did, int pdid, [NotNullWhen(true)] out GatewaySubDeviceBase? device);
+
+    private async Task AddBluetoothDevicesAsync(IEnumerable<(string Did, int Pdid, string Mac)> devices, string kind,
+        CreateBluetoothDevice create, Action<GatewaySubDeviceBase, string> configure, CancellationToken cancellationToken)
+    {
+        foreach (var (did, pdid, mac) in devices)
+        {
+            _buffer.ThrowIfFailed();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (IsKnownDevice(did)) continue;
+
+            if (!create(did, pdid, out var device))
+            {
+                MiHomeMetrics.RecordMessageDropped("Mqtt", "unsupported_model");
+                IgnoreUnknownDevice(did);
+                Logger.LogWarning("{Kind} with pdid '{Pdid}' is not supported yet. Please contribute to support.", kind, pdid);
+                continue;
+            }
+
+            try
+            {
+                configure(device, mac);
             }
             catch (Exception exception) when (exception is FormatException or ArgumentException or InvalidDataException)
             {
-                protocolDevice.Dispose();
-                Logger.LogWarning("Skipping device '{Did}' during discovery: {Reason}", device.Did, exception.Message);
+                device.Dispose();
+                Logger.LogWarning("Skipping device '{Did}' during discovery: {Reason}", did, exception.Message);
                 MiHomeMetrics.RecordMessageDropped("Mqtt", "invalid_discovery_row");
                 continue;
             }
-            protocolDevice.EventSink = RaiseDeviceEventAsync;
-            protocolDevice.MarkAdded(MessageReception.UtcNow);
-            Logger.LogInformation("Mesh device '{Model}' with did '{Did}' has been successfully discovered", protocolDevice.GetType().Name, device.Did);
-            await NotifyAndReplayReportsAsync(protocolDevice, cancellationToken).ConfigureAwait(false);
+            device.EventSink = RaiseDeviceEventAsync;
+            device.MarkAdded(MessageReception.UtcNow);
+            Logger.LogInformation("{Kind} '{Model}' with did '{Did}' has been successfully discovered", kind, device.GetType().Name, did);
+            await NotifyAndReplayReportsAsync(device, cancellationToken).ConfigureAwait(false);
         }
     }
     internal string DecodeMacAddress(string mac) => DecodeBleMacAddress(mac);
@@ -622,6 +623,7 @@ public abstract class MqttGatewayBase : MiotGenericDevice, IDisposable, IAsyncDi
     /// </summary>
     public T? GetDeviceById<T>(string deviceId) where T : GatewaySubDeviceBase => _host.Get<T>(deviceId);
 
+    /// <inheritdoc/>
     public override void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;

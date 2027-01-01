@@ -345,7 +345,27 @@ gateway.OnConnectionRestoredAsync += () =>
 await gateway.DiscoverDevicesAsync();
 ```
 
-Changes that happened while the connection was down are not requested again: a device property gets its current value with the next report.
+After the connection is restored, the library reads the state of Zigbee devices again, but only the values the gateway
+can return: relay and plug states, load power, temperature, humidity, pressure, smoke density, battery and link quality.
+A value that changed raises its usual change event, possibly after `OnConnectionRestoredAsync`. Contact, motion, button,
+BLE and Mesh reports sent during the outage are lost, and the property gets its current value with the next report.
+
+A device paired later is found by itself: a report from an unknown device repeats the discovery. Set
+`DiscoverNewDevices = false` in `MqttGatewayOptions` to turn this off. A device unpaired from the gateway is removed by the
+next `DiscoverDevicesAsync` call:
+
+```csharp
+await using var gateway = new MultimodeGateway(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
+gateway.OnDeviceRemovedAsync += device =>
+{
+    Console.WriteLine($"Removed: {device.DeviceId}");
+    return Task.CompletedTask;
+};
+await gateway.DiscoverDevicesAsync();
+```
+
+`XiaomiGateway2` has the same event. The removed object is disposed after the handlers return; if the device is paired
+again, `OnDeviceDiscoveredAsync` passes a new one.
 
 ## Device capabilities
 
