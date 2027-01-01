@@ -14,6 +14,25 @@ namespace MiHomeUnitTests.Transports.Gateway2;
 [Xunit.Trait("Category", "Integration")]
 public class Gateway2UdpTransportTests
 {
+    [Fact]
+    public async Task Messages_Are_Received_After_The_Group_Membership_Was_Lost()
+    {
+        var group = IPAddress.Parse("224.0.0.50");
+        using var socket = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+        var port = ((IPEndPoint)socket.Client.LocalEndPoint).Port;
+        socket.JoinMulticastGroup(group);
+        using var transport = new UdpTransport(socket, new IPEndPoint(group, port), null);
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transport.OnMessageReceived += (message, _) => received.TrySetResult(message);
+        socket.DropMulticastGroup(group);
+
+        transport.RejoinGroup();
+        transport.RejoinGroup(); // the membership is still there
+        transport.SendRead("sensor"); // comes back through the group
+
+        (await received.Task.WaitAsync(TimeSpan.FromSeconds(2))).Should().Contain("sensor");
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(9)]

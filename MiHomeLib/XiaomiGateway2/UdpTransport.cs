@@ -121,6 +121,14 @@ internal sealed class UdpTransport : IGateway2Transport
         _udpClient.Send(buffer, buffer.Length, _destination);
     }
 
+    public void RejoinGroup()
+    {
+        // Joining a group twice on the same socket is an error.
+        try { _udpClient.DropMulticastGroup(_destination.Address); }
+        catch (SocketException) { } // The system may have already dropped the membership.
+        _udpClient.JoinMulticastGroup(_destination.Address);
+    }
+
     public event Action<string, IPAddress?> OnMessageReceived = (_, _) => { };
 
     public void Dispose()

@@ -9,6 +9,7 @@ using MiHomeLib.Protocols;
 using MiHomeLib.XiaomiGateway2;
 using MiHomeUnitTests.Gateways.Gateway2;
 using MiHomeUnitTests.Gateways.Mqtt;
+using Moq;
 using Xunit;
 
 namespace MiHomeUnitTests.Gateways;
@@ -150,6 +151,47 @@ public sealed class MqttAvailabilityTests : MqttGatewayTestBase
 
 public sealed class Gateway2GatewayAvailabilityTests : Gateway2TestBase
 {
+    private async Task DiscoverAndFallSilentAsync()
+    {
+        SetupIdList();
+        SetupReadAnswers(_gatewaySid, ReadAck(_gatewaySid, "gateway", "{}"), 1, 2);
+        await _gateway.DiscoverDevicesAsync();
+        _gateway.UtcNow = () => DateTime.UtcNow.AddMinutes(1).AddSeconds(1);
+    }
+
+    [Fact]
+    public async Task Silent_Gateway_Is_Restored_By_Joining_The_Group_Again()
+    {
+        _gateway.CheckAvailability();
+        await DiscoverAndFallSilentAsync();
+        _messageTransport.Verify(x => x.RejoinGroup(), Times.Never());
+
+        _gateway.CheckAvailability();
+
+        _messageTransport.Verify(x => x.RejoinGroup(), Times.Once());
+        await WaitForMessageAsync(() => _gateway.IsAvailable == true);
+        _gateway.UtcNow = () => DateTime.UtcNow;
+        _gateway.CheckAvailability();
+        _messageTransport.Verify(x => x.RejoinGroup(), Times.Once());
+    }
+
+    [Fact]
+    public async Task Failed_Rejoin_Is_Repeated_On_The_Next_Check()
+    {
+        await DiscoverAndFallSilentAsync();
+        _messageTransport.SetupSequence(x => x.RejoinGroup())
+            .Throws(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.NetworkUnreachable))
+            .Pass();
+
+        _gateway.CheckAvailability();
+        _gateway.IsAvailable.Should().BeFalse();
+        _gateway.CheckAvailability();
+
+        _messageTransport.Verify(x => x.RejoinGroup(), Times.Exactly(2));
+        await WaitForMessageAsync(() => _gateway.IsAvailable == true);
+        _loggerFactory.TakeErrors().Should().ContainSingle().Which.Should().BeOfType<System.Net.Sockets.SocketException>();
+    }
+
     [Fact]
     public async Task Read_Ack_Initializes_Gateway_Availability_And_Other_Sid_Does_Not_Restore_It()
     {

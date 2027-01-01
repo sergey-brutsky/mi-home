@@ -103,7 +103,7 @@ public sealed class XiaomiAirHumidifierV1 : MiioDevice
     public async Task SetModeAsync(Mode mode, CancellationToken cancellationToken = default)
     {
         ValidateEnum(mode, nameof(mode));
-        var response = await RequestArrayAsync("set_mode", cancellationToken, mode.ToString().ToLower()).ConfigureAwait(false);
+        var response = await RequestArrayAsync("set_mode", cancellationToken, mode.ToString().ToLowerInvariant()).ConfigureAwait(false);
         CheckMessage(response, "Unable to set fan mode of air humidifier");
     }
 

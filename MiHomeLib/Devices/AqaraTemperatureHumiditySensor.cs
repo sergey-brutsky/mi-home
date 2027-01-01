@@ -1,5 +1,6 @@
 using MiHomeLib.Protocols;
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -41,9 +42,9 @@ public sealed class AqaraTemperatureHumiditySensor : LumiBatteryDeviceBase, ITem
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
-        map.XiaomiGateway2("temperature", value => UpdateTemperature(int.Parse(value.ReadString()) / 100f));
-        map.XiaomiGateway2("humidity", value => UpdateHumidity(int.Parse(value.ReadString()) / 100f));
-        map.XiaomiGateway2("pressure", value => UpdatePressure(int.Parse(value.ReadString()) / 10f));
+        map.XiaomiGateway2("temperature", value => UpdateTemperature(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 100f));
+        map.XiaomiGateway2("humidity", value => UpdateHumidity(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 100f));
+        map.XiaomiGateway2("pressure", value => UpdatePressure(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 10f));
 
         map.LumiMqtt("0.3.85", "pressure",
             value => UpdatePressure(value.ReadInt32() / 100f),

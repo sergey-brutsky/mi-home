@@ -272,6 +272,19 @@ public static class DeviceLookupExample
 }
 ```
 
+## Several Gateway 2 devices in one network
+
+All Gateway 2 devices send to the same multicast group. Create one `XiaomiGateway2` per gateway and set `GatewaySid`, so that each instance works only with its own gateway:
+
+```csharp
+await using var livingRoom = new XiaomiGateway2(new Gateway2Options { Ip = "192.168.1.10", Token = token, GatewaySid = "34ce00000001" });
+await using var bedroom = new XiaomiGateway2(new Gateway2Options { Ip = "192.168.1.11", Token = token, GatewaySid = "34ce00000002" });
+await livingRoom.DiscoverDevicesAsync();
+await bedroom.DiscoverDevicesAsync();
+```
+
+To find the sid, run the discovery once with a single gateway on the network and read `gateway.Sid`.
+
 ## All device events in one place
 
 Subscribe to `OnDeviceEventAsync` to receive events from every discovered sub-device connected to a gateway:
@@ -311,6 +324,28 @@ gateway.OnDeviceDiscoveredAsync += device =>
 `false` after the gateway is silent for `GatewayAvailabilityTimeout` (one minute by default). Its heartbeat is sent
 over multicast, so it remains `null` if multicast does not reach the machine, for example over a VPN. The three-hour
 Zigbee timeout is a conservative estimate and should be validated with the actual devices and gateway firmware.
+
+While Gateway 2 is unavailable, the library joins the multicast group again on every availability check (once a minute),
+so reports resume after a network outage without restarting the application.
+
+MQTT gateways reconnect by themselves and report the loss and the recovery of the connection:
+
+```csharp
+await using var gateway = new MultimodeGateway(new MqttGatewayOptions { Ip = ip, Token = token, Did = did });
+gateway.OnConnectionLostAsync += () =>
+{
+    Console.WriteLine("Connection lost, reconnecting");
+    return Task.CompletedTask;
+};
+gateway.OnConnectionRestoredAsync += () =>
+{
+    Console.WriteLine("Connection restored");
+    return Task.CompletedTask;
+};
+await gateway.DiscoverDevicesAsync();
+```
+
+Changes that happened while the connection was down are not requested again: a device property gets its current value with the next report.
 
 ## Device capabilities
 

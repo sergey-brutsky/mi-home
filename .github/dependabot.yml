@@ -8,6 +8,21 @@ updates:
       # FluentAssertions 8 and later require a commercial license.
       - dependency-name: FluentAssertions
         versions: [">=8.0.0"]
+      # The generator must not reference a newer compiler than the one in the SDK from global.json (CS9057).
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+        update-types: ["version-update:semver-major"]
+      # A new major version requires regenerating the PublicAPI files.
+      - dependency-name: Microsoft.CodeAnalysis.PublicApiAnalyzers
+        update-types: ["version-update:semver-major"]
+      # Dependencies of the package itself: their major versions change only in MiHomeLib 5.x.
+      - dependency-name: System.Text.Json
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Bcl.AsyncInterfaces
+        update-types: ["version-update:semver-major"]
+      - dependency-name: System.Diagnostics.DiagnosticSource
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Extensions.Logging.Abstractions
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
