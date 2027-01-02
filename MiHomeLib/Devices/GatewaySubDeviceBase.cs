@@ -109,6 +109,25 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
 
     internal virtual void ParseData(IEnumerable<JsonElement> data) => ParseData(JsonSerializer.Serialize(System.Linq.Enumerable.ToArray(data), MiHomeJsonContext.Default.JsonElementArray));
 
+    /// <summary>
+    /// True while an answer to a read request is applied. It repeats the current state,
+    /// so it raises events only for the values that changed.
+    /// </summary>
+    private protected bool AppliesReadAnswer { get; private set; }
+
+    internal void ParseReadAnswer(string data)
+    {
+        AppliesReadAnswer = true;
+        try { ParseData(data); }
+        finally { AppliesReadAnswer = false; }
+    }
+
+    /// <summary>
+    /// Whether the state can be read from Gateway 2 after an outage. False for buttons, motion and other devices
+    /// that report events: an answer could repeat an event that happened before.
+    /// </summary>
+    internal virtual bool HasReadableGateway2State => false;
+
     internal void InitializeAvailabilityTimeout(TimeSpan? defaultTimeout)
     {
         lock (_availabilityLock)
@@ -177,6 +196,7 @@ public abstract class GatewaySubDeviceBase : IDisposable, IEventTaskTracker
     private protected void SetAndRaise<T>(string eventName, T previous, Func<T> assign, Func<ValueChange<T>, Task> handlers)
     {
         var current = assign();
+        if (AppliesReadAnswer && EqualityComparer<T>.Default.Equals(previous, current)) return;
         RaiseEvent(eventName, handlers, new ValueChange<T>(previous, current, MessageReception.UtcNow));
     }
 

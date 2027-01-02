@@ -39,7 +39,7 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     public override string DeviceId { get; }
     /// <summary>MAC address supplied by discovery, or null until known.</summary>
     public string? Mac { get; private set; }
-    bool? ISwitchable.IsOn => IsTurnedOn;
+    bool? ISwitchable.IsOn => HasKnownState ? IsTurnedOn : null;
 
     Task ISwitchable.TurnOnAsync(CancellationToken cancellationToken) => TurnOnAsync(cancellationToken);
     Task ISwitchable.TurnOffAsync(CancellationToken cancellationToken) => TurnOffAsync(cancellationToken);
@@ -56,7 +56,12 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
-        map.LumiMeshMiSpec(SWITCH_SIID, ON_PIID, value => SetAndRaise(nameof(OnStateChangeAsync), IsTurnedOn, () => IsTurnedOn = value.ReadBoolean(), OnStateChangeAsync));
+        map.LumiMeshMiSpec(SWITCH_SIID, ON_PIID, value => SetAndRaise(nameof(OnStateChangeAsync), IsTurnedOn, () =>
+        {
+            IsTurnedOn = value.ReadBoolean();
+            HasKnownState = true;
+            return IsTurnedOn;
+        }, OnStateChangeAsync));
         map.LumiMeshMiSpec(INDICATOR_SIID, INDICATOR_PIID,
             value => SetAndRaise(nameof(OnIndicatorLightChangeAsync), IsIndicatorLightEnabled, () => IsIndicatorLightEnabled = value.ReadBoolean(), OnIndicatorLightChangeAsync));
         map.LumiMeshMiSpecEvent(CLICK_SIID, CLICK_EIID, _ => RaiseEvent(nameof(OnClickAsync), OnClickAsync));
@@ -88,6 +93,9 @@ public sealed class XiaomiMeshWallSwitchSingleOpen : ProtocolMappedDeviceBase, I
     /// Current state of the switch, updated from properties_changed reports
     /// </summary>
     public bool IsTurnedOn { get; private set; }
+
+    /// <summary>True after the first state report; until then <see cref="IsTurnedOn"/> is false by default.</summary>
+    public bool HasKnownState { get; private set; }
 
     /// <summary>
     /// Raised on every state report, including unchanged values; the previous and the new states are passed in <see cref="ValueChange{T}"/>.

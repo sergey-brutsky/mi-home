@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -30,7 +31,7 @@ public class ProtocolNumericValidationTests : ProtocolDeviceTestBase
         sensor.OnLinkQualityChangeAsync += _ => { events++; return Task.CompletedTask; };
         sensor.OnChipTemperatureChangeAsync += _ => { events++; return Task.CompletedTask; };
 
-        sensor.ParseData("[{\"res_name\":\"" + resource + "\",\"value\":" + number + "},{\"res_name\":\"0.2.85\",\"value\":4500}]");
+        sensor.ParseData("[{\"res_name\":\"" + resource + "\",\"value\":" + number.ToString(CultureInfo.InvariantCulture) + "},{\"res_name\":\"0.2.85\",\"value\":4500}]");
 
         ReadByte(sensor, resource).Should().Be(42);
         events.Should().Be(0);

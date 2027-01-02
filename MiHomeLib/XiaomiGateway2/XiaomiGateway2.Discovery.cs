@@ -124,7 +124,7 @@ public partial class XiaomiGateway2
     /// <summary>
     /// Sends read requests with short pauses and repeats them for the devices that have not answered
     /// </summary>
-    private async Task ReadDevicesAsync(IReadOnlyList<string> sids, CancellationToken cancellationToken)
+    private async Task ReadDevicesAsync(IReadOnlyList<string> sids, string consequence, CancellationToken cancellationToken)
     {
         foreach (var sid in sids) _awaitedReads[sid] = 0;
 
@@ -161,8 +161,36 @@ public partial class XiaomiGateway2
         foreach (var sid in sids)
         {
             if (_awaitedReads.TryRemove(sid, out _))
-                _logger.LogWarning("Device '{Sid}' did not answer the read request after {Attempts} attempts, it will appear with its next report or heartbeat",
-                    sid, ReadAttempts);
+                _logger.LogWarning("Device '{Sid}' did not answer the read request after {Attempts} attempts, {Consequence}",
+                    sid, ReadAttempts, consequence);
+        }
+    }
+
+    // Reports sent while the gateway was out of reach are lost, so the state of its devices is read again.
+    private async Task RefreshDevicesAsync()
+    {
+        try
+        {
+            // Discovery reads devices as well and keeps the list of unanswered requests.
+            await _discoveryLock.WaitAsync(_lifetimeToken).ConfigureAwait(false);
+            try
+            {
+                Volatile.Write(ref _messageBufferFailure, null);
+                var sids = _devices.ToList().Where(device => device.HasReadableGateway2State)
+                    .Select(device => device.DeviceId).ToList();
+                await ReadDevicesAsync(sids, "its state is updated by its next report", _lifetimeToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _awaitedReads.Clear();
+                _discoveryLock.Release();
+            }
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested) { }
+        catch (ObjectDisposedException) when (_lifetimeToken.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not read the state of devices after Gateway 2 became available again.");
         }
     }
 
@@ -404,7 +432,8 @@ public partial class XiaomiGateway2
         else
         {
             device!.MarkMessageReceived(MessageReception.UtcNow);
-            device.ParseData(cmd.Data!);
+            if (cmd.Type == Gateway2MessageType.ReadAck) device.ParseReadAnswer(cmd.Data!);
+            else device.ParseData(cmd.Data!);
         }
         if (!discovered) return Task.CompletedTask;
         var handlers = OnDeviceDiscoveredAsync;
@@ -498,9 +527,12 @@ public partial class XiaomiGateway2
                 raiseAvailabilityEvent = Interlocked.CompareExchange(ref _gatewayAvailabilityState, 1, 0) == 0;
         }
         if (raiseAvailabilityEvent)
+        {
             _ = _host.EventTasks.Run(() => AsyncEvents.InvokeAsync(OnAvailabilityChangedAsync,
                 handler => handler(new ValueChange<bool>(false, true, MessageReception.UtcNow)),
                 exception => _logger.LogError(exception, "Gateway availability subscriber failed."), this));
+            _ = _host.EventTasks.Run(() => Task.Run(RefreshDevicesAsync));
+        }
 
         // The heartbeat carries the token for write commands
         if (cmd.Token is not null) _messageTransport.Token = cmd.Token;
@@ -620,7 +652,7 @@ public partial class XiaomiGateway2
             var sids = ReadDeviceSids(ack);
             Volatile.Write(ref _gatewayDeviceSids, new HashSet<string>(sids, StringComparer.Ordinal));
             RememberGatewaySource(source);
-            readingDevices = ReadDevicesAsync(sids, asyncDiscovery.Token);
+            readingDevices = ReadDevicesAsync(sids, "it will appear with its next report or heartbeat", asyncDiscovery.Token);
         }
         catch (Exception e)
         {

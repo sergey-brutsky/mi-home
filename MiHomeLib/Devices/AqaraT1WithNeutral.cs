@@ -124,19 +124,12 @@ public sealed class AqaraT1WithNeutral : ProtocolMappedDeviceBase, IProtocolMapp
         await SendWriteCommandAsync(STATE_RES, 0, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Switches the relay to the opposite of its last reported state; does nothing while the state is unknown.</summary>
-    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.</remarks>
+    /// <summary>Switches the relay to the opposite of its last reported state.</summary>
+    /// <remarks>The token cancels waiting for the gateway connection and for the send; a command that has been sent cannot be recalled.
+    /// When the state is unknown the relay is switched on.</remarks>
     public async Task ToggleStateAsync(CancellationToken cancellationToken = default)
     {
-        switch (State)
-        {
-            case RelayState.Off:
-                await SendWriteCommandAsync(STATE_RES, 1, cancellationToken).ConfigureAwait(false);
-                break;
-            case RelayState.On:
-                await SendWriteCommandAsync(STATE_RES, 0, cancellationToken).ConfigureAwait(false);
-                break;
-        };
+        await SendWriteCommandAsync(STATE_RES, State == RelayState.On ? 0 : 1, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Sets which state the relay restores after a power failure.</summary>

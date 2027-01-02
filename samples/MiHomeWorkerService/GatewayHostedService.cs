@@ -45,13 +45,13 @@ public sealed class GatewayHostedService : BackgroundService
 
     private async Task InitializeGatewayAsync(GatewayRegistration registration, CancellationToken stoppingToken)
     {
-        IAsyncDisposable gateway = null;
+        IMiHomeGateway gateway = null;
         try
         {
             stoppingToken.ThrowIfCancellationRequested();
             gateway = CreateGateway(registration);
             SubscribeToEvents(registration.Name, gateway);
-            await DiscoverDevicesAsync(gateway, stoppingToken).ConfigureAwait(false);
+            await gateway.DiscoverDevicesAsync(stoppingToken).ConfigureAwait(false);
             stoppingToken.ThrowIfCancellationRequested();
             _registry.Add(registration.Name, gateway);
             gateway = null;
@@ -74,7 +74,7 @@ public sealed class GatewayHostedService : BackgroundService
         }
     }
 
-    private IAsyncDisposable CreateGateway(GatewayRegistration registration) =>
+    private IMiHomeGateway CreateGateway(GatewayRegistration registration) =>
         registration.Kind switch
         {
             GatewayKind.XiaomiGateway2 =>
@@ -95,6 +95,7 @@ public sealed class GatewayHostedService : BackgroundService
         Ip = options.Ip,
         Token = options.Token,
         GatewaySid = options.GatewaySid,
+        LocalAddress = options.LocalAddress,
         DiscoveryTimeout = options.DiscoveryTimeout,
         MiioResponseTimeout = options.MiioResponseTimeout,
         LoggerFactory = _loggerFactory
@@ -108,25 +109,14 @@ public sealed class GatewayHostedService : BackgroundService
         MqttPort = options.MqttPort,
         MiioResponseTimeout = options.MiioResponseTimeout,
         ReconnectDelays = options.ReconnectDelays,
+        DiscoverNewDevices = options.DiscoverNewDevices,
         LoggerFactory = _loggerFactory
     };
 
-    private void SubscribeToEvents(string name, IAsyncDisposable gateway)
+    private void SubscribeToEvents(string name, IMiHomeGateway gateway)
     {
-        if (gateway is XiaomiGateway2 gateway2)
-        {
-            gateway2.OnDeviceDiscoveredAsync += LogDiscoveredDeviceAsync;
-            gateway2.OnDeviceEventAsync += deviceEvent => _registry.ForwardDeviceEventAsync(name, deviceEvent);
-        }
-        else if (gateway is MqttGatewayBase mqttGateway)
-        {
-            mqttGateway.OnDeviceDiscoveredAsync += LogDiscoveredDeviceAsync;
-            mqttGateway.OnDeviceEventAsync += deviceEvent => _registry.ForwardDeviceEventAsync(name, deviceEvent);
-        }
-        else
-        {
-            throw new InvalidOperationException($"Unsupported gateway implementation '{gateway.GetType().FullName}'.");
-        }
+        gateway.OnDeviceDiscoveredAsync += LogDiscoveredDeviceAsync;
+        gateway.OnDeviceEventAsync += deviceEvent => _registry.ForwardDeviceEventAsync(name, deviceEvent);
     }
 
     private Task LogDiscoveredDeviceAsync(GatewaySubDeviceBase device)
@@ -134,12 +124,4 @@ public sealed class GatewayHostedService : BackgroundService
         _logger.LogInformation("Discovered {Device}", device.ToString());
         return Task.CompletedTask;
     }
-
-    private static Task DiscoverDevicesAsync(IAsyncDisposable gateway, CancellationToken cancellationToken) =>
-        gateway switch
-        {
-            XiaomiGateway2 gateway2 => gateway2.DiscoverDevicesAsync(cancellationToken),
-            MqttGatewayBase mqttGateway => mqttGateway.DiscoverDevicesAsync(cancellationToken),
-            _ => throw new InvalidOperationException($"Unsupported gateway implementation '{gateway.GetType().FullName}'."),
-        };
 }

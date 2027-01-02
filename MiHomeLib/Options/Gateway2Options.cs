@@ -12,6 +12,11 @@ public sealed class Gateway2Options
     public string Token { get; init; } = null!;
     /// <summary>SID used to select a specific gateway when several share the multicast group.</summary>
     public string? GatewaySid { get; init; }
+    /// <summary>
+    /// IPv4 address of this computer's network interface that reaches the gateway, for a computer with several interfaces.
+    /// Null leaves the choice to the operating system.
+    /// </summary>
+    public string? LocalAddress { get; init; }
     /// <summary>Optional logger factory used by the gateway and its devices.</summary>
     public ILoggerFactory? LoggerFactory { get; init; }
     /// <summary>Time allowed for the gateway to answer a discovery request.</summary>

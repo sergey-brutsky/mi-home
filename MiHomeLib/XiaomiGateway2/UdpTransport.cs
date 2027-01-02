@@ -14,6 +14,7 @@ internal sealed class UdpTransport : IGateway2Transport
 {
     private readonly UdpClient _udpClient;
     private readonly IPEndPoint _destination;
+    private readonly IPAddress _localAddress;
     private readonly Microsoft.Extensions.Logging.ILogger _logger;
     private readonly Task _receiveTask;
     private readonly CancellationTokenSource _stop = new();
@@ -25,11 +26,14 @@ internal sealed class UdpTransport : IGateway2Transport
     internal Func<Task<UdpReceiveResult>> Receive { get; set; }
 
     public UdpTransport(string multicastAddress = "224.0.0.50", int serverPort = 9898,
-        Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null)
-        : this(CreateSocket(multicastAddress, serverPort), new IPEndPoint(IPAddress.Parse(multicastAddress), serverPort), loggerFactory) { }
+        Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory = null, IPAddress? localAddress = null)
+        : this(CreateSocket(multicastAddress, serverPort, localAddress ?? IPAddress.Any),
+            new IPEndPoint(IPAddress.Parse(multicastAddress), serverPort), loggerFactory, localAddress) { }
 
-    internal UdpTransport(UdpClient socket, IPEndPoint destination, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory)
+    internal UdpTransport(UdpClient socket, IPEndPoint destination, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory,
+        IPAddress? localAddress = null)
     {
+        _localAddress = localAddress ?? IPAddress.Any;
         _udpClient = socket;
         _destination = destination;
         _logger = (loggerFactory ?? Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance).CreateLogger(nameof(UdpTransport));
@@ -37,14 +41,17 @@ internal sealed class UdpTransport : IGateway2Transport
         _receiveTask = ReceiveAsync();
     }
 
-    private static UdpClient CreateSocket(string address, int port)
+    private static UdpClient CreateSocket(string address, int port, IPAddress localAddress)
     {
         var socket = new UdpClient();
         try
         {
             socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
             socket.Client.Bind(new IPEndPoint(IPAddress.Any, port));
-            socket.JoinMulticastGroup(IPAddress.Parse(address));
+            // IPAddress.Any leaves the choice of the interface to the system.
+            if (!localAddress.Equals(IPAddress.Any))
+                socket.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, localAddress.GetAddressBytes());
+            socket.JoinMulticastGroup(IPAddress.Parse(address), localAddress);
             return socket;
         }
         catch { socket.Dispose(); throw; }
@@ -124,9 +131,10 @@ internal sealed class UdpTransport : IGateway2Transport
     public void RejoinGroup()
     {
         // Joining a group twice on the same socket is an error.
-        try { _udpClient.DropMulticastGroup(_destination.Address); }
+        var membership = new MulticastOption(_destination.Address, _localAddress);
+        try { _udpClient.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.DropMembership, membership); }
         catch (SocketException) { } // The system may have already dropped the membership.
-        _udpClient.JoinMulticastGroup(_destination.Address);
+        _udpClient.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership, membership);
     }
 
     public event Action<string, IPAddress?> OnMessageReceived = (_, _) => { };

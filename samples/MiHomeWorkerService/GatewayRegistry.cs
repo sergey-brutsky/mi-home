@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using MiHomeLib;
 using MiHomeLib.Devices;
 using MiHomeLib.MqttGateway;
 using MiHomeLib.XiaomiGateway2;
@@ -11,12 +12,12 @@ namespace MiHomeWorkerService;
 
 public sealed class GatewayRegistry
 {
-    private readonly ConcurrentDictionary<string, IAsyncDisposable> _gateways = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, IMiHomeGateway> _gateways = new(StringComparer.Ordinal);
 
     public event Func<string, DeviceEvent, Task> OnDeviceEventAsync;
     public IReadOnlyCollection<string> Names => _gateways.Keys.OrderBy(name => name, StringComparer.Ordinal).ToArray();
 
-    internal void Add(string name, IAsyncDisposable gateway)
+    internal void Add(string name, IMiHomeGateway gateway)
     {
         if (!_gateways.TryAdd(name, gateway))
             throw new InvalidOperationException($"A gateway named '{name}' is already registered.");
@@ -36,7 +37,7 @@ public sealed class GatewayRegistry
             throw new InvalidOperationException($"Gateway '{name}' is not an MQTT gateway.");
     }
 
-    internal IAsyncDisposable[] GetAllGateways() => _gateways.Values.ToArray();
+    internal IMiHomeGateway[] GetAllGateways() => _gateways.Values.ToArray();
 
     internal Task ForwardDeviceEventAsync(string name, DeviceEvent deviceEvent)
     {
@@ -47,7 +48,7 @@ public sealed class GatewayRegistry
             .Select(handler => handler(name, deviceEvent)));
     }
 
-    private IAsyncDisposable GetGateway(string name)
+    private IMiHomeGateway GetGateway(string name)
     {
         if (name is null || !_gateways.TryGetValue(name, out var gateway))
             throw new KeyNotFoundException($"Gateway '{name}' was not found.");

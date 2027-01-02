@@ -285,6 +285,35 @@ await bedroom.DiscoverDevicesAsync();
 
 To find the sid, run the discovery once with a single gateway on the network and read `gateway.Sid`.
 
+On a computer with several network interfaces (Wi-Fi and Ethernet, Docker, VPN) the system may send multicast through the
+wrong one, and the discovery ends with `TimeoutException`. Set `LocalAddress` to this computer's address in the gateway's network:
+
+```csharp
+await using var gateway = new XiaomiGateway2(new Gateway2Options { Ip = "192.168.1.10", Token = token, LocalAddress = "192.168.1.5" });
+```
+
+## Working with gateways of different kinds
+
+`XiaomiGateway2` and all MQTT gateways implement `IMiHomeGateway`, so the discovery, the device list and the common events do
+not depend on the kind of the gateway:
+
+```csharp
+IMiHomeGateway[] gateways =
+[
+    new XiaomiGateway2(new Gateway2Options { Ip = ip, Token = token }),
+    new MultimodeGateway(new MqttGatewayOptions { Ip = ip, Token = token, Did = did }),
+];
+foreach (var item in gateways)
+{
+    item.OnDeviceDiscoveredAsync += device =>
+    {
+        Console.WriteLine($"Discovered: {device}");
+        return Task.CompletedTask;
+    };
+    await item.DiscoverDevicesAsync();
+}
+```
+
 ## All device events in one place
 
 Subscribe to `OnDeviceEventAsync` to receive events from every discovered sub-device connected to a gateway:
@@ -326,7 +355,9 @@ over multicast, so it remains `null` if multicast does not reach the machine, fo
 Zigbee timeout is a conservative estimate and should be validated with the actual devices and gateway firmware.
 
 While Gateway 2 is unavailable, the library joins the multicast group again on every availability check (once a minute),
-so reports resume after a network outage without restarting the application.
+so reports resume after a network outage without restarting the application. When the gateway answers again, the library
+reads the state of doors, leak and smoke detectors, temperature sensors, plugs and wall switches. Only the values that
+changed raise events. Clicks, motion and other momentary events sent during the outage are lost.
 
 MQTT gateways reconnect by themselves and report the loss and the recovery of the connection:
 
@@ -396,7 +427,8 @@ foreach (var device in devices)
 | `ISmokeSensor` | Smoke alarm state |
 | `ISwitchable` | On/off state and control |
 
-Unknown contact, smoke, and switch states are exposed as `null` where supported by the device. Capability membership
+Contact, smoke and switch states are `null` until the device reports them. `HasKnownState` tells the same for the
+properties of a device that cannot be `null`, for example `WindowDoorSensorBase.Contact` or `AqaraWaterLeakSensor.Moisture`. Capability membership
 depends on the device model. Dual-channel switching controls and motion-sensor behavior are not generalized in this
 release, though the dual relay exposes its listed power-meter and link-quality properties.
 

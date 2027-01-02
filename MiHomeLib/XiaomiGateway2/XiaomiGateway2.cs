@@ -22,7 +22,7 @@ namespace MiHomeLib.XiaomiGateway2;
 /// <summary>
 /// Xiaomi Gateway (CN) DGNWG02LM
 /// </summary>
-public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisposable, IGateway2Writer, IEventTaskTracker
+public sealed partial class XiaomiGateway2 : MiioDevice, IMiHomeGateway, IGateway2Writer, IEventTaskTracker
 {
     /// <summary>Market model.</summary>
     public const string MARKET_MODEL = "DGNWG02LM";
@@ -234,7 +234,7 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
 
     internal XiaomiGateway2(Gateway2Options options, int miioPort, Func<IGateway2Transport>? createUdp)
         : this(CreateTransports(ConnectionOptions.Validate(options).Ip, options.Token, options.LoggerFactory,
-            options.MiioResponseTimeout, miioPort, createUdp), options.GatewaySid, options.LoggerFactory)
+            options.MiioResponseTimeout, miioPort, createUdp, options.LocalAddress), options.GatewaySid, options.LoggerFactory)
     {
         DiscoveryTimeout = options.DiscoveryTimeout;
     }
@@ -242,10 +242,11 @@ public sealed partial class XiaomiGateway2 : MiioDevice, IDisposable, IAsyncDisp
 
 
     private static (IMiioTransport, IGateway2Transport) CreateTransports(string ip, string token, ILoggerFactory? loggerFactory,
-        TimeSpan? timeout = null, int miioPort = 54321, Func<IGateway2Transport>? createUdp = null) =>
+        TimeSpan? timeout = null, int miioPort = 54321, Func<IGateway2Transport>? createUdp = null, string? localAddress = null) =>
         ResourceFactory.CreatePair<IMiioTransport, IGateway2Transport>(
             () => ConnectionOptions.CreateMiio(ip, token, timeout, miioPort),
-            createUdp ?? (() => new UdpTransport(loggerFactory: MiHomeLogging.Resolve(loggerFactory))));
+            createUdp ?? (() => new UdpTransport(loggerFactory: MiHomeLogging.Resolve(loggerFactory),
+                localAddress: ConnectionOptions.ParseLocalAddress(localAddress))));
 
     private XiaomiGateway2((IMiioTransport First, IGateway2Transport Second) transports, string? gatewaySid, ILoggerFactory? loggerFactory)
         : this(transports.First, transports.Second, gatewaySid, loggerFactory) { }

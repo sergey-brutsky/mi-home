@@ -75,7 +75,8 @@ internal sealed class MqttCommandTracker
                     if (item.TryGetProperty("error_code", out var error) &&
                         (error.ValueKind != JsonValueKind.Number || !error.TryGetInt32(out errorCode))) continue;
                     if (errorCode != 0)
-                        pending.Completion.TrySetException(new InvalidOperationException($"Device '{pending.Did}' rejected resource '{pending.Resource}', error {errorCode}."));
+                        pending.Completion.TrySetException(new InvalidOperationException(
+                            FormattableString.Invariant($"Device '{pending.Did}' rejected resource '{pending.Resource}', error {errorCode}.")));
                     else if (action == "write_ack" && TryReadInt(item, "value", out var actual) && actual == pending.Value)
                         pending.Completion.TrySetResult(true);
                 }

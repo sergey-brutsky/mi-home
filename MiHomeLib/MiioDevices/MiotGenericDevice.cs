@@ -1,5 +1,6 @@
 using MiHomeLib.MiioDevices.Internal;
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -104,7 +105,7 @@ public abstract class MiotGenericDevice : MiioDevice
                 $" Hardware: {info.Hardware}," +
                 $" SSID: {info.Wifi?.Ssid}," +
                 $" BSSID: {info.Wifi?.Bssid}," +
-                $" RSSI: {info.Wifi?.Rssi}," +
+                $" RSSI: {info.Wifi?.Rssi.ToString(CultureInfo.InvariantCulture)}," +
                 $" Freq: {info.Wifi?.Frequency}," +
                 $" Ip: {info.Network?.Ip}," +
                 $" Mask: {info.Network?.Mask}," +
@@ -169,7 +170,8 @@ public abstract class MiotGenericDevice : MiioDevice
             if (!item.TryGetProperty("code", out var code) || code.ValueKind != JsonValueKind.Number || !code.TryGetInt32(out var status))
                 throw new InvalidOperationException($"Cannot read MI-spec property {description}: missing result code.");
             if (status != 0)
-                throw new InvalidOperationException($"Cannot read MI-spec property {description}: gateway returned code {status}.");
+                throw new InvalidOperationException(
+                    FormattableString.Invariant($"Cannot read MI-spec property {description}: gateway returned code {status}."));
             if (!item.TryGetProperty("value", out var value) || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
                 throw new InvalidOperationException($"Cannot read MI-spec property {description}: missing value.");
             return value.ToString();
@@ -211,7 +213,7 @@ public abstract class MiotGenericDevice : MiioDevice
         var did = $"call-{siid}-{aiid}";
         var response = await RequestObjectAsync("action", new MiotAction(did, siid, aiid, MiioParameters.ToNode(args)), MiioRetry.ForMethod("action"), cancellationToken).ConfigureAwait(false);
 
-        var operation = $"Unable to call action siid: {siid}, aiid: {aiid}" + (_did is null ? string.Empty : $" for {_did}");
+        var operation = $"Unable to call action siid: {siid}, aiid: {aiid}" + (string.IsNullOrEmpty(_did) ? string.Empty : $" for {_did}");
         using var document = MiioResponseReader.Parse(response, operation);
         var result = document.RootElement.GetProperty("result");
         if (!MatchesReply(result, did, siid, "aiid", aiid))
