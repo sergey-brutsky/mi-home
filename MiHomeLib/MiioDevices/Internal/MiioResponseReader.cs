@@ -81,6 +81,6 @@ internal static class MiioResponseReader
         if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("code", out var code) ||
             code.ValueKind != JsonValueKind.Number || !code.TryGetInt32(out var status))
             throw new InvalidOperationException($"{operation}: missing or invalid result code.");
-        if (status != 0) throw new InvalidOperationException($"{operation}: gateway returned code {status}.");
+        if (status != 0) throw new InvalidOperationException(FormattableString.Invariant($"{operation}: gateway returned code {status}."));
     }
 }

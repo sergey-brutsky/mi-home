@@ -24,6 +24,9 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
     /// <summary>Whether the latest moisture report indicates a leak.</summary>
     public bool Moisture { get; private set; }
 
+    /// <summary>True after the first moisture report; until then <see cref="Moisture"/> is false by default.</summary>
+    public bool HasKnownState { get; private set; }
+
     /// <summary>
     /// Raised when the leak state is reported; <c>true</c> means a leak is detected
     /// </summary>
@@ -35,6 +38,8 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
         DeviceId = deviceId;
         ShortId = shortId;
     }
+
+    internal override bool HasReadableGateway2State => true;
 
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
@@ -59,7 +64,12 @@ public sealed class AqaraWaterLeakSensor : LumiBatteryDeviceBase
 
     private void UpdateMoisture(bool value)
     {
-        SetAndRaise(nameof(OnMoistureChangeAsync), Moisture, () => Moisture = value, OnMoistureChangeAsync);
+        SetAndRaise(nameof(OnMoistureChangeAsync), Moisture, () =>
+        {
+            Moisture = value;
+            HasKnownState = true;
+            return value;
+        }, OnMoistureChangeAsync);
     }
 
 

@@ -35,7 +35,10 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     public int ShortId { get; }
     /// <summary>Most recently reported contact state.</summary>
     public DoorWindowContactState Contact { get; private set; }
-    bool? IContactSensor.IsOpen => Contact == DoorWindowContactState.Opened;
+    bool? IContactSensor.IsOpen => HasKnownState ? Contact == DoorWindowContactState.Opened : null;
+
+    /// <summary>True after the first contact report; until then <see cref="Contact"/> is closed by default.</summary>
+    public bool HasKnownState => System.Threading.Volatile.Read(ref _status) is not null;
 
     /// <summary>
     /// "open" or "close", null until the first contact report
@@ -94,6 +97,8 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
     private protected abstract string XiaomiGateway2Model { get; }
     private protected abstract string LumiMqttModel { get; }
 
+    internal override bool HasReadableGateway2State => true;
+
     private protected sealed override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
         map.XiaomiGateway2("status", UpdateGateway2Status);
@@ -146,13 +151,15 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
         // Lumi MQTT gateways do not report "not closed for N minutes", so it is timed here.
         // A repeated "opened" report must not restart the countdown
         DoorWindowContactState previous;
+        bool repeated;
         lock (_contactLock)
         {
             if (IsDisposed) return;
             var wasOpened = Contact == DoorWindowContactState.Opened;
             previous = Contact;
+            repeated = HasKnownState && previous == state;
             Contact = state;
-            _status = state == DoorWindowContactState.Opened ? "open" : "close";
+            System.Threading.Volatile.Write(ref _status, state == DoorWindowContactState.Opened ? "open" : "close");
             if (manageTimers && state == DoorWindowContactState.Closed)
             {
                 ++_contactGeneration;
@@ -169,6 +176,8 @@ public abstract class WindowDoorSensorBase : LumiBatteryDeviceBase, IContactSens
                         RaiseEvent(nameof(NotClosedFor5MinutesAsync), NotClosedFor5MinutesAsync));
             }
         }
+
+        if (AppliesReadAnswer && repeated) return;
 
         if (state == DoorWindowContactState.Opened)
             RaiseEvent(nameof(OnOpenAsync), OnOpenAsync);

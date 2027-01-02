@@ -36,10 +36,12 @@ public sealed class ProtocolFuzzTransportTests
             if (iteration % 100 == 99) await Task.Delay(5);
         }
 
-        transport.Raise("{\"cmd\":\"report\",\"model\":\"plug\",\"sid\":\"plug-sid\",\"data\":\"{\\\"status\\\":\\\"on\\\"}\"}");
-        await Gateway2IntegrationTests.WaitUntilAsync(
-            () => gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>(sid)?.State == XiaomiMiSmartPowerPlugCN.PlugState.On,
-            TimeSpan.FromSeconds(5));
+        // The queue may still be full of mutated messages, and a full queue drops the report: send it until it is applied.
+        await Gateway2IntegrationTests.WaitUntilAsync(() =>
+        {
+            transport.Raise("{\"cmd\":\"report\",\"model\":\"plug\",\"sid\":\"plug-sid\",\"data\":\"{\\\"status\\\":\\\"on\\\"}\"}");
+            return gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>(sid)?.State == XiaomiMiSmartPowerPlugCN.PlugState.On;
+        }, TimeSpan.FromSeconds(5));
         Assert.Equal(XiaomiMiSmartPowerPlugCN.PlugState.On,
             gateway.GetDeviceById<XiaomiMiSmartPowerPlugCN>(sid)!.State);
     }

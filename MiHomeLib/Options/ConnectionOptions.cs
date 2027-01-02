@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using MiHomeLib.MiioDevices.Internal;
 
 namespace MiHomeLib;
@@ -26,6 +28,8 @@ internal static class ConnectionOptions
     {
         if (options is null) throw new ArgumentNullException(nameof(options));
         ValidateAddress(options.Ip, options.Token, nameof(Gateway2Options));
+        if (options.LocalAddress is not null)
+            ParseLocalAddress(options.LocalAddress);
         RequirePositive(options.DiscoveryTimeout, nameof(options.DiscoveryTimeout));
         RequirePositive(options.MiioResponseTimeout, nameof(options.MiioResponseTimeout));
         return options;
@@ -43,6 +47,14 @@ internal static class ConnectionOptions
         if (options.ReconnectDelays is { } delays && (delays.Count == 0 || delays.Any(delay => delay <= TimeSpan.Zero)))
             throw new ArgumentException("ReconnectDelays must contain at least one positive delay, and every delay must be positive.", nameof(options.ReconnectDelays));
         return options;
+    }
+
+    internal static IPAddress? ParseLocalAddress(string? value)
+    {
+        if (value is null) return null;
+        if (!IPAddress.TryParse(value, out var address) || address.AddressFamily != AddressFamily.InterNetwork)
+            throw new ArgumentException("Gateway2Options.LocalAddress must be an IPv4 address.", nameof(Gateway2Options.LocalAddress));
+        return address;
     }
 
     private static void ValidateAddress(string ip, string token, string optionsType)

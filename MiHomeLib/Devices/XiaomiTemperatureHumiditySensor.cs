@@ -43,6 +43,8 @@ public sealed class XiaomiTemperatureHumiditySensor : LumiBatteryDeviceBase, ITe
         ShortId = shortId;
     }
 
+    internal override bool HasReadableGateway2State => true;
+
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
         map.XiaomiGateway2("temperature", value => UpdateTemperature(int.Parse(value.ReadString(), CultureInfo.InvariantCulture) / 100f));

@@ -108,6 +108,41 @@ public class CapabilityInterfacesTests : MqttDeviceTestBase
         smokeCapability.IsSmokeDetected.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(XiaomiWindowDoorSensor.LUMI_MQTT_MODEL)]
+    [InlineData(AqaraWindowDoorSensor.LUMI_MQTT_MODEL)]
+    public void Door_Is_Unknown_Until_The_First_Report(string model)
+    {
+        var door = CreateLumiProtocolDevice<WindowDoorSensorBase>(model);
+        ((IContactSensor)door).IsOpen.Should().BeNull();
+        door.HasKnownState.Should().BeFalse();
+
+        door.ParseData("""[{"res_name":"3.1.85","value":0}]""");
+
+        ((IContactSensor)door).IsOpen.Should().BeFalse();
+        door.HasKnownState.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Smoke_Leak_And_Mesh_Switch_Are_Unknown_Until_The_First_Report()
+    {
+        var smoke = CreateLumiProtocolDevice<XiaomiHoneywellSmokeDetector>(XiaomiHoneywellSmokeDetector.LUMI_MQTT_MODEL);
+        ((ISmokeSensor)smoke).IsSmokeDetected.Should().BeNull();
+        smoke.ParseData("""[{"res_name":"13.1.85","value":0}]""");
+        ((ISmokeSensor)smoke).IsSmokeDetected.Should().BeFalse();
+
+        var leak = CreateLumiProtocolDevice<AqaraWaterLeakSensor>(AqaraWaterLeakSensor.LUMI_MQTT_MODEL);
+        leak.HasKnownState.Should().BeFalse();
+        leak.ParseData("""[{"res_name":"3.1.85","value":0}]""");
+        leak.HasKnownState.Should().BeTrue();
+
+        var mesh = new XiaomiMeshWallSwitchSingleOpen("mesh", _loggerFactory);
+        mesh.InitializeProtocol(DeviceProtocol.LumiMesh);
+        ((ISwitchable)mesh).IsOn.Should().BeNull();
+        mesh.ParseData("""[{"did":"mesh","siid":2,"piid":1,"value":false}]""");
+        ((ISwitchable)mesh).IsOn.Should().BeFalse();
+    }
+
     [Fact]
     public async Task Switchable_Plug_Uses_The_Existing_Power_Command()
     {

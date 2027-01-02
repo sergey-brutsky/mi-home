@@ -46,7 +46,10 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
     /// True while the detector reports smoke
     /// </summary>
     public bool Alarm { get; private set; }
-    bool? ISmokeSensor.IsSmokeDetected => Alarm;
+    bool? ISmokeSensor.IsSmokeDetected => HasKnownState ? Alarm : null;
+
+    /// <summary>True after the first alarm report; until then <see cref="Alarm"/> is false by default.</summary>
+    public bool HasKnownState { get; private set; }
 
     /// <summary>
     /// Smoke density as the detector reports it, 0 until the first report
@@ -114,6 +117,8 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
 
     void IProtocolMappedManageableDevice.SetMqttTransport(IMqttTransport mqttTransport) => AttachMqttTransport(mqttTransport);
 
+    internal override bool HasReadableGateway2State => true;
+
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
         map.XiaomiGateway2("alarm", value => { if (TryGetGateway2Int(value, out var alarm)) UpdateAlarm(alarm == 1); });
@@ -170,7 +175,11 @@ public sealed class XiaomiHoneywellSmokeDetector : ProtocolMappedDeviceBase, IPr
 
     private void UpdateAlarm(bool alarm)
     {
+        var repeated = HasKnownState && Alarm == alarm;
         Alarm = alarm;
+        HasKnownState = true;
+        if (AppliesReadAnswer && repeated) return;
+
         if (alarm)
             RaiseEvent(nameof(OnAlarmAsync), OnAlarmAsync);
         else

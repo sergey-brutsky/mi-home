@@ -21,7 +21,7 @@ public class Gateway2LanTests
         var transport = CreateTransport("");
         using var output = new StringWriter();
         await Gateway2Lan.EnsureEnabledAsync(transport.Object, null, CancellationToken.None, output);
-        var write = Assert.Single(transport.Invocations.Where(x => x.Method.Name == "RequestAsync" && (string)x.Arguments[0] == "set_lumi_dpf_aes_key"));
+        var write = Assert.Single(transport.Invocations, x => x.Method.Name == "RequestAsync" && (string)x.Arguments[0] == "set_lumi_dpf_aes_key");
         var generated = Assert.Single((string[])write.Arguments[1]);
         Assert.Equal(16, generated.Length);
         Assert.All(generated, c => Assert.True(char.IsAsciiLetterOrDigit(c)));

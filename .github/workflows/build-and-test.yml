@@ -33,6 +33,11 @@ jobs:
       run: dotnet build MiHomeHardwareTests -c Release
     - name: Test
       run: dotnet test -c Release --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx" /p:CollectCoverage=${{ matrix.os == 'ubuntu-latest' }}  /p:CoverletOutput=./TestResults/ /p:CoverletOutputFormat=cobertura MiHomeUnitTests
+    - name: Test in a language with another minus sign
+      if: matrix.os == 'ubuntu-latest'
+      run: dotnet test -c Release --no-build MiHomeUnitTests
+      env:
+        MIHOME_TEST_CULTURE: sv-SE
     - name: Test Report
       uses: dorny/test-reporter@v3
       if: matrix.os == 'ubuntu-latest' && success()
@@ -86,9 +91,26 @@ jobs:
         filename: code_cov.json
         label: coverage
         message: ${{ env.COVERAGE_PERCENTAGE }}%
-        color: red
+        valColorRange: ${{ env.COVERAGE_PERCENTAGE }}
+        minColorRange: 50
+        maxColorRange: 95
         namedLogo: umbrel
         logoColor: red
+
+  netstandard_tests:
+    name: 'Unit tests of the netstandard2.0 build'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    - name: Test
+      run: dotnet test MiHomeUnitTests -c Release -p:MiHomeLibTestTarget=netstandard2.0
+    - name: Verify which build was tested
+      run: grep -qa '.NETStandard,Version=v2.0' MiHomeUnitTests/bin/Release/net10.0/MiHomeLib.dll
 
   trimmed_smoke:
     name: 'Trimmed application smoke test'

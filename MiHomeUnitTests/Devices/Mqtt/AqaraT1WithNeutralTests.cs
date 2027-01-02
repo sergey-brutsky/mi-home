@@ -217,10 +217,12 @@ public class AqaraT1WithNeutralTests: MqttDeviceTestBase
     }
 
     [Fact]
-    public async Task Toggle_Unknown_State_Does_Not_Send_Command()
+    public async Task Toggle_Unknown_State_Turns_The_Relay_On()
     {
         await CreateRelay("relay").ToggleStateAsync();
-        _mqttTransport.Verify(x => x.SendMessageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mqttTransport.Verify(x => x.SendMessageAsync(
+            "{\"cmd\":\"write\",\"did\":\"relay\",\"mi_spec\":[{\"siid\":2,\"piid\":1,\"value\":1}]}",
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]

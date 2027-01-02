@@ -109,6 +109,8 @@ public sealed class AqaraDualWallSwitch : ProtocolMappedDeviceBase, IProtocolMap
 
     void IProtocolMappedGateway2ManageableDevice.SetGateway2Writer(IGateway2Writer writer) => _gateway2 = writer;
 
+    internal override bool HasReadableGateway2State => true;
+
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
         map.XiaomiGateway2("channel_0", value => UpdateLeft(value.ReadString()));

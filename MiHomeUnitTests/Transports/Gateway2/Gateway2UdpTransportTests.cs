@@ -33,6 +33,44 @@ public class Gateway2UdpTransportTests
         (await received.Task.WaitAsync(TimeSpan.FromSeconds(2))).Should().Contain("sensor");
     }
 
+    [Fact]
+    public async Task Selected_Interface_Is_Used_For_Sending_And_For_The_Membership()
+    {
+        using var probe = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+        var port = ((IPEndPoint)probe.Client.LocalEndPoint).Port;
+        probe.Dispose();
+        using var transport = new UdpTransport("224.0.0.50", port, null, IPAddress.Loopback);
+        var received = new TaskCompletionSource<IPAddress>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transport.OnMessageReceived += (_, source) => received.TrySetResult(source);
+
+        transport.RejoinGroup();
+        transport.SendRead("sensor");
+
+        (await received.Task.WaitAsync(TimeSpan.FromSeconds(2))).Should().Be(IPAddress.Loopback);
+    }
+
+    [Fact]
+    public void Address_Of_Another_Computer_Is_Rejected()
+    {
+        Action create = () => new UdpTransport("224.0.0.50", 0, null, IPAddress.Parse("192.0.2.1")).Dispose();
+
+        create.Should().Throw<SocketException>();
+    }
+
+    [Theory]
+    [InlineData("eth0")]
+    [InlineData("::1")]
+    [InlineData("")]
+    public void Local_Address_Must_Be_IPv4(string value)
+    {
+        Action create = () => new XiaomiGateway2(new MiHomeLib.Gateway2Options
+        {
+            Ip = "192.0.2.1", Token = new string('0', 32), LocalAddress = value
+        }).Dispose();
+
+        create.Should().Throw<ArgumentException>().WithMessage("*LocalAddress*");
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(9)]

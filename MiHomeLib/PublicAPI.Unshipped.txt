@@ -1,5 +1,14 @@
 #nullable enable
-MiHomeLib.MqttGateway.MqttGatewayBase.OnDeviceRemovedAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!
-MiHomeLib.MqttGatewayOptions.DiscoverNewDevices.get -> bool
-MiHomeLib.MqttGatewayOptions.DiscoverNewDevices.init -> void
-MiHomeLib.XiaomiGateway2.XiaomiGateway2.OnDeviceRemovedAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!
+MiHomeLib.Devices.AqaraWaterLeakSensor.HasKnownState.get -> bool
+MiHomeLib.Devices.WindowDoorSensorBase.HasKnownState.get -> bool
+MiHomeLib.Devices.XiaomiHoneywellSmokeDetector.HasKnownState.get -> bool
+MiHomeLib.Devices.XiaomiMeshWallSwitchSingleOpen.HasKnownState.get -> bool
+MiHomeLib.Gateway2Options.LocalAddress.get -> string?
+MiHomeLib.Gateway2Options.LocalAddress.init -> void
+MiHomeLib.IMiHomeGateway
+MiHomeLib.IMiHomeGateway.DiscoverDevicesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+MiHomeLib.IMiHomeGateway.GetDeviceById<T>(string! deviceId) -> T?
+MiHomeLib.IMiHomeGateway.GetDevices() -> System.Collections.Generic.IReadOnlyList<MiHomeLib.Devices.GatewaySubDeviceBase!>!
+MiHomeLib.IMiHomeGateway.OnDeviceDiscoveredAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!
+MiHomeLib.IMiHomeGateway.OnDeviceEventAsync -> System.Func<MiHomeLib.Devices.DeviceEvent!, System.Threading.Tasks.Task!>!
+MiHomeLib.IMiHomeGateway.OnDeviceRemovedAsync -> System.Func<MiHomeLib.Devices.GatewaySubDeviceBase!, System.Threading.Tasks.Task!>!

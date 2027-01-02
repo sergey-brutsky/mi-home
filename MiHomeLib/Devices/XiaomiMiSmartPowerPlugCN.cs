@@ -149,6 +149,8 @@ public sealed class XiaomiMiSmartPowerPlugCN : ProtocolMappedDeviceBase, IProtoc
 
     void IProtocolMappedGateway2ManageableDevice.SetGateway2Writer(IGateway2Writer writer) => _gateway2 = writer;
 
+    internal override bool HasReadableGateway2State => true;
+
     private protected override void ConfigureProtocolMap(ProtocolDeviceMap map)
     {
         map.XiaomiGateway2("status", value =>
